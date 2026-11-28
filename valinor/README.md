@@ -170,7 +170,7 @@ The game draws in **HD** by default: the screen's own resolution with anti-alias
 
 The address can jump straight into a place: `?play=moria` (or `shire`, `riv`, `rohan`, `mt`, `ungol`, `mordor`, `doom`, `weather`). Add `&at=160` to start further along, `&sim=6` to play 6 seconds first (invincible), `&look=retro` or `&look=hd`, `&cam=s,x,y,ls,lx,ly` for a fixed camera, `&peek=x,y,z` to look at the Balrog, and `&info=1` to log how many draw calls a frame takes.
 
-Everything (graphics, textures, music and sound) is in the one file, `index.html`. three.js loads from the internet.
+The game is made in code (graphics, textures, music and sound), with no build step. `index.html` holds the screens and the HUD, `css/valinor.css` the styles, and `src/` the game itself, as numbered script files loaded in order (`src/98-levels-list.js` is the list of levels, `src/99-boot.js` starts it all). three.js r128 and the font are kept in `lib/`, so it runs offline.
 
 ## Smoke test
 
@@ -178,7 +178,7 @@ A quick check that every level still loads and plays without a JavaScript error.
 
 - **In the browser:** start `serve.cmd`, open <http://localhost:8000/valinor/tools/smoke.html> and click **Start**. Each level loads in turn and plays 3 seconds. The table shows PASS, FAIL (an uncaught error, with its file and line), TIMEOUT (it didn't finish within 20 seconds) or WARN (a `console.error`, which doesn't count as a failure). **Copy results** puts a plain-text copy on the clipboard to paste into Claude Code.
 - **Options:** `?only=3,7,12` runs just those levels, `?sim=5` plays 5 seconds each, `?timeout=40` allows slow levels longer, and `?auto=1` starts without a click.
-- **Without a window:** `powershell -ExecutionPolicy Bypass -File valinor\tools\smoke.ps1` runs the same page in headless Edge and prints the results. It takes `-Only 0,3`, `-Sim`, `-Timeout` and `-Out file.txt`. It starts its own private server, so a `serve.cmd` you already have open is left alone. If the server hangs (it sometimes does over thousands of requests), the script restarts it and carries on. A level that gets stuck twice counts as STALL. A full run takes about an hour, because every level loads the whole game.
+- **Without a window:** `powershell -ExecutionPolicy Bypass -File valinor\tools\smoke.ps1` runs the same page in headless Edge and prints the results. It takes `-Only 0,3`, `-Sim`, `-Timeout` and `-Out file.txt`. It starts its own private server, so a `serve.cmd` you already have open is left alone. If the server hangs (it sometimes does over thousands of requests), the script restarts it and carries on. A level that gets stuck twice counts as STALL. A full run takes about 40 minutes, because every level loads the whole game.
 - `tools/smoke-baseline.txt` is the last full result that was kept, to compare a new run against.
 
 The game only reports to the test page when its address has `smoke=1`. Without that, it behaves exactly as normal.

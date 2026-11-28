@@ -50,12 +50,12 @@ To make them (Blender and the W3D add-on, as for the characters):
 & C:\Users\Stefan\bfme\tools\Convert-Props.ps1   # turns each into props/<name>.glb and writes props/index.json
 ```
 
-`Convert-Props.ps1` skips what's already converted, so it's quick to run again. Give it names to redo just those. If a model faces the wrong way, ask Claude to set its turn in `PROP_TURN` in `index.html`.
+`Convert-Props.ps1` skips what's already converted, so it's quick to run again. Give it names to redo just those. If a model faces the wrong way, ask Claude to set its turn in `PROP_TURN` in `src/17-local-models.js`.
 
 ## How it works
 
 - It only works when you start the game with `serve.cmd`. Browsers won't load models into a page opened straight from your files, and the public website never asks for them.
-- The model is scaled to the right height and stood on the ground automatically. If it faces the wrong way, is the wrong size, or is too dark, ask Claude to change its `turn`, `height` or `glow` in `MODEL_SLOTS` in `index.html`. BFME models face sideways, so their slots already have `turn: -Math.PI / 2`.
+- The model is scaled to the right height and stood on the ground automatically. If it faces the wrong way, is the wrong size, or is too dark, ask Claude to change its `turn`, `height` or `glow` in `MODEL_SLOTS` in `src/17-local-models.js`. BFME models face sideways, so their slots already have `turn: -Math.PI / 2`.
 - Bodies are drawn solid (BFME keeps its team-colour mask in the transparency channel). Parts named like fire, flame, cloud, flare, glow, light or eyes are drawn as glowing see-through effects instead.
 - Other options in `MODEL_SLOTS`: `sink` (how much of it stays below the ground: the Balrog stands in the abyss), `fx` (the colour its fire and glow cards shine), `hide` (parts to leave out by name, like the Gandalf that comes riding BFME's Shadowfax) and `anims` (which clip to use where the usual names pick the wrong one).
 - To test one model on its own, add `&models=balrog` (or a list, `&models=balrog,gandalf`) to the address.
@@ -99,7 +99,7 @@ pwsh C:\Users\Stefan\bfme\tools\Export-Heartless.ps1
 
 The same script makes **Sora** (`P_EX100.fbx`) and his Kingdom Key (`W_EX010_10.fbx`). With them in `kh/`, press **H** on the map or in the pause menu to play as Sora instead of Gandalf (the game starts again with him). His model is big (about 140 MB), so the first load takes a while.
 
-The Overlord list uses Overlord's own characters, with every move, from `ov/`. Make them with Blender and the Overlord ripper, then copy the models the cups use (`OV_FOES` in `index.html` lists them) from `C:\Users\Stefan\bfme\overlord\out\chars\<pack>\` into `ov/`:
+The Overlord list uses Overlord's own characters, with every move, from `ov/`. Make them with Blender and the Overlord ripper, then copy the models the cups use (`OV_FOES` in `src/08-levels.js` lists them) from `C:\Users\Stefan\bfme\overlord\out\chars\<pack>\` into `ov/`:
 
 ```powershell
 & C:\Users\Stefan\bfme\tools\Convert-Overlord.ps1 chars
@@ -107,7 +107,7 @@ The Overlord list uses Overlord's own characters, with every move, from `ov/`. M
 
 ## Your own map: `worldmap.png`
 
-A painted map of the whole west, Beleriand and Middle-earth in one picture, saved here as `worldmap.png` (or `.jpg`), takes the War of the Ring board's place. The game darkens and deepens its colours, blends out its own lettering and writes the names again in dark letters, and raises its mountains from the picture itself. Where each place sits on it, where its own lettering is, and the names, are in `WORLD_PIC` in `index.html` (set for the 1731 × 908 map); another picture can bring its own in `worldmap.json`. `?mapshot=1` shows the whole map from above.
+A painted map of the whole west, Beleriand and Middle-earth in one picture, saved here as `worldmap.png` (or `.jpg`), takes the War of the Ring board's place. The game darkens and deepens its colours, blends out its own lettering and writes the names again in dark letters, and raises its mountains from the picture itself. Where each place sits on it, where its own lettering is, and the names, are in `WORLD_PIC` in `src/15-worldmap.js` (set for the 1731 × 908 map); another picture can bring its own in `worldmap.json`. `?mapshot=1` shows the whole map from above.
 
 ## Beleriand on the board: `beleriand.jpg`
 

@@ -1,0 +1,94 @@
+# Valinor - notes for Claude Code
+
+Valinor is Stefan's personal Middle-earth game: a 3D platformer and Kingdom Hearts II-style action game in the browser, built on three.js. It's for playing at home only. It will never be released.
+
+## Run it
+- From the repo root (`C:\Users\Stefan\game`): `serve.cmd` (or `serve.ps1`), then http://localhost:8000/valinor/
+- As its own Windows program: `valinor\app\bin\Valinor.exe` (WebView2, serves the folder at https://valinor.local/). Rebuild with `valinor\app\build.ps1` only after changing `app\Valinor.cs`.
+- Jump straight into a level: `?play=moria` (a `loc` name, or a level name without spaces such as `OVERLORDCUP`) or `?play=12` (an index into `LEVELS`, counting from 0). Useful extras: `&sim=6` (plays 6 s first, invincible), `&waitmodels=1` (waits for your own models before the sim), `&at=160`, `&look=retro|hd`, `&models=balrog`, `&qa=1`, `&info=1`, `&prof=1`, `&cam=s,x,y,ls,lx,ly`, `&spawn=o,E,H`, `&autofight=1`. The full list is in `src/99-boot.js`.
+- This laptop has no Python or Node. Check your work with serve.ps1 and headless Edge (screenshots, `--log-file` for console errors) and the smoke test below. Don't install anything to test.
+
+## How the code is laid out
+- `index.html`: markup only (screens, HUD, pause menu), plus the smoke-test hook in `<head>`.
+- `css/valinor.css`: all styles.
+- `lib/`: three.js r128 (global `THREE`), GLTFLoader, FBXLoader, SkeletonUtils, fflate, the font. Valinor uses this copy, not the root `lib/three` (r186). Don't upgrade three.js unless asked.
+- `src/NN-name.js`: the game, as **classic scripts loaded in order** by `index.html`. They share one global scope, exactly as if they were one file. Each file starts with `'use strict';` and is grouped into sections under `// ====` banners.
+- `src/98-levels-list.js`: the `LEVELS` list. It loads after every level file because its entries call their layout functions.
+- `src/99-boot.js`: the only place top-level start-up code runs, and where the test options in the address are read.
+- `tools/`: `smoke.html` and `smoke.ps1` (the smoke test), `smoke-baseline.txt`, `kitview.html` (looks through a UT2004 kit).
+
+## Rules for changing code
+- **No ES modules, no `import`/`export`, no bundler, no npm.** Classic scripts only.
+- **Load order matters.** Top-level code in a file must not call a function, or read a `const`/`let`/`class`, from a later file while the page loads. Calls from inside functions that run later (`frame`, `step`, `startGame`, event handlers) are fine. A top-level `setTimeout` or promise can also fire between files, before later files exist. Start-up work goes in `99-boot.js`.
+- **New system = new file.** Give it the next free number after the last level file and before `98`, add its `<script src>` to `index.html` in the right place, and start it with `'use strict';` and a banner.
+- Keep files under about 1,300 lines. If one grows past that, say so and propose a split at a banner.
+- Match the existing style: compact lines, short plain-English comments that say what something is in the game ("the Balrog's whip lash"), and named tables of data rather than code.
+- Everything from another game (models, levels, textures, fx, sabers) is optional and git-ignored. **Every feature must still work when those files are missing**, falling back to Valinor's own shapes. Never commit anything in those folders except their READMEs.
+- Stefan runs the Blender conversions himself (`C:\Users\Stefan\bfme\tools\Convert-*.ps1`). Prepare the files, then ask him to run them. Never run Blender.
+- Work on a branch and land it as a pull request into `main`. Stefan merges.
+
+## Design decisions (keep to these unless Stefan changes them)
+- Keep the bright, saturated Kingdom Hearts colours. Don't drift towards grey, gritty or realistic grading. When another game's models or textures come in, re-tone them brighter to match (`toneTex`, `propTint` in `src/17-local-models.js`). Swap generic nature, not landmarks: keep each place's signature buildings and colours (Rivendell's pink, gold and sea-green trees).
+- The benchmark is the hand-built Middle-earth levels: Weathertop, inside Orthanc, Helm's Deep, Bree, Minas Tirith, Mordor and Mount Doom. New places should match their paths, brickwork, stonework, buildings and colour.
+- Build Hobbiton's houses in Valinor's own materials and shapes, not imported models. Only Overlord's plants and oaks are used there. For any visible building, check its front, sides and back in screenshots.
+- Stefan's Beleriand concept paintings are the brief for the Beleriand places: match them. Always open every attachment Stefan sends before building.
+- Each place gets a medium open map in the style and feel of its UT2004 map (materials, some models, particles, lighting), fitted to Middle-earth, with a target to reach. Not a copy of the map. Match each UT2004 map to the level it suits (see `levels/README.md`). Don't reuse one map's kit for an unrelated place. The mines may be darker. Everything else stays bright.
+- The Bridge of Khazad-dum has one bridge, seen from the halls, and no lifts.
+- Enemies come from Kingdom Hearts II and Overlord only. KH1, Re:CoM, Birth by Sleep and Fable were dropped. Never write a custom decoder for a game's file format.
+- The Colosseum has one round per kind of foe, as a test bed for each enemy's moves.
+- Extracted assets stay on this computer (see the rule above).
+
+## Where things live
+| What | Table / function | File |
+| --- | --- | --- |
+| The list of every level | `LEVELS` | `src/98-levels-list.js` |
+| Level building helpers and content | `crateList`, level layouts | `src/08-levels.js` and each place's own file (below) |
+| Colosseum trials and cups | `ARENA_TRIALS`, `KH2_FOES`, `OV_FOES`, `KH_CUPS` | `src/08-levels.js` |
+| Each place's look (sky, fog, textures, scenery) | `THEMES` | `src/06-themes.js` |
+| Map stops and the painted map | `NODES`, `WORLD_PIC` | `src/15-worldmap.js` |
+| Own-model slots, local asset loading, re-toning | `MODEL_SLOTS`, `LOCAL_ASSETS`, `toneTex` | `src/17-local-models.js` |
+| Scenery model turns | `PROP_TURN` | `src/17-local-models.js` |
+| Beleriand UT kits | `BEL_KITS`, `BEL_UT` | `src/23-war-of-wrath.js` |
+| Whole UT2004 maps | `UT_PLACES` | `src/27-ut-maps.js` |
+| KH-style combat, powers, techniques | `KH`, `KH_POWERS`, `KH_TECHS` | `src/32-kh-combat.js` |
+| Game state and cheats | `gs`, `cheats`, `state` | `src/09-state-input.js` |
+| Starting a level | `startGame()` | `src/10-player.js` |
+| Per-frame update order | `step()`, `frame()` | `src/16-main-loop.js` |
+| The QA scan (`&qa=1`) | `qaScan()` | `src/32-kh-combat.js` |
+
+### Places and bosses: which file
+The file names follow the old sections, so many places live in a file named after something else. Search for the place's layout function (`shireLayout`, `breeLayout`, ...) to be sure.
+| Place or boss | File |
+| --- | --- |
+| Minas Tirith's circles (the first levels) | `src/05-geometry.js`, `src/08-levels.js` |
+| The platformer Balrog (whip lash, fire), dragons, orcs, Shelob | `src/11-foes.js` |
+| Weathertop and the Witch-king duel, the Nazgul in Hobbiton, the Fellowship, Mount Doom's lava | `src/12-weathertop.js` |
+| Sauron and the White Tree (platformer) | `src/13-sauron.js` |
+| Oakvale, Rivendell in the Fable gorge | `src/18-fable-levels.js` |
+| Mirkwood (Tokara version) | `src/19-mirkwood.js` |
+| Edoras | `src/20-edoras.js` |
+| Helm's Deep, Hobbiton, Mordor, Mount Doom, the Escape | `src/22-helms-deep.js` |
+| The War of Wrath, Beleriand's inside levels, Angband | `src/23-war-of-wrath.js` |
+| Gondolin, the Watcher, Bree, Mirkwood (primeval), the Colosseum, the Pass of Cirith Ungol, Rivendell, the Ford of Bruinen | `src/25-gondolin.js` |
+| Erebor and the Treasure Hall, the Colosseum's own foes and their attacks, the Barrow-King, the Deeping Wall, Balin's Chamber, the Stairs of Cirith Ungol, Osgiliath, the Mines of Moria | `src/26-erebor.js` |
+| The Kingdom Hearts II Balrog boss (its whip, charges, You Shall Not Pass) | `src/28-game-fx.js` |
+| Isengard, the March of the Ents | `src/30-isengard.js` |
+| The Bridge of Khazad-dum, the Fall; the KH-style Witch-king, Sauron and Saruman; wargs | `src/31-moria-bridge.js` |
+| KH fighting, its effects, the Uruk-hai | `src/32-kh-combat.js` |
+
+## Before you say it's done
+1. No console errors on the map or in the level you changed (headless Edge `--log-file`).
+2. Run the smoke test (`powershell -ExecutionPolicy Bypass -File valinor\tools\smoke.ps1`, about 40 minutes, or `-Only 3,7` for a few levels; or http://localhost:8000/valinor/tools/smoke.html). No level that passed in `tools/smoke-baseline.txt` may fail. Update the baseline only when asked.
+3. For anything visual, take a headless Edge screenshot of the level and look at it.
+4. If you changed how something plays or which keys do what, update `valinor/README.md` in the same plain style.
+
+## Known traps
+- Hoisting across files (see "Load order matters"). The split needed three statements moved to load late: the `LEVELS` list (now `98-levels-list.js`), `buildBeleriand();` and `setTimeout(syncPauseBtns);` (both at the top of `99-boot.js`).
+- BFME models face sideways: their `MODEL_SLOTS` entries need `turn: -Math.PI / 2`. BFME files often carry spare corpse or skeleton meshes (a rainbow grid means a missing texture) and stray clips: list the glb's mesh and clip names and set `hide` / `anims` in `MODEL_SLOTS` instead of asking for a reconvert.
+- Every level's scenery is built at once at its own world offset (`CX:` in `LEVELS`). A new level needs a `CX` no other level uses.
+- `&sim=` runs before your own models finish loading, so their animations don't play in it. Add `&waitmodels=1`.
+- Many lines are very long. Never add a `// comment` after a statement you changed mid-line (it swallows the rest of the line). Use `/* */` or a line of its own. A syntax error only shows as "Unexpected end of input".
+- Headless Edge: run it from bash and wait for it, because from PowerShell it hands itself off and returns at once. Don't use `--virtual-time-budget` for long runs (a pending download freezes its clock). `smoke.ps1` passes `--disable-background-timer-throttling` and friends, or a headless page's timers crawl and timeouts never fire.
+- `serve.ps1` serves one request at a time and can hang on a half-closed connection under the smoke test's load. `smoke.ps1` restarts it. If it hangs in normal play, say so rather than working around it. It can also stop answering after the laptop sleeps: start it again.
+- PowerShell: `${...}` inside double-quoted strings is expanded, so write JS template literals with single-quoted here-strings or the Edit tool. Commit messages go through `git commit -F file`.
+- (Stefan: add anything else Claude Code keeps getting wrong here.)
