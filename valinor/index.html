@@ -2585,7 +2585,7 @@ const BELV = [
     env: { sky: [0x34407a, 0x6a7ab8, 0xc0b8d8, 0xffd8b0], fog: [80, 420], fogC: 0xa8a8c8, amb: [0x9098b0, .75], hemi: [0xd8e0f8, 0x3a4a2a, .65], sun: [0xffe8d0, .95], east: [0xc0a8e0, .3], cloud: 0xb0a8c8, bloom: .35 },
     waves: [[['w', 'w', 'w']], [['w', 'w', 'o', 'o']], [['w', 'w', 'w', 'c']]], boss: ['c', 'w', 'w', 'w'], bossT: 'DRAUGLUIN, SIRE OF WEREWOLVES!', win: 'THE ISLE OF WEREWOLVES IS CLEANSED!' },
   { loc: 'himring', name: 'HIMRING', sub: 'THE EVER-COLD HILL OF MAEDHROS', land: 'hill', mark: 'fort', ground: 'plains',
-    env: { sky: [0x5a7090, 0x9ab0c8, 0xe0e8f0, 0xf0e0d0], fog: [100, 520], fogC: 0xc0ccd8, amb: [0x9aa0ac, .7], hemi: [0xe0eaf8, 0x5a5a4a, .7], sun: [0xf4f4ff, 1], east: [0xd8d0c0, .2], cloud: 0xf8f8ff, bloom: .25 },
+    env: { sky: [0x4a5a8a, 0x8a90b8, 0xf0c0a0, 0xffc880], fog: [100, 520], fogC: 0xd8c0b0, amb: [0xa89a94, .72], hemi: [0xf8e8d8, 0x5a5a3a, .7], sun: [0xffdcb0, 1.05], east: [0xffa070, .3], cloud: 0xf8e0d0, bloom: .3, sunDir: [-70, 50, -40] },   /* (an evening sky, as in the painting) */
     waves: [[['o', 'o', 'o']], [['E', 'E', 'o']], [['E', 'E', 'H'], ['o', 'M', 'M', 'u']]], boss: ['c', 'E', 'E'], bossT: 'ULFANG THE BLACK TURNS TRAITOR!', win: 'HIMRING STANDS!' },
   { loc: 'hithlum', name: 'HITHLUM', sub: 'THE LAND OF MIST BY LAKE MITHRIM', land: 'lake', mark: 'camp', ground: 'moss',
     env: { sky: [0x6a7a8a, 0xa0b0b8, 0xd8dcdc, 0xe8e0d0], fog: [30, 220], fogC: 0xb8c0c4, amb: [0xa0a8a8, .8], hemi: [0xe0e8ec, 0x4a5040, .7], sun: [0xe8e8e8, .7], east: [0xd0ccc0, .2], cloud: 0xe0e4e8, bloom: .25 },
@@ -2609,6 +2609,38 @@ const BELV = [
     env: { sky: [0x6a80a0, 0xa8bcd0, 0xe8eef4, 0xf0e8d8], fog: [80, 440], fogC: 0xc8d0dc, amb: [0x9ca4b0, .75], hemi: [0xe8f0f8, 0x5a5a50, .7], sun: [0xf8f8ff, 1], east: [0xe0d0c0, .2], cloud: 0xffffff, bloom: .25 },
     waves: [[['o', 'o', 'o', 'w']], [['Rock Giant']], [['R', 'u', 'u'], ['w', 'w', 'M', 'M']]], boss: ['A', 'o', 'w'], bossT: 'MORGOTH\'S HOST AT BELEGOST!', win: 'BELEGOST HOLDS!' },
 ];
+// --- each place's second level: inside, at its heart (belInLayout lays it out, belInBuild dresses it), after the concept paintings of Beleriand: a long hall with its own
+//     pillars, roof and floor, sometimes a river, a flow of fire or the sea running through it, and at its far end what the place is for (a throne, a hoard, a forge, a ship
+//     on the slip). pil: the pillars (beech, marble, stone, dwarf, iron, timber); roof: vault, cave or timber; feat: river, lava or sea; end: what stands at the far end
+function envIn(fogC, amb, hemi, sun, bloom = .45, o = {}) { return { sky: [fogC, fogC, fogC, fogC], fog: [45, 260], fogC, amb: [amb, .5], hemi: [hemi[0], hemi[1], .55], sun: [sun, .55], east: [sun, .2], bloom, sunDir: [20, 80, 30], ...o }; }
+const BELIN = {
+  gondolin: { name: 'THE KING\'S HALL', sub: 'TURGON\'S HALL UNDER THE TOWER, AS THE CITY BURNS', pil: 'marble', roof: 'vault', end: 'throne', floor: 'marble', fcol: [1, .99, .96], st: [0xfffaf0, 0xeee9e2, 0xdcdae0], rib: 'gold', glow: 0xfff0c0, win: 0x8ac8ff, runner: 0x2a5ab8,
+    env: envIn(0xe8e0d0, 0xd0c8b8, [0xfff8e8, 0x9a8a6a], 0xfff4e0, .35), bossT: 'GOTHMOG IN THE KING\'S HALL!', winT: 'THE KING\'S HALL IS HELD!' },
+  nargo: { name: 'THE HALLS OF FINROD', sub: 'GLAURUNG\'S HOARD IN THE DEEP HALLS OF NARGOTHROND', pil: 'marble', roof: 'vault', end: 'hoard', floor: 'marble', fcol: [.9, .88, .82], st: [0xd8d0c0, 0xc8c0b0, 0xb8b0a0], rib: 'stone', glow: 0xffc870, win: 0x9ad890, runner: 0x2a7a4a,
+    env: envIn(0x7a6a52, 0xb89a70, [0xffe8c0, 0x5a4a32], 0xffd8a0, .55), bossT: 'GLAURUNG\'S HOST ON THE HOARD!', winT: 'THE HALLS OF NARGOTHROND ARE FREE!' },
+  menegroth: { name: 'THE THOUSAND CAVES', sub: 'THINGOL\'S HALL OF STONE BEECHES OVER THE ESGALDUIN', pil: 'beech', roof: 'cave', feat: 'river', end: 'throne', floor: 'marble', green: true, fcol: [.86, .8, .68], st: [0xe8dcc0, 0xd8c8a8, 0xc8b898], rcol: [.62, .56, .48], glow: 0xffd890, runner: 0x2a7a5a,
+    env: envIn(0x5a6058, 0xc0a880, [0xfff0d0, 0x3a4a3a], 0xffe8c0, .75), bossT: 'THE DWARF-LORD IN THINGOL\'S HALL!', winT: 'THE THOUSAND CAVES ARE SAVED!' },
+  angband: { name: 'THE PITS OF ANGBAND', sub: 'THE IRON HALLS UNDER THANGORODRIM', pil: 'iron', roof: 'cave', feat: 'lava', end: 'ironthrone', floor: 'rock', fcol: [.42, .36, .34], st: [0x3a3234, 0x2e282a, 0x4a3e3c], rcol: [.24, .17, .16], glow: 0xff6a20, runner: 0x5a1008,
+    env: envIn(0x4a1c14, 0xb07860, [0xffb890, 0x5a2010, .7], 0xffa070, .6, { embers: true }), bossT: 'MORGOTH\'S BALROG AT THE IRON THRONE!', winT: 'THE PITS OF ANGBAND ARE BROKEN!' },
+  tolsirion: { name: 'THE DUNGEONS OF TOL-IN-GAURHOTH', sub: 'THE WEREWOLVES\' PITS UNDER THE WHITE TOWER', pil: 'stone', roof: 'vault', end: 'pit', floor: 'rock', fcol: [.66, .66, .72], st: [0xb8b8c8, 0xa0a0b0, 0x8a8a9a], rib: 'stone', glow: 0xb0c0ff, win: 0x6a7ad8, runner: 0x3a2a5a,
+    env: envIn(0x3a3a58, 0x9898b8, [0xd8d8ff, 0x3a3a4a], 0xc8d0ff, .6), bossT: 'DRAUGLUIN IN THE PITS!', winT: 'THE PITS OF THE WEREWOLVES ARE EMPTY!' },
+  himring: { name: 'THE HALL OF MAEDHROS', sub: 'IN THE KEEP ON THE EVER-COLD HILL', pil: 'stone', roof: 'vault', end: 'hearth', floor: 'rock', fcol: [.76, .74, .72], st: [0x9a948c, 0x8a847c, 0x7a746c], rib: 'stone', glow: 0xffb060, win: 0x5a8ad8, runner: 0x2a4a9a, star: true,
+    env: envIn(0x5a5048, 0xb8a890, [0xffe8d0, 0x4a4038], 0xffd8b0, .5), bossT: 'ULFANG\'S SONS IN THE KEEP!', winT: 'THE KEEP OF HIMRING HOLDS!' },
+  hithlum: { name: 'THE HALL OF FINGOLFIN', sub: 'IN THE FORTRESS OF EITHEL SIRION', pil: 'stone', roof: 'timber', end: 'hearth', floor: 'rock', fcol: [.74, .76, .8], st: [0xb0b4bc, 0x9ca0a8, 0x888c94], glow: 0xffc070, runner: 0x2a5a9a,
+    env: envIn(0x586068, 0xb0b0b0, [0xf0f4ff, 0x404448], 0xffe0c0, .45), bossT: 'A TROLL IN THE KING\'S HALL!', winT: 'THE HALL OF FINGOLFIN STANDS!' },
+  vinyamar: { name: 'THE HOUSE OF TURGON', sub: 'WHERE ULMO\'S ARMS WERE LEFT IN VINYAMAR', pil: 'marble', roof: 'vault', end: 'armour', floor: 'marble', fcol: [.96, .98, 1], st: [0xf4f6f8, 0xe4e8ee, 0xd0d6de], rib: 'stone', glow: 0xc8e8ff, win: 0x6ac0e8, runner: 0x1a6a9a, spiral: true,
+    env: envIn(0xc8d8e4, 0xb8c4d0, [0xf0f8ff, 0x6a7a8a], 0xe8f4ff, .4), bossT: 'THE SHADOWS IN TURGON\'S HOUSE!', winT: 'ULMO\'S ARMS ARE SAFE!' },
+  falas: { name: 'THE SHIPYARDS OF CÍRDAN', sub: 'UNDER THE ROOFS OF THE SLIPWAYS IN EGLAREST', pil: 'timber', roof: 'timber', feat: 'sea', end: 'ship', floor: 'planks', fcol: [.95, .86, .72], st: [0xece6da, 0xdcd4c4, 0xc8c0ae], glow: 0xffe0a0, runner: 0x2a6aa8,
+    env: envIn(0xb8c8d0, 0xc8c0b0, [0xfff8e8, 0x6a5a4a], 0xfff0d8, .35), bossT: 'THE SIEGE COMES INTO THE SHIPYARDS!', winT: 'CÍRDAN\'S SHIPS ARE SAVED!' },
+  sirion: { name: 'ELWING\'S HALL', sub: 'WHERE THE SILMARIL WAS KEPT AT THE HAVENS', pil: 'timber', roof: 'timber', feat: 'river', end: 'silmaril', floor: 'planks', fcol: [.96, .88, .74], st: [0xe8e2d4, 0xd8d0c0, 0xc4bcaa], glow: 0xfff4d8, runner: 0xe8e8f8,
+    env: envIn(0xc0ccd0, 0xc8c4b8, [0xfffaf0, 0x6a6050], 0xfff4e4, .45), bossT: 'THE SONS OF FËANOR AT THE SILMARIL!', winT: 'ELWING TAKES THE SILMARIL TO THE SEA!' },
+  balar: { name: 'THE HIDDEN HARBOUR', sub: 'CÍRDAN\'S SEA-CAVE UNDER BALAR', pil: 'timber', roof: 'cave', feat: 'sea', end: 'seamouth', floor: 'planks', fcol: [.92, .84, .7], st: [0xd8d0c0, 0xc8c0b0, 0xb0a898], rcol: [.6, .62, .62], glow: 0xffe0a0, runner: 0x2a6aa8,
+    env: envIn(0x4a6a78, 0xa8b4b8, [0xe8f4ff, 0x3a4a50], 0xe0f0ff, .5), bossT: 'THE CORSAIRS\' CHIEF IN THE HARBOUR!', winT: 'THE HIDDEN HARBOUR IS SAFE!' },
+  nogrod: { name: 'THE FORGES OF NOGROD', sub: 'WHERE TELCHAR WORKED IN THE HOLLOW MOUNTAIN', pil: 'dwarf', roof: 'cave', feat: 'lava', end: 'forge', floor: 'rock', fcol: [.5, .46, .44], st: [0x4a4648, 0x3a3638, 0x5a5452], rcol: [.3, .26, .25], glow: 0xff8a30, runner: 0x8a2010,
+    env: envIn(0x3a2a24, 0xb08a70, [0xffc8a0, 0x4a2a1a], 0xffb080, .6), bossT: 'A TROLL AMONG THE FORGES!', winT: 'THE FORGES OF NOGROD BURN ON!' },
+  belegost: { name: 'THE MANSIONS OF BELEGOST', sub: 'THE GREAT HALL OF THE DWARF-KINGS', pil: 'dwarf', roof: 'vault', end: 'kings', floor: 'rock', fcol: [.86, .84, .8], st: [0xd8d0c4, 0xc4bcb0, 0xb0a89c], rib: 'gold', glow: 0xffd090, win: 0x8ab8e8, runner: 0x7a2a1a,
+    env: envIn(0x8a8278, 0xc0b8a8, [0xfff4e4, 0x5a5248], 0xfff0dc, .45), bossT: 'MORGOTH\'S HOST IN THE DWARF-KINGS\' HALL!', winT: 'THE MANSIONS OF BELEGOST ARE HELD!' },
+};
 const BEL_N = 161, BEL_C = 80;
 // the land of each kind (belGround): height at (s, x), and 'w' where it's water (sea or lake or river)
 function belGround(c, s, x) {
@@ -3045,8 +3077,11 @@ const LEVELS = [
     content() { },
   },
   // Beleriand's places, each a level of its own (see BELERIAND'S PLACES)
-  ...BELV.map((c, i) => ({ straight: true, roam: true, kh: true, name: c.name, sub: c.sub, loc: c.loc, theme: 'bel_' + c.loc, next: 'RETURN TO THE MAP', R: 40, Y0: 0, CX: 150000 + i * 5000, CZ: 0, base: -4, wallH: 0, winTitle: c.win,
-    ...belLayout(c), floors: [], pillars: [], bars: [], dz: [], balrogs: [], content() { } })),
+  ...BELV.flatMap((c, i) => [{ straight: true, roam: true, kh: true, name: c.name, sub: c.sub, loc: c.loc, theme: 'bel_' + c.loc, next: 'INTO ' + BELIN[c.loc].name, R: 40, Y0: 0, CX: 150000 + i * 5000, CZ: 0, base: -4, wallH: 0, winTitle: c.win,
+    ...belLayout(c), floors: [], pillars: [], bars: [], dz: [], balrogs: [], content() { } },
+    // and inside, its second level (see BELIN): built the first time you go in
+    { straight: true, roam: true, kh: true, name: BELIN[c.loc].name, sub: BELIN[c.loc].sub, loc: c.loc, theme: 'belin_' + c.loc, next: 'RETURN TO THE MAP', R: 40, Y0: 0, CX: 150000 + i * 5000, CZ: 9000, base: -4, wallH: 0, winTitle: BELIN[c.loc].winT,
+      utLazy: { name: BELIN[c.loc].name.replace(/^THE /, '').toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase()), file: null, more: {} }, ...belInLayout(c), floors: [], pillars: [], bars: [], dz: [], balrogs: [], content() { } }]),
   {
     // Bree by starlight: through the lanes to The Prancing Pony, keeping out of sight of the Nazgûl (see Bree)
     straight: true, roam: true, kh: true, name: 'BREE', sub: 'THE NINE IN THE LANES', loc: 'bree', theme: 'bree', camGrid: true, next: 'RETURN TO THE MAP', R: 40, Y0: 0, CX: 125000, CZ: 0, base: -4, wallH: 0, winTitle: 'SAFE AT THE PRANCING PONY!',
@@ -6086,10 +6121,11 @@ const BEL_STOPS = [['gondolin', 'GONDOLIN', 290, 295, 'THE HIDDEN CITY'], ['narg
   ['angband', 'ANGBAND', 372, 190, 'THE IRON HELL UNDER THANGORODRIM'], ['tolsirion', 'TOL SIRION', 270, 280, 'THE ISLE OF WEREWOLVES'], ['himring', 'HIMRING', 452, 300, 'THE FORTRESS OF MAEDHROS'],
   ['hithlum', 'HITHLUM', 175, 240, 'THE LAND OF MIST'], ['vinyamar', 'VINYAMAR', 52, 323, "TURGON'S HALLS IN NEVRAST"], ['falas', 'EGLAREST', 134, 409, 'THE HAVENS OF THE FALAS'],
   ['sirion', 'HAVENS OF SIRION', 258, 509, 'THE LAST REFUGE'], ['balar', 'BALAR', 190, 566, 'THE ISLE OF CÍRDAN'], ['nogrod', 'NOGROD', 598, 405, 'THE DWARF-CITY OF THE BLUE MOUNTAINS'], ['belegost', 'BELEGOST', 608, 512, 'THE GREAT FORTRESS OF THE DWARVES'], ['ancalagon', 'ANCALAGON THE BLACK', 372, 96, 'THE WAR OF WRATH · ON VINGILOT WITH EÄRENDIL']];
+const BEL_FORD = [[252, 515], [222, 540], [196, 560]];   // (the ford's stones, from the Mouths of Sirion out to Balar: declared before the map's stops are first laid, which use it)
 function belStops() {
   try { belFordStones(); } catch (e) { console.warn('Valinor: the ford to Balar:', e.message); }
   for (const [loc, name, px, py, sub] of BEL_STOPS) {
-    let n = NODES.find(q => q.loc === loc); if (!n) { n = { name, open: true, loc, bel: true, sub: 'BELERIAND · ' + sub + (LEVELS.some(L => L.loc === loc) ? '' : ' · NO LEVEL YET') }; NODES.push(n); }
+    let n = NODES.find(q => q.loc === loc); if (!n) { n = { name, open: true, loc, bel: true, sub: 'BELERIAND · ' + sub + (LEVELS.filter(L => L.loc === loc).length > 1 ? ' · 2 LEVELS' : LEVELS.some(L => L.loc === loc) ? '' : ' · NO LEVEL YET') }; NODES.push(n); }
     n.x = BELG.x0 + (px - BEL.luin) * BELG.s; n.z = BELG.z0 + (py - 370) * BELG.s;
     const y = groundY(n.x, n.z); mcyl(1, 1.15, .3, 16, 0xffc21a, n.x, y + .08, n.z, BELG.g, { emissive: 0x6a4000 });
     const gl = glowSprite(0xffd040, 3.2, .75); gl.position.set(n.x, y + 1.1, n.z); gl.material.depthTest = false; BELG.g.add(gl); mapFx.marks = (mapFx.marks || []).concat(gl);
@@ -6382,7 +6418,6 @@ const NEAR_R = 2.4;
 function nodeNear() { let best = -1, bd = NEAR_R; NODES.forEach((n, i) => { const d = Math.hypot(tok.p.x - n.x, tok.p.z - n.z); if (d < bd) { bd = d; best = i; } }); return best; }
 const onLand = (x, z) => (BOARD ? boardLand(x, z) : coastAt(x, z) > .8) || belLand(x, z);   // (Beleriand too)
 // where Gandalf may walk on the map: the land, and the ford of stepping stones out over the sea from the Mouths of Sirion to Balar (BEL_FORD, in Beleriand's own measure)
-const BEL_FORD = [[252, 515], [222, 540], [196, 560]];
 const mapPass = (x, z) => { if (onLand(x, z)) return true; if (!BELG) return false; const [px, py] = belAt(x, z); for (let i = 0; i + 1 < BEL_FORD.length; i++) { const [ax, ay] = BEL_FORD[i], [bx, by] = BEL_FORD[i + 1], dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1); if (Math.hypot(px - ax - dx * t, py - ay - dy * t) < 6) return true; } return false; };
 // a place with several levels opens its own menu to choose from (Moria; Minas Tirith flies down into the city instead)
 const CHAP_DESC = { ungol: ['The pass: run from Shelob', 'The stairs: the long climb up the cliff'], helm: ['Down through the Hornburg to the Balrog', 'The Deeping Wall blows: hold the breach'], erebor: ['The ramparts: sword for the orcs, bow and sight (U) for Smaug on the wing', 'The treasure hall: Smaug in his hoard'], doom: ['The way up through the fire to the Crack', 'Fly out of the burning Mountain on Thorondor'], riv: ['Find the Fellowship on the moonlit peaks', 'Race the Nine to the Ford of Bruinen'], moria: ['Before the Doors of Durin: the Watcher in the Water', 'The dwarf-halls, to the doors of the bridge', 'Goblins and a cave troll at the tomb of Balin', 'Through the great halls of Dwarrowdelf to the Bridge and the Balrog', 'Fall with the Balrog into the deep'] };
@@ -6724,7 +6759,7 @@ function step(dt, noRender) {
   else if (state === 'win') updateWin(dt);
   if (state !== 'paused') {
     if (state !== 'title' && state !== 'map' && state !== 'gameover' && state !== 'complete') {
-      updateCrates(dt); updateOrcs(dt); updateArrows(dt); updateRockets(dt); updateFireballs(dt); updateBalrogs(dt); updateBoss(dt); updateShelob(dt); updateLava(dt); updateNazgul(dt); updateRace(dt); updateFly(dt); updateFellowship(dt); updateHobbiton(dt); updateMordorKH(dt); updateDoom(dt); updateEagleLv(dt); updateWrath(dt); updateBel(dt); updateBree(dt); updateWatcher(dt); updateRivKH(dt); updatePrimeval(dt); updateArena(dt); updateDuel(dt); updateSprings(dt); updateKH(gdt);
+      updateCrates(dt); updateOrcs(dt); updateArrows(dt); updateRockets(dt); updateFireballs(dt); updateBalrogs(dt); updateBoss(dt); updateShelob(dt); updateLava(dt); updateNazgul(dt); updateRace(dt); updateFly(dt); updateFellowship(dt); updateHobbiton(dt); updateMordorKH(dt); updateDoom(dt); updateEagleLv(dt); updateWrath(dt); updateBel(dt); updateBelIn(dt); updateBree(dt); updateWatcher(dt); updateRivKH(dt); updatePrimeval(dt); updateArena(dt); updateDuel(dt); updateSprings(dt); updateKH(gdt);
     }
     updateDragons(dt); updateApples(); updatePhial(dt); updateLightning(dt); updateAmbient(dt); updateTree(dt);
     fx.update(dt); smoke.update(dt); updateFlies(dt); animHobbit(dt); poseDuelGandalf(dt);
@@ -8989,8 +9024,8 @@ function buildEagleLv(L, TH) {
   { const bd = tw(EAG_S1 + 520, -170, GROUND), T_ = new THREE.Group(); T_.position.copy(bd); T_.userData.keep = true; scene.add(T_); let y = 0; const m = lam(0x120c0c); for (const [rt, rb, h] of [[16, 26, 60], [11, 16, 70], [7, 11, 52], [3, 7, 26]]) { part(new THREE.CylinderGeometry(rt, rb, h, 8), m, T_, 0, y + h / 2, 0); y += h; } TH.tower = T_; }
   { const sun = glowSprite(0xffe0a0, 520, .95); sun.material.fog = false; sun.position.copy(tw(EAG_END + 260, 0, 120)); sun.userData.keep = true; scene.add(sun); TH.sun = sun; const d = new THREE.Mesh(new THREE.CircleGeometry(38, 28), new THREE.MeshBasicMaterial({ color: 0xfff4d8, fog: false })); d.position.copy(tw(EAG_END + 280, 0, 120)); d.rotation.y = Math.PI; d.userData.keep = true; scene.add(d); }
   bakeScenery(scene.children.slice(first));
-  TH.eagle = makeEagle();
-  TH.beastM = Co.beasts.map(b => { const D = makeDragon(); b.m = D; D.root.visible = false; return D; });
+  TH.eagle = makeEagle(); TH.eagle.root.userData.home = [CX, CZ];   // (made at the world's middle and flown to Gandalf: it belongs to this level, wherever it was first put; see sceneryFor)
+  TH.beastM = Co.beasts.map(b => { const D = makeDragon(); b.m = D; D.root.visible = false; D.root.userData.home = [CX, CZ]; return D; });
 }
 const EAG = { vx: 0, vy: 0, rollT: 0, rollCD: 0, slow: 0, swipe: 0, t: 0, dir: 0 };
 function resetEagle() { Object.assign(EAG, { vx: 0, vy: 0, rollT: 0, rollCD: 0, slow: 0, swipe: 0, t: 0, dir: 0 }); for (const r of eagleCourse().rocks) r.gone = false; for (const b of eagleCourse().beasts) b.gone = false; }
@@ -9259,14 +9294,14 @@ function belStone(L, c, at, B, way, trees, sky) {
   switch (c.mark) {
     case 'gates': front(34, 46, 24, 4, 13, { door: lam(0x5a4020, { emissive: 0x140c02 }), roof: slateR(0x8a7a4a) }); trees(70, 'beech', (s, x) => s > 24); break;
     case 'caves': front(49, 30, 17, 3, 10, { door: lam(0x3a4a3a, { emissive: 0x081008 }), glow: 0x9ad8ff, roof: slateR(0x5a7a5a) }); trees(220, 'beech', (s, x) => s > 38 && Math.abs(x) < 24);
-      { const x0 = 8.8, sA = -27.5, sB = -8.5, LB = sB - sA, yA = at(sA, x0), yB = at(sB, x0), yb = t => lerp(yA, yB, t) + Math.pow(Math.sin(t * PI), 1.4) * 1.3 + .05; for (let k = 0; k < 24; k++) { const t = (k + .5) / 24, s = lerp(sA, sB, t); for (let j = 0; j < 4; j++) M.put(s, x0 - 1.8 + j * 1.2, yb(t) - .3, 1.18, .6, LB / 24 + .04, 0); for (const sd of [-1, 1]) { M.put(s, x0 + sd * 2.6, yb(t) + .3, .5, 1.3, LB / 24 + .04, 0); B.push([s - .5, s + .5, x0 + sd * 2.6 - .3, x0 + sd * 2.6 + .3, yb(t) + .95, 'wall', yb(t) - .6]); if (k % 6 === 3) M.put(s, x0 + sd * 1.9, yb(t) - 3, 1.2, 5.2, 1.2, 0); } } L.spans = [{ s0: sA, x0, s1: sB, x1: x0, L: LB, hw: 2.5, ia: 'Menegroth', ib: 'Esgalduin', yAt: yb }]; } break;
+      { const x0 = 8.8, sA = -27.5, sB = -8.5, LB = sB - sA, yA = at(sA, x0), yB = at(sB, x0), yb = t => lerp(yA, yB, t) + Math.pow(Math.sin(t * PI), 1.4) * 1.3 + .05; for (let k = 0; k < 24; k++) { const t = (k + .5) / 24, s = lerp(sA, sB, t); for (let j = 0; j < 4; j++) M.put(s, x0 - 1.8 + j * 1.2, yb(t) - .3, 1.18, .6, LB / 24 + .04, 0); for (const sd of [-1, 1]) { M.put(s, x0 + sd * 2.6, yb(t) + .3, .5, 1.3, LB / 24 + .04, 0); B.push([s - .5, s + .5, x0 + sd * 2.6 - .3, x0 + sd * 2.6 + .3, yb(t) + .95, 'wall', yb(t) - .6]); if (k % 6 === 3) M.put(s, x0 + sd * 1.9, yb(t) - 4, 1.2, 7.2, 1.2, 0); } } L.spans = [{ s0: sA, x0, s1: sB, x1: x0, L: LB, hw: 2.5, ia: 'Menegroth', ib: 'Esgalduin', yAt: yb }]; } break;
     case 'iron': front(43, 44, 30, 5.5, 17, { cren: true, door: lam(0x3a1408, { emissive: 0x501400 }), glow: 0xff5010 }); for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) cone(43 + rand(-2, 2), sx * (24.6 + rand(-2, 2)), at(40, 0) + 37, .6, rand(4, 8), iron); { const g = glowSprite(0xff5010, 26, .5); tw(40, 0, at(40, 0) + 9, g.position); scene.add(g); } for (const [s, x] of [[26, -30], [26, 30], [4, -36], [4, 36]]) { const top = M.tower(s, x, low(s, x, 4) - 1, [[3, 9], [2.6, 6]]); cone(s, x, top, 1, 5, iron); } if (!UTK.bel_magma) trees(60, 'dead'); break;
     case 'tower': { const y = low(0, 0, 8); const top = M.tower(0, 0, y, [[5.6, 12], [5, 11], [4.4, 10], [3.6, 8], [2.6, 6]]); cone(0, 0, top + .4, 2.9, 11, slateR(0x4a6a9a)); cone(0, 0, top + 10.6, .25, 3, gold); { const g = glowSprite(0xfff0c0, 7, .7); tw(0, 0, top + 2, g.position); scene.add(g); } M.ring(0, 0, 12, (s, x) => at(s, x) - .2, t => 4 + Math.sin(t * 19) * 1.1 + Math.sin(t * 43) * .7, 1, { a0: PI + .28, a1: PI - .28 + TAU, cap: false }); for (let k = 0; k < 5; k++) { const a = PI + (k + 1) / 6 * TAU; M.tower(Math.cos(a) * 12, Math.sin(a) * 12, low(Math.cos(a) * 12, Math.sin(a) * 12, 2) - .5, [[1.9, 7]]); } for (const sx of [-1, 1]) M.tower(-11.6, sx * 3.9, low(-12, 0, 3) - .5, [[1.5, 6]]); trees(60, 'dead', (s, x) => Math.hypot(s, x) < 16); break; }
     case 'fort': { const y = low(0, 0, 14), H = 8; M.line(14, -14, 14, 14, y, H, 1.4, { cren: true }); M.line(-14, 14, 14, 14, y, H, 1.4, { cren: true }); M.line(14, -14, -14, -14, y, H, 1.4, { cren: true }); M.line(-14, -14, -14, 14, y, H, 1.4, { cren: true, ops: [[14, 2.6, 6]] }); M.arch(-14, 0, y, PI, 2.6, 6, .9); const red = slateR(0x9a3a34);
-      for (const [s, x] of [[14, 14], [14, -14], [-14, 14], [-14, -14]]) { const t = M.tower(s, x, y - 1, [[2.8, 10], [2.4, 4]]); cone(s, x, t, 2.9, 5, red); } const k = M.tower(4, 0, y, [[4.4, 11], [3.8, 9]]); cone(4, 0, k, 4.4, 7, red); M.house(8, 8.5, 5, 4, 3.4, -PI / 2, y, 0x8a4a44); M.house(8, -8.5, 5, 4, 3.4, PI / 2, y, 0x8a4a44); trees(30, 'pine', (s, x) => Math.hypot(s, x) < 42); break; }
+      for (const [s, x] of [[14, 14], [14, -14], [-14, 14], [-14, -14]]) M.tower(s, x, y - 1, [[2.8, 10], [2.4, 4]]); M.tower(4, 0, y, [[4.4, 11], [3.8, 9]]);   /* (flat tops behind battlements, beacons on them: see himring) */ M.house(8, 8.5, 5, 4, 3.4, -PI / 2, y, 0x8a4a44); M.house(8, -8.5, 5, 4, 3.4, PI / 2, y, 0x8a4a44); trees(30, 'pine', (s, x) => Math.hypot(s, x) < 42); break; }
     case 'camp': for (let k = 0; k < 30; k++) { const s = rand(10, 50), x = rand(-40, 40), y0 = at(s, x); if (y0 < -.5 || way(s, x)) continue; const q = tw(s, x, y0), t = part(GEO.cone, lam(k % 3 ? 0x2a4a8a : 0xe8e0d0, { side: THREE.DoubleSide }), scene, q.x, q.y + 1.6, q.z, 2.2, 3.2, 2.2); t.rotation.y = rand(0, 3); B.push([s - 1.5, s + 1.5, x - 1.5, x + 1.5, y0 + 3, 'wall', y0 - 2]); if (k % 4 === 0) { part(GEO.cyl, lam(0x5a4430), scene, q.x + 2.6, q.y + 3, q.z, .1, 6, .1); part(GEO_BOX, lam(0x2a4a8a, { side: THREE.DoubleSide }), scene, q.x + 3.2, q.y + 5, q.z, 1.2, 1.6, .05); } } { const y = low(46, 0, 5); const t = M.tower(46, 0, y - .5, [[4, 9], [3.4, 6]]); cone(46, 0, t, 3.8, 6, slateR(0x3a5a8a)); } trees(80, 'pine'); break;
     case 'halls': { front(36, 34, 15, 3, 9, { door: lam(0x3a5a7a), roof: slateR(0x5a7aa8) }); for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) { const s = 30 - k * 6, x = sx * 11, y = at(s, x); if (way(s, x)) continue; const q = tw(s, x, y), h = k % 2 ? 7 : 4.2; part(new THREE.CylinderGeometry(.7, .85, h, 12), M.mats[0], scene, q.x, q.y + h / 2, q.z); M.put(s, x, y + h + .3, 2, .6, 2, 0); M.put(s, x, y + .25, 2.1, .6, 2.1, 0); B.push([s - .9, s + .9, x - .9, x + .9, y + h, 'wall', y - 2]); } trees(50, 'pine', (s, x) => s > 8 && Math.abs(x) < 22); break; }
-    case 'haven': { const sh = c.land === 'isle' ? -(c.big ? 70 : 48) : -34; for (let k = -2; k <= 2; k++) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) M.put(sh + 1 + i * 1.6, k * 14 - 3.4 + j * 2.2, .15, 2.15, .8, 1.55, 0);
+    case 'haven': { const sh = c.land === 'isle' ? -(c.big ? 70 : 48) : -34; for (let k = -2; k <= 2; k++) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) M.put(sh + 1 + i * 1.6, k * 14 - 3.4 + j * 2.2, -1.05, 2.15, 3.2, 1.55, 0);
       for (let k = 0; k < 5; k++) { const sp = new THREE.Group(); tw(sh - 8, (k - 2) * 14, -1, sp.position); scene.add(sp); part(GEO.sph, lam(0xf6f2ea), sp, 0, .4, 0, 1.4, .9, 4.4); part(GEO.cyl, lam(0x7a5a38), sp, 0, 4.5, 0, .1, 8, .1); const sl = part(new THREE.PlaneGeometry(3.6, 5), lam(0xfafaff, { side: THREE.DoubleSide }), sp, 0, 5, .2); sl.rotation.y = PI / 2; const nk = new THREE.CatmullRomCurve3([new V3(0, .6, 4), new V3(0, 1.8, 5), new V3(0, 3.2, 5.1), new V3(0, 3.5, 4.5)]); sp.add(new THREE.Mesh(new THREE.TubeGeometry(nk, 10, .2, 6), lam(0xf6f2ea))); }
       const lx = -26, ly = low(sh + 10, lx, 3), top = M.tower(sh + 10, lx, ly - 1, [[2.8, 9], [2.4, 7], [2, 6]]); cone(sh + 10, lx, top + .3, 2.3, 3.6, gold); const lh = glowSprite(0xfff0c0, 8, .8); tw(sh + 10, lx, top + 1, lh.position); scene.add(lh);
       for (let k = 0, n = 0; k < 300 && n < 14; k++) { const s = rand(sh + 14, sh + 56), x = rand(-44, 44), w = rand(4.4, 6), d = rand(3.8, 4.8); if (at(s, x) < -.2 || Math.hypot(s - (sh + 10), x + 26) < 8 || way(s, x) || stops.some(q => Math.hypot(q[0] - s, q[1] - x) < 19) || L.layout.hv && L.layout.hv.some(q => Math.hypot(q[0] - s, q[1] - x) < 8.5)) continue; const y = low(s, x, 3); if (Math.max(at(s + 3, x), at(s - 3, x), at(s, x + 3), at(s, x - 3)) - y > 2.4) continue; (L.layout.hv = L.layout.hv || []).push([s, x]); n++; const nr = stops.reduce((b, q) => Math.hypot(q[0] - s, q[1] - x) < Math.hypot(b[0] - s, b[1] - x) ? q : b); M.house(s, x, w, d, rand(3.6, 5) + 1, Math.atan2(nr[1] - x, nr[0] - s), y - .3, [0x4a80c0, 0x3a9ab0, 0x5a78b8][n % 3]); }
@@ -9285,9 +9320,8 @@ function belStone(L, c, at, B, way, trees, sky) {
   switch (c.loc) {
     case 'menegroth': {   // the Thousand Caves: Thingol's great hall, its pillars carved as beeches of stone with boughs of gold and silver, lamps hung among them, the river by it
       const n = 16, R_ = last.r + 1.8, y0 = last.y, H = 11; for (let k = 0; k < n; k++) { const a = (k + .5) / n * TAU, s = last.s + Math.cos(a) * R_, x = last.x + Math.sin(a) * R_; if (!segOff(s, x, 5)) continue; const q = tw(s, x, y0 - .3);
-        part(new THREE.CylinderGeometry(.62, 1.05, H, 12), M.mats[0], scene, q.x, q.y + H / 2, q.z); for (let r = 0; r < 4; r++) { const ra = r / 4 * TAU + k, bough = part(new THREE.CylinderGeometry(.16, .34, 4.2, 7), M.mats[1], scene, q.x + Math.cos(ra) * 1.3, q.y + H + 1.2, q.z + Math.sin(ra) * 1.3); bough.rotation.set(Math.sin(ra) * .85, 0, -Math.cos(ra) * .85); }
-        for (let l = 0; l < 7; l++) { const ra = rand(0, TAU), rr = rand(1.2, 3.4), lf = part(GEO.ico, k % 2 ? leafG : lam(0xe8e4c8, { emissive: 0x303020 }), scene, q.x + Math.cos(ra) * rr, q.y + H + rand(2, 3.6), q.z + Math.sin(ra) * rr, rand(.9, 1.5), rand(.6, 1), rand(.9, 1.5)); }
-        B.push([s - .8, s + .8, x - .8, x + .8, y0 + H, 'wall', y0 - 2]); lampB(s, x, y0 + H - 2.5, k % 2 ? 0xfff0c0 : 0xcfe8ff, 3.4); }
+        belBeech(s, x, y0 - .3, H, { bark: M.mats[0], gold, leaf: k % 2 ? lam(0xf8d050, { emissive: 0x6a4a08 }) : lam(0xe8ecff, { emissive: 0x3a4050 }), r: .9, reach: 4.6, rise: 2.6, boughs: 5, lamp: k % 2 ? 0xfff0c0 : 0xcfe8ff });   // (a beech of stone: see belBeech)
+        B.push([s - 1, s + 1, x - 1, x + 1, y0 + H, 'wall', y0 - 2]); }
       for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, q = tw(last.s + Math.cos(a) * 6, last.x + Math.sin(a) * 6, y0 + 7 + Math.sin(k) * .8); const gl = glowSprite(0xe8f4ff, 4.5, .6); gl.position.copy(q); scene.add(gl); }
       break; }
     case 'nargo': {   // Nargothrond: the cliff over the doors cut with windows and balconies in rows, lit within; the bridge over the Narog before them
@@ -9295,18 +9329,31 @@ function belStone(L, c, at, B, way, trees, sky) {
       span(18, -5, 18, 13); break; }
     case 'tolsirion': {   // the isle in the river: white walls about it, a gate tower at the bridge, lanterns of watch
       for (const [s, x] of [[-14, 10], [-14, -10], [12, 13], [12, -13]]) { const t = M.tower(s, x, low(s, x, 2) - .5, [[2, 9], [1.7, 3]]); cone(s, x, t, 2.1, 3.4, slateR(0x4a6a9a)); lampB(s, x, t + 1, 0xfff0c0, 3); } break; }
-    case 'himring': {   // the ever-cold hill: Fëanor's star on red banners from every tower, crags of bare rock round the hill
-      for (const [s, x] of [[14, 14], [14, -14], [-14, 14], [-14, -14], [4, 4.6]]) banner(s, x, at(s, x) + (s === 4 ? 20 : 15.2), 0xa82a24, 0xf0c040);
+    case 'himring': {   // the ever-cold hill, as in the painting: the star on blue banners from every tower, beacons burning on the towers' tops, crags of bare rock round the hill
+      { const yb = low(0, 0, 14); for (const [s, x] of [[14, 14], [14, -14], [-14, 14], [-14, -14], [4, 2.4]]) banner(s, x + (s === 4 ? 0 : (x > 0 ? -1.2 : 1.2)), yb + (s === 4 ? 20.2 : 13.2), 0x2a4a9a, 0xf4f4ff); }
+      { const yb = low(0, 0, 14); for (const [s, x, h] of [[14, 14, 13.6], [-14, -14, 13.6], [14, -14, 13.6], [4, 0, 20.6]]) { const q = tw(s, x, yb + h); part(new THREE.CylinderGeometry(1.1, .8, .8, 10), iron, scene, q.x, q.y, q.z); lampB(s, x, yb + h + 1.2, 0xff8a30, 7); (L.layout.forges = L.layout.forges || []).push([s, x, yb + h + 1.4]); (L.layout.beacons = L.layout.beacons || []).push([s, x, yb + h + .6]); } }
       const cr = []; for (let k = 0; k < 160 && cr.length < 40; k++) { const a = rand(0, TAU), r = rand(26, 60), s = Math.cos(a) * r, x = Math.sin(a) * r; if (way(s, x) || Math.max(Math.abs(s), Math.abs(x)) > 74) continue; const q = tw(s, x, at(s, x) - .3), h = rand(2, 7); cr.push([q.x, q.y + h * .4, q.z, rand(1, 2.4), h, rand(1, 2.4), rand(0, 3)]); B.push([s - .8, s + .8, x - .8, x + .8, at(s, x) + h * .8, 'wall', at(s, x) - 2]); } instanced(new THREE.ConeGeometry(1, 1, 5, 2), M.mats[2], cr); break; }
     case 'hithlum': {   // Hithlum: long halls of the Noldor in the cold, stone below and turf roofs, cairns along the shore of Mithrim
-      for (let k = 0, n = 0; k < 160 && n < 6; k++) { const s = rand(12, 52), x = rand(-44, 44); if (way(s, x) || at(s, x) < .3 || Math.hypot(s - 46, x) < 10 || (L.layout.hh || []).some(q => Math.hypot(q[0] - s, q[1] - x) < 12)) continue; const y = low(s, x, 4); if (Math.max(at(s + 4, x), at(s - 4, x), at(s, x + 4), at(s, x - 4)) - y > 2) continue; (L.layout.hh = L.layout.hh || []).push([s, x]); n++; M.house(s, x, 9, 5, 3.2, Math.atan2(-x, -s), y - .3, 0x5a7a4a); lampB(s, x, y + 2, 0xffd890, 3); }
-      for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, s = -10 + Math.cos(a) * 33, x = Math.sin(a) * 41; if (way(s, x) || at(s, x) < -.5) continue; const y = at(s, x); for (let j = 0; j < 4; j++) M.put(s + rand(-.2, .2), x + rand(-.2, .2), y + j * .5 + .2, 1.3 - j * .25, .5, 1.3 - j * .25, rand(0, 3)); } break; }
+      for (let k = 0, n = 0; k < 160 && n < 6; k++) { const s = rand(12, 44), x = rand(-44, 44); if (way(s, x) || at(s, x) < .3 || Math.hypot(s - 46, x) < 10 || (L.layout.hh || []).some(q => Math.hypot(q[0] - s, q[1] - x) < 12)) continue; const y = low(s, x, 4); if (Math.max(at(s + 4, x), at(s - 4, x), at(s, x + 4), at(s, x - 4)) - y > 2) continue; (L.layout.hh = L.layout.hh || []).push([s, x]); n++; M.house(s, x, 9, 5, 3.2, Math.atan2(-x, -s), y - .3, 0x5a7a4a); lampB(s, x, y + 2, 0xffd890, 3); }
+      for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, s = -10 + Math.cos(a) * 33, x = Math.sin(a) * 41; if (way(s, x) || at(s, x) < -.5) continue; const y = at(s, x); for (let j = 0; j < 4; j++) M.put(s + rand(-.2, .2), x + rand(-.2, .2), y + j * .5 + .2, 1.3 - j * .25, .5, 1.3 - j * .25, rand(0, 3)); }
+      // as in the painting: a grey fortress of the Noldor against the mountains north of the lake, its walls following the slope, towers along them, the keep above
+      { const fs = 56, fb = 67, y0 = (s, x) => at(s, x) - .6, blue = 0x2a4a8a;
+        M.line(fs, -46, fs, 6, y0, 9, 1.6, { cren: true, ops: [[26, 2.6, 6.5]] }); M.arch(fs, -20, at(fs, -20) - .6, PI, 2.6, 6.5, .9);
+        M.line(fs, -46, fb, -40, y0, 10, 1.6, { cren: true }); M.line(fs, 6, fb, 0, y0, 10, 1.6, { cren: true }); M.line(fb, -40, fb, 0, y0, 12, 1.6, { cren: true });
+        for (const [s, x] of [[fs, -46], [fs, -33], [fs, -7], [fs, 6], [fb, -40], [fb, 0]]) { const y = low(s, x, 3) - 1, t = M.tower(s, x, y, [[3, 12 + (s === fb ? 3 : 0)], [2.6, 4]]); banner(s, x, t + .4, blue, 0xf4f4ff); lampB(s, x, y + 10, 0xffd890, 3); }
+        { const s = 63, x = -20, y = low(s, x, 6) - 1, t = M.tower(s, x, y, [[6.2, 16], [5.2, 10], [3.8, 7]]); banner(s, x, t + .4, blue, 0xf4f4ff); lampB(s, x, t - 4, 0xfff0c0, 6); }
+        for (const sd of [-1, 1]) { const q = tw(fs - 2, -20 + sd * 3.6, at(fs - 2, -20) + 2.8); part(GEO_BOX, lam(0xffd890, { emissive: 0xb07020 }), scene, q.x, q.y, q.z, .4, .6, .4); lampB(fs - 2, -20 + sd * 3.6, at(fs - 2, -20) + 2.8, 0xffc870, 3); } }
+      break; }
     case 'vinyamar': {   // Vinyamar: Turgon's harbour below the halls, white quays, a lighthouse, swan-ships
-      const sh = -34; for (let k = -2; k <= 2; k++) { if (Math.abs(k * 16) < 4) continue; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) M.put(sh + 1 + i * 1.6, k * 16 - 2.2 + j * 2.2, .15, 2.15, .8, 1.55, 0); ship(sh - 7, k * 16, 0, .9); }
-      { const t = M.tower(sh + 8, 34, low(sh + 8, 34, 3) - 1, [[2.6, 10], [2.2, 7]]); cone(sh + 8, 34, t, 2.3, 3.6, gold); lampB(sh + 8, 34, t + 1, 0xfff0c0, 8); } break; }
+      const sh = -34; for (let k = -2; k <= 2; k++) { if (Math.abs(k * 16) < 4) continue; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) M.put(sh + 1 + i * 1.6, k * 16 - 2.2 + j * 2.2, -1.05, 2.15, 3.2, 1.55, 0); ship(sh - 7, k * 16, 0, .9); }
+      { const t = M.tower(sh + 8, 34, low(sh + 8, 34, 3) - 1, [[2.6, 10], [2.2, 7]]); cone(sh + 8, 34, t, 2.3, 3.6, gold); lampB(sh + 8, 34, t + 1, 0xfff0c0, 8); }
+      // as in the painting: tall white towers by the halls, carved round with spirals of gold, slender spires on them
+      for (const [s, x, h] of [[42, -23, 22], [42, 23, 18], [30, -30, 15]]) { if (way(s, x)) continue; const y = low(s, x, 2.4) - .5, top = M.tower(s, x, y, [[2.2, h * .6], [1.7, h * .4]], { cren: false }); for (let k = 0; k < 40; k++) { const a = k * .42, q = tw(s + Math.cos(a) * 2.25, x + Math.sin(a) * 2.25, y + .8 + k * (h * .58) / 40), b = part(GEO_BOX, gold, scene, q.x, q.y, q.z, .34, .2, .7); b.rotation.y = -a; } cone(s, x, top, 1.6, 7, M.mats[0]); cone(s, x, top + 6.6, .3, 1.8, gold); lampB(s, x, top + 1.2, 0xc8e8ff, 4); }
+      break; }
     case 'falas': {   // Eglarest: a sea wall along the haven with towers on it, a slipway with a ship's ribs on it, more ships in the haven
       const sh = -34; for (let x = -62; x < 62; x += 6) { if ([-28, -14, 0, 14, 28].some(q => Math.abs(q - x) < 5)) continue; const s0 = sh + 4 + 6 * Math.sin(x * .05), s1 = sh + 4 + 6 * Math.sin((x + 6) * .05); M.line(s0, x, s1, x + 6, (s, xx) => Math.min(at(s, xx), .5) - .6, 3.2, 1.1, { cren: true }); }
       for (const x of [-44, -20, 20, 44]) { const s = sh + 4 + 6 * Math.sin(x * .05), t = M.tower(s, x, -.8, [[2.4, 9], [2, 3]]); cone(s, x, t, 2.5, 3.4, slateR(0x4a80c0)); }
+      { const x = -58, s = sh + 4 + 6 * Math.sin(x * .05), t = M.tower(s, x, -.8, [[3.2, 10], [2.6, 9], [2.1, 8]]); const q = tw(s, x, t); part(new THREE.CylinderGeometry(1.7, 1.7, 2.4, 12), lam(0xfff4c0, { emissive: 0xc0a040 }), scene, q.x, q.y + 1.2, q.z); cone(s, x, t + 2.4, 2.2, 3.4, gold); lampB(s, x, t + 1.2, 0xfff4c0, 14); }   // (the lighthouse of Eglarest, as in the painting)
       { const s0 = sh + 2, x0 = 52; for (let k = 0; k < 8; k++) M.put(s0 - k * 1.4, x0, .2 - k * .25, 3.6, .4, 1.4, 0); const g = new THREE.Group(); place(g, s0 - 4, x0, .6, 0); scene.add(g); for (let k = 0; k < 7; k++) { const r = part(new THREE.TorusGeometry(1.5, .12, 5, 12, PI), lam(0xa88a5a), g, 0, 1.3, -4 + k * 1.3); r.rotation.y = PI / 2; r.rotation.z = PI; } part(GEO_BOX, lam(0x8a6a48), g, 0, -.1, 0, .3, .3, 9.4); }
       break; }
     case 'balar': {   // Balar: cliffs all round the isle, a sea-arch over the hidden harbour
@@ -9314,12 +9361,179 @@ function belStone(L, c, at, B, way, trees, sky) {
       for (const sx of [-1, 1]) M.tower(-74, sx * 9, -3, [[3.6, 10]], { win: false, cren: false }); M.arch(-74, 0, -1, PI, 6, 14, 0, M.mats[1]); ship(-78, 0, 0, 1.1); break; }
     case 'sirion': {   // the Havens of Sirion: bridges over the channels of the river-mouth, more ships moored along them
       for (const s of [-24, 40]) { const cx = 10 * Math.sin(s * .05); if (stops.some(q => Math.hypot(q[0] - s, q[1] - cx) < 18)) continue; span(s, cx - 8, s, cx + 8, 2.2); }
-      for (const [s, h] of [[-12, .3], [8, -.3], [30, .2]]) { const cx = 10 * Math.sin(s * .05); if (at(s, cx) < -.8) ship(s, cx, h, .7); } break; }
+      for (const [s, h] of [[-12, .3], [8, -.3], [30, .2]]) { const cx = 10 * Math.sin(s * .05); if (at(s, cx) < -.8) ship(s, cx, h, .7); }
+      // as in the painting: a palisade of pointed logs round the town's landward sides, wooden watchtowers with tall roofs over it
+      const logM = surf(TX.wood, { sky, color: 0x9a7048, rough: .9, bump: 2.4, tri: 2 }), logs = [], tips = [], runP = (pts) => { for (let i = 0; i + 1 < pts.length; i++) { const [s0, x0] = pts[i], [s1, x1] = pts[i + 1], n = Math.ceil(Math.hypot(s1 - s0, x1 - x0) / .62); for (let k = 0; k < n; k++) { const s = lerp(s0, s1, k / n), x = lerp(x0, x1, k / n), y = at(s, x); if (y < -.3 || way(s, x) || stops.some(q => Math.hypot(q[0] - s, q[1] - x) < 16)) continue; const h = 3.6 + Math.sin(k * 2.3) * .3, q = tw(s, x, y); logs.push([q.x, q.y + h / 2 - .4, q.z, .3, h, .3, k]); tips.push([q.x, q.y + h - .4 + .35, q.z, .3, .7, .3, k]); if (k % 2 === 0) B.push([s - .5, s + .5, x - .5, x + .5, y + h, 'wall', y - 2]); } } };
+      runP([[-30, -60], [10, -64], [50, -60], [60, -30], [62, 0]]); instanced(GEO.cyl, logM, logs); instanced(GEO.cone, logM, tips);
+      let nt = 0; for (const [s, x] of [[-20, -56], [30, -58], [56, -40], [44, 30], [-24, 44]]) { if (nt >= 4 || at(s, x) < .2 || way(s, x) || stops.some(q => Math.hypot(q[0] - s, q[1] - x) < 14)) continue; nt++; const y = low(s, x, 2.6);
+        for (const [a, b] of [[-1.3, -1.3], [-1.3, 1.3], [1.3, -1.3], [1.3, 1.3]]) { const q = tw(s + a, x + b, y); part(GEO.cyl, logM, scene, q.x, q.y + 4.5, q.z, .22, 9, .22); }
+        const q = tw(s, x, y); part(GEO_BOX, logM, scene, q.x, q.y + 8.2, q.z, 3.6, .4, 3.6); for (const sd of [-1, 1]) { part(GEO_BOX, logM, scene, q.x + sd * 1.75, q.y + 8.9, q.z, .15, 1, 3.6); part(GEO_BOX, logM, scene, q.x, q.y + 8.9, q.z + sd * 1.75, 3.6, 1, .15); }
+        part(new THREE.ConeGeometry(2.8, 3.6, 8), slateR(0xc89a4a), scene, q.x, q.y + 11.3, q.z); lampB(s, x, y + 9.2, 0xffd890, 3.4); B.push([s - 1.6, s + 1.6, x - 1.6, x + 1.6, y + 9, 'wall', y - 2]); }
+      break; }
     case 'nogrod': case 'belegost': {   // the dwarf-cities: forges in the mountain's face either side of the gate, their fire through the arches, smoke from their chimneys
       const y = at(29, 0), W0 = c.loc === 'belegost' ? 38 : 30; for (const sd of [-1, 1]) for (const x of [W0, W0 + 9]) { const xx = sd * x; M.arch(33, xx, y, PI, 2.2, 5.6, .6); const q = tw(33.5, xx, y); part(GEO_BOX, lam(0x3a1408, { emissive: 0xc05010 }), scene, q.x, q.y + 2.6, q.z, 4.6, 5.4, .2); lampB(32.4, xx, y + 2.2, 0xff8a30, 6); const ch = M.tower(30.6, xx + sd * 3.6, y - .5, [[1.05, 19]], { win: false, cren: false }); (L.layout.forges = L.layout.forges || []).push([30.6, xx + sd * 3.6, ch]); M.put(31.6, xx, y + .5, 1.6, 1, .8, 0); } break; }
   }  // ruins of an elder time beside the way, well clear of it
   { let n = 0; const got = []; for (let k = 0; k < 400 && n < 4; k++) { const s = rand(-62, 40), x = rand(-60, 60), d = Math.min(...stops.map(q => Math.hypot(q[0] - s, q[1] - x))); if (d < 25 || d > 46 || way(s, x) || got.some(q => Math.hypot(q[0] - s, q[1] - x) < 34) || at(s, x) < .3 || c.mark === 'haven' && n > 1 || (c.mark === 'tower' || c.mark === 'fort') && Math.hypot(s, x) < 26) continue; const lo = low(s, x, 6), hi = Math.max(at(s + 6, x), at(s - 6, x), at(s, x + 6), at(s, x - 6)); if (hi - lo > 3.5) continue; got.push([s, x]); n++; const a = rand(0, TAU); M.ruin(s, x, rand(6, 8), a, a + rand(1.8, 2.8), rand(5, 8), at); } }
   M.flush();
+}
+// --- the second level of each place in Beleriand, inside (see BELIN): the hall's ground, its walls rising out of the floor (or the rock of a cave), its three squares down
+//     the nave, the last before the far end; CH: where a river or a flow of fire crosses it (bridged twice); sea: the harbour water along its east side, a quay beside it
+function belInLayout(c) {
+  const I = BELIN[c.loc], N = 161, C = 80, hs = new Float32Array(N * N), g = new Array(N * N).fill('g'), ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const HW = 22, S1 = 64, SB = 74, cave = I.roof === 'cave', CH = I.feat === 'river' || I.feat === 'lava' ? -6 : null, sea = I.feat === 'sea', top = cave ? 44 : 34, e = cave ? 0 : .8;
+  const hw = s => HW + (cave ? 2.4 * Math.sin(s * .13) + 1.4 * Math.sin(s * .31 + 1) : 0);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const s = C - j, x = C - i, k = j * N + i, w = hw(s); let y = 0, kd = 'g';
+    const inW = cave || Math.abs(x) < HW - 1.2;   // (a built hall's walls stand on a ledge of floor, never over the water)
+    if (inW && CH !== null && Math.abs(s - CH - 1.5 * Math.sin(x * .15)) < 4) { y = -3; kd = 'w'; }
+    if (inW && sea && x > 9.5 && Math.abs(s) < 56) { y = -3; kd = 'w'; }
+    const out = Math.max(ss(w + e, w + e + 2.5, Math.abs(x)), ss(S1 + e, S1 + e + 2.5, s), ss(SB + e, SB + e + 2.5, -s));
+    hs[k] = lerp(y, top, out); g[k] = out > .4 ? 'c' : kd;
+  }
+  const px = sea ? -5 : 0, W_ = c.waves, wv = [W_[1] || W_[0], W_[2] || W_[0], W_[0]];
+  const plazas = [[-40, 13], [16, 13], [44, 15]].map(([s, r], i) => { const last = i === 2, w = wv[i];
+    return { s, x: px, y: 0, r: sea ? 11 : r, waves: last ? [...w, I.boss || c.boss] : w, title: last ? I.bossT : I.name + ': THEY COME!', names: last ? [...w.map(() => 'MORE ARE COMING!'), I.bossT] : null, boss: last, last, breach: [s + 10, px], bossTo: [s + 6, px], bossHp: 900, noAdds: true }; });
+  return { field: [-80, 80, -80, 80], start: [-58, px], terrain: { w: N, h: N, hs, cx: C, cy: C, sea: -999, g }, layout: { blocks: [], plazas, belin: c, HW, CH, hw, SB } };
+}
+// a pillar carved as a beech of stone (Menegroth's): strands of trunk twisting up from spreading roots, gold bands, boughs reaching out at its head with leaves of gold
+// or silver glowing among them, lanterns hung from the boughs. o: { bark, gold, leaf, r, reach, rise, boughs, lamp }
+function belBeech(s, x, y0, H, o) {
+  const g = new THREE.Group(); tw(s, x, y0, g.position); g.rotation.y = (Math.abs(s * 7 + x * 3) % 6.28); scene.add(g); const R = o.r || .9, PI = Math.PI, nb = o.boughs || 6, reach = o.reach || 5.5, rise = o.rise || 3;
+  const tube = (pts, r, m = o.bark) => g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), 18, r, 7), m));
+  part(new THREE.CylinderGeometry(R * .66, R * .9, H, 12), o.bark, g, 0, H / 2, 0);
+  for (let k = 0; k < 5; k++) { const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10, a = k / 5 * TAU + t * 2.6, r = R * (.74 + .1 * Math.sin(t * PI * 3 + k)); pts.push([Math.cos(a) * r, t * H, Math.sin(a) * r]); } tube(pts, R * .32); }   // (the trunk's strands, twisting)
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + .3, sp = R * (2.5 + (k % 2) * .9); tube([[Math.cos(a) * R * .5, 2.4, Math.sin(a) * R * .5], [Math.cos(a) * R * 1.25, 1, Math.sin(a) * R * 1.25], [Math.cos(a) * sp * .8, .25, Math.sin(a) * sp * .8], [Math.cos(a) * sp, .02, Math.sin(a) * sp]], R * .28); }   // (its roots)
+  for (const yy of [1.6, H * .78]) { const b = new THREE.Mesh(new THREE.TorusGeometry(R * .98, .13, 6, 24), o.gold); b.rotation.x = PI / 2; b.position.y = yy; g.add(b); }
+  const ends = []; for (let k = 0; k < nb; k++) { const a = k / nb * TAU + .5, e = [Math.cos(a) * reach, H + rise, Math.sin(a) * reach]; tube([[Math.cos(a) * R * .3, H * .8, Math.sin(a) * R * .3], [Math.cos(a) * reach * .3, H + rise * .25, Math.sin(a) * reach * .3], [Math.cos(a) * reach * .72, H + rise * .85, Math.sin(a) * reach * .72], e], R * .2); ends.push(e); }
+  for (const e of ends) for (let l = 0; l < 16; l++) { const lf = part(GEO.ico, l % 4 ? o.leaf : o.gold, g, e[0] + rand(-1.9, 1.9), e[1] + rand(-.7, 1.4), e[2] + rand(-1.9, 1.9), rand(.3, .55), rand(.12, .2), rand(.4, .7)); lf.rotation.set(rand(-.5, .5), rand(0, TAU), rand(-.5, .5)); }   // (leaves, small and many)
+  if (o.lamp) ends.forEach((e, k) => { if (k % 2) return; part(GEO.cyl, o.bark, g, e[0] * .8, e[1] - 1.4, e[2] * .8, .04, 2.2, .04); part(GEO_BOX, lam(0xffe8b0, { emissive: 0xc08020 }), g, e[0] * .8, e[1] - 2.7, e[2] * .8, .34, .5, .34); const gl = glowSprite(o.lamp, 3.2, .8); gl.position.set(e[0] * .8, e[1] - 2.7, e[2] * .8); g.add(gl); });
+  { const gl = glowSprite(0xffe090, reach * 2.4, .35); gl.position.set(0, H + rise, 0); g.add(gl); }
+  return g;
+}
+// a swan-ship of the Elves: white hull, mast and sail, the swan's neck at the prow, gold at its head
+function belShip(s, x, y, h = 0, sc = 1) { const PI = Math.PI, sp = new THREE.Group(); place(sp, s, x, y, h); sp.scale.setScalar(sc); scene.add(sp); part(GEO.sph, lam(0xf6f2ea), sp, 0, .4, 0, 1.4, .9, 4.4); part(GEO.cyl, lam(0x7a5a38), sp, 0, 4.5, 0, .1, 8, .1); const sl = part(new THREE.PlaneGeometry(3.6, 5), lam(0xfafaff, { side: THREE.DoubleSide }), sp, 0, 5, .2); sl.rotation.y = PI / 2; const nk = new THREE.CatmullRomCurve3([new V3(0, .6, 4), new V3(0, 1.8, 5), new V3(0, 3.2, 5.1), new V3(0, 3.5, 4.5)]); sp.add(new THREE.Mesh(new THREE.TubeGeometry(nk, 10, .2, 6), lam(0xf6f2ea))); part(GEO.sph, lam(0xe0b040, { emissive: 0x3a2a04 }), sp, 0, 3.5, 4.5, .26, .2, .34); return sp; }
+function belInBuild(L, TH) {
+  const c = L.layout.belin, I = BELIN[c.loc], T_ = L.terrain, first = scene.children.length, sky = TH.env, at = (s, x) => terrainAt(s, x, true), B = L.layout.blocks, PI = Math.PI, HW = L.layout.HW, CH = L.layout.CH, hw = L.layout.hw;
+  const cave = I.roof === 'cave', timber = I.roof === 'timber', sea = I.feat === 'sea', hot = I.feat === 'lava', WH = 13, S1 = 64, SB = L.layout.SB, SM = (S1 - SB) / 2, px = sea ? -5 : 0;
+  const M = stoneKit(sky, I.st, B), gold = lam(0xe8b840, { emissive: cave || hot ? 0x2a1c02 : 0x5a3c04 }), iron = lam(0x2a2628, { emissive: 0x0a0404 }), wood = surf(TX.wood, { sky, color: 0xb08858, rough: .85, bump: 2, tri: 3 });
+  const glowM = col => lam(col, { emissive: new THREE.Color(col).multiplyScalar(.75).getHex() }), lampB = (s, x, y, col = I.glow, sz = 3.4) => { const gl = glowSprite(col, sz, .8); tw(s, x, y, gl.position); scene.add(gl); return gl; };
+  const solid = (s, x, w, d, h, y0 = 0) => B.push([s - d / 2, s + d / 2, x - w / 2, x + w / 2, y0 + h, 'wall', y0 - 2]);
+  const box = (s, x, y, w, h, d, m, ry = 0) => { const q = tw(s, x, y), b = part(GEO_BOX, m, scene, q.x, q.y, q.z, w, h, d); b.rotation.y = ry; return b; };
+  const quad = (a, b, c_, d, m, us = 1, vs = 1) => { const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute([...a.toArray(), ...b.toArray(), ...c_.toArray(), ...d.toArray()], 3)); gm.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, us, 0, us, vs, 0, vs], 2)); gm.setIndex([0, 1, 2, 0, 2, 3]); gm.computeVertexNormals(); const q = new THREE.Mesh(gm, m); q.userData.keep = q.userData.noCast = true; scene.add(q); return q; };   // (a roof: it mustn't throw the whole hall into its shadow)
+  // --- the floor (stone, marble or planks), the walls of a cave rising out of it as rock; the water or the fire in its channel
+  const ftex = { marble: TX.marble, rock: TX.hdStone || TX.rock, planks: TX.planks || TX.wood }[I.floor] || TX.marble, rockT = hot ? (TX.lavaRock || TX.rock) : (TX.hdRock || TX.rock);
+  groundMesh(T_, ftex, (k, sl) => k === 'c' || sl > 1.2 ? (I.rcol || [.6, .58, .56]) : k === 'w' ? [.32, .3, .3] : I.fcol.map(v => v * .84), I.floor === 'planks' ? 2 : 4, t => slopeGround(t, rockT, 1 / 8));
+  if (I.feat) { const t = (hot ? (TX.lavaFlow || TX.sea) : TX.sea).clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24, 24); TH.flow = t;
+    const wm = hot ? new THREE.MeshBasicMaterial({ map: t, color: 0xffa050 }) : new THREE.MeshPhongMaterial({ map: t, color: 0x4aa0c8, emissive: 0x0a3040, specular: 0xffffff, shininess: 70, transparent: true, opacity: .88 });
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), wm); w.rotation.x = -PI / 2; tw(0, 0, -1.4, w.position); w.userData.keep = true; scene.add(w); }
+  // --- the walls of a built hall: coursed stone, pilasters, tall windows glowing in them, the doors behind you; a cave keeps its own rock
+  if (!cave) {
+    for (const sx of [-1, 1]) M.line(-SB, sx * HW, S1, sx * HW, 0, WH, 1.2, {});
+    M.line(S1, -HW, S1, HW, 0, WH, 1.2, {}); M.line(-SB, -HW, -SB, HW, 0, WH, 1.2, {});
+    const winM = glowM(I.win || I.glow);
+    for (const sx of [-1, 1]) for (let s = -71; s <= 58; s += 13) {
+      if (s - 6.5 > -SB) M.put(s - 6.5, sx * (HW - .95), WH / 2, .8, WH, 1.2, 0); solid(s - 6.5, sx * (HW - .95), .9, 1.3, WH);
+      if (sea && sx > 0) continue; const wx = sx * (HW - .66); box(s, wx, 7.6, .12, 6.4, 2.6, winM); const cq = tw(s, wx, 10.8), cw = part(new THREE.CircleGeometry(1.3, 14, 0, PI), winM, scene, cq.x, cq.y, cq.z); cw.rotation.y = PI / 2; cw.material.side = THREE.DoubleSide;
+      for (const d of [-1.45, 1.45]) box(s + d, sx * (HW - .7), 7.6, .3, 6.6, .3, M.mats[1]); M.arch(s, sx * (HW - .55), 4.4, sx > 0 ? PI / 2 : -PI / 2, 1.3, 7.7, 0, M.mats[1]); lampB(s, sx * (HW - 2), 7.8, I.win || I.glow, 6);
+    }
+    { const q = tw(-SB + .7, 0, 0); part(GEO_BOX, lam(0x3a2414), scene, q.x, q.y + 4.5, q.z, 6.4, 9, .3); M.arch(-SB + .4, 0, 0, 0, 3.4, 9.6, 0, M.mats[1]); }   // (the doors you came in by)
+  }
+  // --- the roof: a barrel vault with ribs, or the cave's rough dome hung with stone icicles, or rafters and planks
+  const domeY = (s, x) => { const r = HW + 6; return 8 + .75 * r * Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) - 1.5; };
+  if (!cave && !timber) {
+    const vr = HW + .6, vm = surf(TX.hdStone || TX.marble, { sky, color: I.st[0], rough: .8, bump: 2, side: THREE.DoubleSide, tri: 4 }); vm.color.multiplyScalar(1.25);
+    const v = new THREE.Mesh(new THREE.CylinderGeometry(vr, vr, S1 + SB + 1.2, 40, 1, true, PI / 2, PI), vm); v.rotation.x = PI / 2; tw(SM, 0, WH, v.position); v.userData.keep = v.userData.noCast = true; scene.add(v);
+    for (const ss_ of [-SB - .5, S1 + .5]) { const q = tw(ss_, 0, WH), e = part(new THREE.CircleGeometry(vr, 32, 0, PI), vm, scene, q.x, q.y, q.z); e.userData.keep = e.userData.noCast = true; }
+    const ribM = I.rib === 'gold' ? gold : M.mats[1]; for (let s = -71 + 6.5; s <= 58 + 6.5; s += 13) { const q = tw(s, 0, WH), r = part(new THREE.TorusGeometry(vr - .35, .42, 6, 30, PI), ribM, scene, q.x, q.y, q.z); }
+    { const q = tw(SM, 0, WH + vr - .5), k = part(GEO_BOX, ribM, scene, q.x, q.y, q.z, .6, .5, S1 + SB); }   // (the ridge rib)
+    if (I.rib === 'gold') for (let s = -52; s <= 52; s += 26) { const q = tw(s, 0, WH + vr - 3), ch = part(GEO.cyl, gold, scene, q.x, q.y + 1.2, q.z, .05, 2.4, .05); part(GEO.ico, glowM(I.glow), scene, q.x, q.y - .2, q.z, .7, .9, .7); lampB(s, 0, WH + vr - 3.2, I.glow, 7); }   // (lamps hung from the vault)
+  } else if (timber) {
+    const ridge = WH + 11, rf = surf(TX.planks || TX.wood, { sky, color: 0xc89a68, rough: .85, bump: 2, side: THREE.DoubleSide });
+    for (const sx of [-1, 1]) quad(tw(-SB - 1, sx * (HW + 1), WH), tw(S1 + 1, sx * (HW + 1), WH), tw(S1 + 1, 0, ridge), tw(-SB - 1, 0, ridge), rf, 32, 6);
+    for (const ss_ of [-SB - .6, S1 + .6]) quad(tw(ss_, -HW - 1, WH), tw(ss_, HW + 1, WH), tw(ss_, 0, ridge), tw(ss_, 0, ridge), rf, 6, 3);
+    for (let s = -71 + 6.5; s <= 58 + 6.5; s += 13) { box(s, 0, WH + .3, 2 * HW, .7, .7, wood); box(s, 0, WH + 5.5, .6, 10.4, .6, wood); for (const sx of [-1, 1]) { const b = box(s, sx * HW / 2, WH + 5.5, .55, Math.hypot(HW, 11), .55, wood); b.rotation.z = -sx * Math.atan2(HW, 11); } }
+    box(SM, 0, ridge - .4, .8, .8, S1 + SB + 2, wood); for (let s = -52; s <= 52; s += 26) lampB(s, 0, WH - .8, I.glow, 7);
+
+  } else {
+    const rockM = surf(TX.hdRock || TX.rock, { sky, color: new THREE.Color(...(I.rcol || [.6, .58, .56])).multiplyScalar(1.4).getHex(), rough: .95, bump: 4, side: THREE.DoubleSide, tri: 5 }), R0 = HW + 6, n1 = 30, n2 = 70, pos = [], idx = [];
+    for (let j = 0; j <= n2; j++) for (let i = 0; i <= n1; i++) { const s = -SB - 6 + j / n2 * (S1 + SB + 12), th = i / n1 * PI, r = R0 * (1 + .14 * Math.sin(th) * Math.sin(th * 5 + s * .21) + .08 * Math.sin(th) * Math.sin(s * .37 + th * 11)), q = tw(s, Math.cos(th) * r, 8 + Math.sin(th) * r * .75); pos.push(q.x, q.y, q.z); if (i < n1 && j < n2) { const k = j * (n1 + 1) + i; idx.push(k, k + 1, k + n1 + 1, k + 1, k + n1 + 2, k + n1 + 1); } }
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); dg.setIndex(idx); dg.computeVertexNormals(); const dm = new THREE.Mesh(dg, rockM); dm.userData.keep = dm.userData.noCast = true; scene.add(dm);
+    const st = []; for (let k = 0; k < 100; k++) { const s = rand(-SB, S1), x = rand(-HW, HW), y = domeY(s, x), q = tw(s, x, y), h = rand(1.5, 5) + 6; st.push([q.x, q.y + 5 - h / 2, q.z, rand(.5, 1.1), -h, rand(.5, 1.1), rand(0, 3)]); }   // (rooted well up in the rock, wherever its rough face comes) instanced(new THREE.ConeGeometry(1, 1, 6), rockM, st);
+  }
+  // --- the river or the fire across the hall: a low wall along both its banks, two bridges over it
+  if (CH !== null) {
+    const bank = (x, sd) => CH + sd * 4.9 + 1.5 * Math.sin(x * .15), BR = [[-12, 2], [0, 3], [12, 2]];   // (the bridges: where, and half how wide; the middle one on the way down the hall)
+    for (const sd of [-1, 1]) for (let x = -HW + .6; x < HW - .6; x += 2) { if (BR.some(([b, bw]) => Math.abs(x + 1 - b) < bw + 1.3)) continue; M.line(bank(x, sd), x, bank(x + 2, sd), x + 2, 0, 1.1, .6, {}); }
+    for (const [bx, w] of BR) { const sA = CH - 7.5 + 1.5 * Math.sin(bx * .15), sB = CH + 7.5 + 1.5 * Math.sin(bx * .15), LB = sB - sA, lift = 1.6, yb = t => Math.pow(Math.sin(t * PI), 1.4) * lift + .05, n = Math.ceil(LB / .9);
+      for (let k = 0; k < n; k++) { const t = (k + .5) / n, s = lerp(sA, sB, t); for (let j = 0; j < 3; j++) M.put(s, bx + (j - 1) * w * .66, yb(t) - .3, w * .66, .6, LB / n + .04, 0); for (const sd of [-1, 1]) { const ps = s, pxx = bx + sd * (w + .2); M.put(ps, pxx, yb(t) + .3, .45, 1.2, LB / n + .04, 0); B.push([ps - .35, ps + .35, pxx - .35, pxx + .35, yb(t) + .95, 'wall', yb(t) - .6]); } }
+      for (const t of [.35, .65]) M.put(lerp(sA, sB, t), bx, yb(t) - 3.6, 1.4, 6.4, 1.6, 0); (L.spans = L.spans || []).push({ s0: sA, x0: bx, s1: sB, x1: bx, L: LB, hw: w + .1, ia: I.name, ib: 'bridge', yAt: yb });
+      for (const sd of [-1, 1]) { const q = tw(sd < 0 ? sA - .4 : sB + .4, bx + w + .7, 0); part(GEO.cyl, iron, scene, q.x, q.y + 1.4, q.z, .08, 2.8, .08); part(GEO_BOX, glowM(I.glow), scene, q.x, q.y + 2.9, q.z, .4, .5, .4); lampB(sd < 0 ? sA - .4 : sB + .4, bx + w + .7, 2.9, I.glow, 2.6); B.push([(sd < 0 ? sA - .4 : sB + .4) - .2, (sd < 0 ? sA - .4 : sB + .4) + .2, bx + w + .5, bx + w + .9, 3.2, 'wall', -1]); } }
+    if (hot) for (let k = 0; k < 6; k++) lampB(CH, -18 + k * 7.2, 0, 0xff6a20, 9);
+  }
+  // --- the harbour along the east side: the quay's edge walled low, bollards, ships moored in the water
+  if (sea) { M.line(-56, 9.2, 56, 9.2, 0, 1, .6, {}); for (const sd of [-1, 1]) M.line(sd * 56, 9.2, sd * 56, HW - .2, 0, 1, .6, {}); for (let s = -50; s <= 50; s += 10) { const q = tw(s, 8.4, 0); part(GEO.cyl, iron, scene, q.x, q.y + .5, q.z, .3, 1, .3); }
+    [-40, -12, 16, 42].forEach((s, k) => belShip(s, 16, -1.9, PI + (k % 2 ? .05 : -.05), 1.15)); }
+  // --- the pillars down the nave, two rows, of the place's own making; arches between them in a built hall
+  const rows = sea ? [-17, 7.6] : [-15.5, 15.5], pilS = []; for (let s = -52; s <= 52; s += 13) if (CH === null || Math.abs(s - CH) > 8) pilS.push(s);
+  const leafG = lam(0xf8d050, { emissive: 0x6a4a08 }), leafS = lam(0xe8ecff, { emissive: 0x3a4050 });
+  for (const x of rows) for (const s of pilS) {
+    const H = cave ? (I.pil === 'beech' ? Math.min(domeY(s, x) - 4, 16) : domeY(s, x) + 2) : WH;   // (in a cave the pillars hold up the rock)
+    switch (I.pil) {
+      case 'beech': belBeech(s, x, 0, H, { bark: M.mats[0], gold, leaf: (s / 13 + (x > 0 ? 1 : 0)) % 2 ? leafG : leafS, r: 1, reach: 6, rise: 3.2, lamp: I.glow }); break;
+      case 'marble': { const q = tw(s, x, 0); part(new THREE.CylinderGeometry(.95, 1.05, H - 1.6, 18), M.mats[0], scene, q.x, q.y + H / 2, q.z); part(new THREE.CylinderGeometry(1.5, 1.6, .8, 18), M.mats[1], scene, q.x, q.y + .4, q.z); part(new THREE.CylinderGeometry(1.6, 1.05, 1, 18), M.mats[1], scene, q.x, q.y + H - .5, q.z);
+        for (const yy of [1.1, H - 1.2]) { const b = part(new THREE.TorusGeometry(1.02, .12, 6, 24), gold, scene, q.x, q.y + yy, q.z); b.rotation.x = PI / 2; }
+        if (I.spiral) for (let k = 0; k < 18; k++) { const a = k * .7, b = part(GEO_BOX, gold, scene, q.x + Math.cos(a) * 1, q.y + 1.6 + k * (H - 3.4) / 18, q.z + Math.sin(a) * 1, .3, .14, .5); b.rotation.y = -a; } break; }
+      case 'stone': { const q = tw(s, x, 0); part(new THREE.CylinderGeometry(1.25, 1.35, H, 10), M.mats[0], scene, q.x, q.y + H / 2, q.z); M.put(s, x, .4, 3, .8, 3, 0); M.put(s, x, H - .4, 3.1, .8, 3.1, 0); break; }
+      case 'dwarf': { M.put(s, x, H / 2, 2.4, H, 2.4, 0); M.put(s, x, .5, 3.4, 1, 3.4, 0); M.put(s, x, H - .9, 3.2, .7, 3.2, 0); M.put(s, x, H - .3, 3.6, .6, 3.6, 0); for (const yy of [H * .33, H * .66]) box(s, x, yy, 2.55, .3, 2.55, gold); for (const sd of [-1, 1]) for (const yy of [H * .2, H * .5, H * .8]) box(s, x + sd * 1.22, yy, .08, 1.6, 1.2, M.mats[2]); break; }   /* (dwarf-carving: square bosses on its faces) */
+      case 'iron': { const q = tw(s, x, 0); part(new THREE.CylinderGeometry(1, 1.4, H, 6), iron, scene, q.x, q.y + H / 2, q.z); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, sp = part(new THREE.ConeGeometry(.28, 2.4, 5), iron, scene, q.x + Math.cos(a) * 1.1, q.y + H * .55 + (k % 2) * 2, q.z + Math.sin(a) * 1.1); sp.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2); } for (const yy of [2, H * .45, H * .8]) { const b = part(new THREE.TorusGeometry(1.15, .1, 5, 16), glowM(0xff5a10), scene, q.x, q.y + yy, q.z); b.rotation.x = PI / 2; } break; }
+      case 'timber': { box(s, x, H / 2, 1, H, 1, wood); for (const sd of [-1, 1]) { const b = box(s + sd * 1.4, x, H - 1.5, .4, 3.6, .4, wood); b.rotation.x = sd * .75; } box(s, x, H - .2, 1.4, .5, 4.6, wood); break; }
+    }
+    if (I.pil !== 'beech') { lampB(s, x, Math.min(H - 2.5, 7), I.glow, 3.6); const q = tw(s, x + (x > px ? -1.4 : 1.4), Math.min(H - 2.5, 7)); part(GEO_BOX, glowM(I.glow), scene, q.x, q.y, q.z, .35, .5, .35); }
+    solid(s, x, I.pil === 'beech' ? 2 : 2.4, I.pil === 'beech' ? 2 : 2.4, H);
+  }
+  if (!cave && !timber) for (const x of rows) for (let i = 0; i + 1 < pilS.length; i++) if (pilS[i + 1] - pilS[i] === 13) M.arch((pilS[i] + pilS[i + 1]) / 2, x, 0, PI / 2, 5.4, WH - .2, 0, M.mats[1]);
+  // --- a runner of cloth down the middle of the floor, its edges gold
+  { const runM = lam(I.runner, { emissive: new THREE.Color(I.runner).multiplyScalar(.12).getHex() }), segs = CH === null ? [[-SB + 2, S1 - 8]] : [[-SB + 2, CH - 7.6], [CH + 7.6, S1 - 8]];
+    for (const [a, b] of segs) { const q = tw((a + b) / 2, px, .04), r = part(new THREE.PlaneGeometry(3.6, b - a), runM, scene, q.x, q.y, q.z); r.rotation.x = -PI / 2; for (const sd of [-1, 1]) { const e = part(new THREE.PlaneGeometry(.22, b - a), gold, scene, q.x - sd * 1.9, q.y + .01, q.z); e.rotation.x = -PI / 2; } } }
+  // --- the far end: what the place is for
+  const E = S1 - 2.5, dais = (w, h) => { M.steps(E - 8, E - 4, px, w, 0, h, 3, false); M.put(E - 2, px, h / 2, w, h, 4, 0); solid(E - 4, px, w, 8.2, h); };
+  const throne = (h, m, back = 5.5) => { const q = tw(E - 1.6, px, h); part(GEO_BOX, m, scene, q.x, q.y + .7, q.z, 2.4, 1.4, 1.8); part(GEO_BOX, m, scene, q.x, q.y + back / 2 + .7, q.z + .8, 2.6, back, .5); for (const sd of [-1, 1]) part(GEO_BOX, m, scene, q.x + sd * 1.3, q.y + 1.5, q.z, .35, 1.4, 1.8); part(GEO.ico, gold, scene, q.x, q.y + back + 1, q.z + .8, .5, .5, .5); };
+  switch (I.end) {
+    case 'throne': dais(14, 1.4); if (c.loc === 'gondolin') { throne(1.4, gold, 6); const q = tw(S1 - .7, px, 0); part(GEO_BOX, gold, scene, q.x, q.y + 7.5, q.z, 1.6, 9, .3); const cr = part(new THREE.CircleGeometry(6, 28), glowM(0xffd040), scene, q.x, q.y + 15.5, q.z - .2); cr.rotation.y = PI; cr.material.side = THREE.DoubleSide; for (let k = 0; k < 9; k++) { const a = PI * (k + .5) / 9 - PI / 2, b = part(GEO_BOX, gold, scene, q.x + Math.sin(a) * 3, q.y + 11 + Math.cos(a) * 2.4, q.z, .4, 5, .3); b.rotation.z = -a * .9; } lampB(S1 - 1.5, px, 15, 0xffd040, 18);
+        for (const sd of [-1, 1]) { const bq = tw(S1 - .9, sd * 9, 12), bn = part(new THREE.PlaneGeometry(2.6, 10), lam(sd < 0 ? 0x2a5ab8 : 0xfafafa, { side: THREE.DoubleSide, emissive: 0x101010 }), scene, bq.x, bq.y - 4, bq.z); bn.rotation.y = PI; } }
+      else { const q = tw(E - 1.6, px, 1.4); throne(1.4, M.mats[0], 4.5); belBeech(E - 1.6, px, 1.4, 6, { bark: M.mats[1], gold, leaf: leafS, r: .7, reach: 4.2, rise: 2.4, boughs: 7 }); lampB(E - 4, px, 6, 0xe8f0ff, 16); } break;
+    case 'hoard': { const G = surf(TX.gold, { sky, color: 0xffe080, rough: .35, metal: .7, bump: 2, env: 1.1, glow: .15 }); for (let k = 0, n = 0; k < 80 && n < 16; k++) { const s = E - rand(0, 14), x = rand(-HW + 3, HW - 3), r = rand(2, 4.4); if (Math.hypot(s - 44, x - px) < 15.5 + r * .5) continue; const q = tw(s, x, 0); part(GEO.sph, G, scene, q.x, q.y, q.z, r, r * .55, r); solid(s, x, r * 1.3, r * 1.3, r * .5); n++; } for (let k = 0; k < 30; k++) { const q = tw(E - rand(0, 16), rand(-HW + 2, HW - 2), .3); part(new THREE.OctahedronGeometry(.3), glowM([0xff3040, 0x30c0ff, 0x40ff80, 0xffffff][k % 4]), scene, q.x, q.y - .05, q.z); } lampB(E - 4, px, 3, 0xffd060, 20); break; }
+    case 'ironthrone': { dais(12, 2); throne(2, iron, 9); const q = tw(E - 1.6, px, 2); for (let k = 0; k < 3; k++) { const j = part(GEO.ico, lam(0xffffff, { emissive: 0xd8e8ff }), scene, q.x + (k - 1) * 1, q.y + 10.4, q.z + .6, .32, .4, .32); lampB(E - 1.6, px + (k - 1) * 1, 12.4, 0xe8f0ff, 3.6); } for (let k = 0; k < 7; k++) { const sp = part(new THREE.ConeGeometry(.35, 4, 5), iron, scene, q.x + (k - 3) * .9, q.y + 10, q.z + .9); } lampB(E - 3, px, 1, 0xff5010, 18); break; }
+    case 'pit': { const q = tw(E - 6, px, .06), d = part(new THREE.CircleGeometry(6, 28), lam(0x0a0808), scene, q.x, q.y, q.z); d.rotation.x = -PI / 2; for (let k = -5; k <= 5; k++) { box(E - 6, px + k * 1.05, .2, .18, .3, Math.sqrt(Math.max(1, 36 - k * k * 1.1)) * 2, iron); } for (let k = 0; k < 6; k++) lampB(E - 6 + rand(-3, 3), px + rand(-3, 3), .2, 0xff3020, .9);   /* (eyes in the dark under the grating) */
+      for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) { const s = E - 3 - k * 6, x = sd * 15; for (let b = 0; b < 8; b++) { const a = b / 8 * TAU, bq = tw(s + Math.cos(a) * 1.6, x + Math.sin(a) * 1.6, 0); part(GEO.cyl, iron, scene, bq.x, bq.y + 2, bq.z, .07, 4, .07); } box(s, x, 4.1, 3.4, .25, 3.4, iron); solid(s, x, 3.4, 3.4, 4.2); } break; }
+    case 'hearth': { const y0 = 0; M.put(S1 - 1.6, px, 4.4, 12, .9, 2.4, 0); for (const sd of [-1, 1]) M.put(S1 - 1.6, px + sd * 5.4, 2, 1.2, 4, 2.4, 0); M.put(S1 - 1.2, px, 9, 9, 9, 1.4, 0); solid(S1 - 1.6, px, 12, 2.6, 5);
+      for (let k = 0; k < 5; k++) lampB(S1 - 2, px + (k - 2) * 1.6, 1.2, 0xff8a30, 4.5); lampB(S1 - 4, px, 2, 0xff9a40, 16); TH.inFire = [S1 - 2.2, px];
+      for (const sd of [-1, 1]) for (const xx of [8, 14]) { const bq = tw(S1 - .8, sd * xx, 12), bn = part(new THREE.PlaneGeometry(2.4, 7.5), lam(c.loc === 'himring' ? 0x2a4a9a : 0x1a3a7a, { side: THREE.DoubleSide, emissive: 0x0a1020 }), scene, bq.x, bq.y - 3.75, bq.z); bn.rotation.y = PI; const st_ = part(new THREE.CircleGeometry(.7, 8), lam(0xf0f0ff, { emissive: 0x404050, side: THREE.DoubleSide }), scene, bq.x, bq.y - 2.6, bq.z - .05); st_.rotation.y = PI; } break; }
+    case 'armour': { dais(10, 1); const q = tw(E - 2, px, 1); part(GEO.cyl, M.mats[1], scene, q.x, q.y + 3, q.z, .25, 6, .25); const sh = part(new THREE.CylinderGeometry(2, 2, .25, 28), lam(0xd8e4f0, { emissive: 0x203040 }), scene, q.x, q.y + 4.2, q.z - .3); sh.rotation.x = PI / 2; part(new THREE.CylinderGeometry(.9, .9, .3, 20), lam(0x3a8ac8, { emissive: 0x0a2a4a }), scene, q.x, q.y + 4.2, q.z - .5).rotation.x = PI / 2;
+      part(GEO.sph, lam(0xe8eef4, { emissive: 0x202830 }), scene, q.x, q.y + 6.9, q.z, .8, .9, .8); part(new THREE.ConeGeometry(.3, 1.6, 6), lam(0x3a8ac8), scene, q.x, q.y + 8.1, q.z); for (const sd of [-1, 1]) { const sw = part(GEO_BOX, lam(0xe8f0ff, { emissive: 0x405060 }), scene, q.x + sd * 3, q.y + 3.4, q.z, .25, 6.4, .6); sw.rotation.z = sd * .15; }
+      lampB(E - 3, px, 5, 0x9ad8ff, 16); const wq = tw(S1 - .7, px, 0), rw = part(new THREE.CircleGeometry(4.5, 32), glowM(0x6ac0e8), scene, wq.x, wq.y + 9, wq.z - .1); rw.rotation.y = PI; rw.material.side = THREE.DoubleSide; break; }
+    case 'ship': case 'seamouth': { if (I.end === 'ship') { const s0 = E - 4, g = new THREE.Group(); place(g, s0, px, .6, 0); scene.add(g); for (let k = 0; k < 9; k++) { const r = part(new THREE.TorusGeometry(2.4, .16, 5, 14, PI), wood, g, 0, 2.2, -5.6 + k * 1.4); r.rotation.y = PI / 2; r.rotation.z = PI; } part(GEO_BOX, wood, g, 0, -.1, 0, .4, .4, 12.8); const nk = new THREE.CatmullRomCurve3([new V3(0, .2, 6.2), new V3(0, 2.4, 7.2), new V3(0, 4.6, 7.2), new V3(0, 5.2, 6.4)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(nk, 12, .3, 6), lam(0xf6f2ea))); solid(s0, px, 5, 13, 4); lampB(s0, px, 7, 0xffe0a0, 10); }
+      else { lampB(S1, 15, 6, 0xfff4e0, 40); lampB(S1 - 4, 14, 2, 0xc8f0ff, 22); belShip(54, 15, -1.9, PI, 1.4); } break; }
+    case 'silmaril': { dais(10, 1.2); const q = tw(E - 2, px, 1.2); part(new THREE.CylinderGeometry(.6, .9, 3, 10), M.mats[1], scene, q.x, q.y + 1.5, q.z); part(GEO.ico, lam(0xffffff, { emissive: 0xffffff }), scene, q.x, q.y + 3.6, q.z, .5, .62, .5); lampB(E - 2, px, 4.8, 0xffffff, 14); lampB(E - 2, px, 4.8, 0xd8f0ff, 30);
+      for (const sd of [-1, 1]) { const bq = tw(S1 - .9, sd * 8, 12), bn = part(new THREE.PlaneGeometry(2.4, 8), lam(0xf8f8ff, { side: THREE.DoubleSide, emissive: 0x202028 }), scene, bq.x, bq.y - 4, bq.z); bn.rotation.y = PI; } break; }
+    case 'forge': { const top = M.tower(E - 2, px, 0, [[4.6, 9], [2.4, 14]], { win: false, cren: false }); const q = tw(E - 6.7, px, 0); part(GEO_BOX, lam(0x3a1408, { emissive: 0xff6a10 }), scene, q.x, q.y + 2.4, q.z, 3.6, 4.2, .3); lampB(E - 7.5, px, 2.4, 0xff8a30, 14); TH.inFire = [E - 7.5, px]; TH.inSmoke = [E - 2, px, top];
+      for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) { const s = E - 10 - k * 6, x = px + sd * 8, aq = tw(s, x, 0); part(GEO_BOX, iron, scene, aq.x, aq.y + .6, aq.z, 1.2, 1.2, .9); part(GEO_BOX, iron, scene, aq.x, aq.y + 1.35, aq.z, 1.8, .35, .7); solid(s, x, 1.8, 1, 1.5); } break; }
+    case 'kings': { dais(18, 2.4); for (const sd of [-1, 1]) { const g = new THREE.Group(); place(g, E - 3, px + sd * 10.5, 0, PI); scene.add(g); const sm = M.mats[sd > 0 ? 1 : 2]; part(GEO_BOX, sm, g, 0, 1.2, 0, 3.2, 2.4, 3.2); part(GEO_BOX, sm, g, 0, 6, 0, 3.6, 7.2, 2.4); part(GEO.sph, sm, g, 0, 10.6, 0, 1.3, 1.5, 1.3); part(GEO.cone, sm, g, 0, 8.6, -1.1, 1.3, 3.6, .7).rotation.x = PI; part(GEO_BOX, gold, g, 0, 11.9, 0, 2.4, .5, 2.4); const ax = part(GEO_BOX, sm, g, sd * 2.4, 5, -1.2, .4, 10, .4); part(GEO_BOX, gold, g, sd * 2.4, 9.4, -1.6, .3, 1.8, 1.4); solid(E - 3, px + sd * 10.5, 4, 4, 12); }
+      throne(2.4, M.mats[0], 5); lampB(E - 4, px, 6, 0xffd090, 16); break; }
+  }
+  // --- lamps along the walls of a cave, and its own light: Melian's silver, the fire's red
+  if (I.green) { const tufts = [], blooms = [], FL = [0xffe070, 0xffffff, 0x9ad0ff, 0xffa0c0]; for (let k = 0; k < 2600; k++) { const s = rand(-SB + 1, S1 - 1), sd = Math.random() < .5 ? -1 : 1, x = sd * (hw(s) - rand(.3, 4.2)); if (at(s, x) < -.2 || at(s, x) > .6) continue; const p = tw(s, x, at(s, x)); if (k % 9 === 0) blooms.push([p.x, p.y + .3, p.z, rand(.1, .18), 0, FL[k % 4]]); else tufts.push([p.x, p.y, p.z, rand(.9, 1.8), rand(0, TAU), 0x7ab85a, rand(.9, 1.2)]); }
+    scatter(tuftGeo(), lam(0xffffff, { vc: true, side: THREE.DoubleSide }), tufts, true); scatter(new THREE.IcosahedronGeometry(1, 0), lam(0xffffff, { emissive: 0x303030 }), blooms, true); }   // (ferns and flowers along the cave's walls)
+  if (cave) for (let s = -70; s <= 56; s += 14) for (const sd of [-1, 1]) { const x = sd * (hw(s) - 1.2); if (sea && sd > 0) continue; const q = tw(s, x, 0); part(GEO.cyl, iron, scene, q.x, q.y + 1.8, q.z, .09, 3.6, .09); part(GEO_BOX, glowM(I.glow), scene, q.x, q.y + 3.8, q.z, .5, .6, .5); lampB(s, x, 3.9, I.glow, 4.4); solid(s, x, .6, .6, 4); }
+  M.flush(); bakeScenery(scene.children.slice(first));
+}
+function updateBelIn(dt) {
+  if (!LV || !LV.layout || !LV.layout.belin || state === 'map' || state === 'title') return; const TH = THEMES[LV.theme], I = BELIN[LV.layout.belin.loc];
+  if (TH.flow) { TH.flow.offset.x += dt * (I.feat === 'lava' ? .02 : .03); TH.flow.offset.y += dt * .012; }
+  if (TH.inFire && Math.random() < dt * 18) bfire(tw(TH.inFire[0] + rand(-.6, .6), TH.inFire[1] + rand(-1.6, 1.6), .6), rand(.8, 1.6), rand(1.5, 3));
+  if (TH.inSmoke && Math.random() < dt * 5) smoke.spawn(...tw(TH.inSmoke[0], TH.inSmoke[1], TH.inSmoke[2]).toArray(), rand(-.3, .3), rand(1, 2), rand(-.3, .3), rand(2, 4), 3, 5, [.2, .18, .16], [.35, .32, .3], 0, .2);
+  if (I.feat === 'lava' && LV.layout.CH !== null && Math.random() < dt * 10) bfire(tw(LV.layout.CH + rand(-2.5, 2.5), rand(-20, 20), -1.2), rand(.8, 1.6), rand(1, 2.4));
+  if (I.pil === 'beech' && Math.random() < dt * 8) fx.spawn(...tw(rand(-50, 50), rand(-20, 20), rand(10, 18)).toArray(), rand(-.3, .3), -rand(.3, .7), rand(-.3, .3), rand(3, 5), .14, .05, [1, .9, .5], [1, .8, .3], 0, 0);
 }
 // --- Angband, in full (buildAngband dresses it), after CTF-Magma, its castles and stone ways over a lake of fire under a volcano, in Mordor's and Mount Doom's hand: across the burnt
 //     plain of Anfauglith between crags and streams of fire, by a ruined watch-fort, out along a walled causeway over the burning lake to an island in it, up the great stair
@@ -9558,12 +9772,14 @@ function updateBel(dt) {
   if (TH.flow) { TH.flow.offset.x += dt * .01; TH.flow.offset.y += dt * .006; }
   if (LV.layout.gondolin) updateGondolin(dt, TH); if (LV.layout.angband) updateAngband(dt, TH);
   if (c.land === 'fire' && Math.random() < dt * 14) bfire(tw(P.s + rand(-30, 30), P.x + rand(-30, 30), landAt(P.s, P.x) + rand(0, 1)), rand(1, 2), 2);
-  if ((c.snow || c.loc === 'himring') && Math.random() < dt * 40) fx.spawn(...tw(P.s + rand(-26, 26), P.x + rand(-26, 26), P.y + rand(7, 15)).toArray(), rand(-.4, .4), -1.3, rand(-.4, .4), rand(6, 9), .13, .1, [1, 1, 1], [.9, .95, 1], 0, 0);   // (snow falling)
+  if (c.snow && Math.random() < dt * 40) fx.spawn(...tw(P.s + rand(-26, 26), P.x + rand(-26, 26), P.y + rand(7, 15)).toArray(), rand(-.4, .4), -1.3, rand(-.4, .4), rand(6, 9), .13, .1, [1, 1, 1], [.9, .95, 1], 0, 0);   // (snow falling)
   else if (c.land !== 'fire' && Math.random() < dt * 9) fx.spawn(...tw(P.s + rand(-18, 18), P.x + rand(-18, 18), landAt(P.s, P.x) + rand(.6, 4)).toArray(), rand(-.25, .25), rand(.05, .2), rand(-.25, .25), rand(3, 5), .11, .02, [1, .96, .6], [.8, 1, .7], 0, 0);   // (motes of light drifting in the air, as the Elves' lands have)
   for (const [s, x, y] of LV.layout.forges || []) if (Math.random() < dt * 2.5) smoke.spawn(...tw(s + rand(-.4, .4), x + rand(-.4, .4), y + .5).toArray(), rand(-.3, .3), rand(2, 3.5), rand(-.3, .3), rand(5, 8), 1.4, 5, [.22, .2, .2], [.4, .38, .36], -.1, .3);   // (the forges' smoke)
+  for (const [s, x, y] of LV.layout.beacons || []) if (Math.random() < dt * 9) bfire(tw(s + rand(-.5, .5), x + rand(-.5, .5), y + .4), rand(.9, 1.6), rand(1.5, 2.6));   // (Himring's beacons burning)
   if (c.land === 'lake' && Math.random() < dt * 6) smoke.spawn(...tw(P.s + rand(-30, 30), P.x + rand(-30, 30), landAt(P.s, P.x) + rand(.2, 2)).toArray(), rand(-.2, .2), .05, rand(-.2, .2), rand(6, 10), 5, 12, [.8, .82, .84], [.9, .9, .92], 0, .15);   // (the mist of Hithlum)
 }
 BELV.forEach(c => { THEMES['bel_' + c.loc] = natTheme({ wallTex: TX.rock, floorTex: TX.grass, tint: [1, 1, 1], door: 0x8a6a4a, env: c.env, orc: MT_ORC, scenery(L) { belBuild(L, this); } }); });
+BELV.forEach(c => { THEMES['belin_' + c.loc] = natTheme({ wallTex: TX.rock, floorTex: TX.marble, tint: [1, 1, 1], door: 0x8a6a4a, env: BELIN[c.loc].env, orc: MT_ORC, scenery(L) { belInBuild(L, this); } }); });
 // =====================================================================
 //  UNREAL TOURNAMENT 2004 KITS (only on your own computer): levels/ut/<kit>.json and textures/ut/*.png, made by bfme\tools\Prep-UTKit.ps1 with UT2004's own
 //  UCC.exe: the game's static meshes (pillars, walls, towers, arches, statues, cliffs, trees) with their own pictures, re-toned to Valinor's bright look.
@@ -9725,7 +9941,7 @@ function buildGondolin(L, TH) {
   const paveT = K ? utTex(K, 'BarrensArchitecture.Floors.flr02BA', [.5, .6]) : TX.marble;
   const white = surf(wallT, { sky, color: 0xfffdf8, rough: .45, bump: 1.1, env: .4, tri: 4 }), whiteP = surf(plainT, { sky, color: 0xfffdf8, rough: .5, bump: 1, env: .35, tri: 3 });
   const pave = surf(paveT, { sky, color: 0xe4def0, rough: .35, bump: 1.4, env: .45, tri: 2.5 });
-  const roofs = [0x3a66b8, 0x2a8a9a, 0xd8a840, 0x4a86d0, 0x5a72b0].map(c => surf(TX.hdPlate || TX.marble, { sky, color: c, rough: .6, bump: 2, tri: 1.6 }));
+  const roofs = [0x3a7ac8, 0x2a9aa0, 0xd8a840, 0x4a9ad0, 0x3ab0a8].map(c => surf(TX.hdPlate || TX.marble, { sky, color: c, rough: .6, bump: 2, tri: 1.6 }));
   const M = stoneKit(sky, [0xfffaf0, 0xeee9e2, 0xdcdae0], B), utTower = (K_, s, x, y, st) => M.tower(s, x, y, st);   /* (the city's walls, towers and houses laid in Weathertop's masonry, white) */
   // --- the ground: the bright meadow of Tumladen, pale rock and snow on the mountains, the white road and stair, the city's paving laid over its levels
   const rockT = K ? utTex(K, 'AntalusTextures.All.AntStoneb', [.55, .72]) : TX.rock;
@@ -9791,7 +10007,7 @@ function buildGondolin(L, TH) {
   for (let k = 0; k < 12; k++) {
     const a = (k + .5) / 12 * TAU + .04; if (Math.abs(angDiff(a, gateA)) < .3) continue;
     const s = GD.HS + Math.cos(a) * (WR + .6), x = Math.sin(a) * (WR + .6), top = utTower(K, s, x, GD.HY - 3, [[3.2, 5], [3.2, 5], [2.8, 4]], marble, B);
-    utPut(K, 'RoofRound', s, x, top, 0, [.46, .22, .46], marble); spire(s, x, top + 1.9, 3.6, 8, k % 2 ? roofs[0] : GOLD); flagPole(s, x, top + 11.5, GD_HOUSES[k % GD_HOUSES.length]);
+    utPut(K, 'RoofRound', s, x, top, 0, [.46, .22, .46], marble); if (k % 2) crystal(s, x, top + 1.6, 1.9, 12); else spire(s, x, top + 1.9, 3.6, 8, GOLD); flagPole(s, x, top + 11.5, GD_HOUSES[k % GD_HOUSES.length]);
   }
   // the gate: two great towers, a gilded arch between them, the doors of steel thrown open
   { const s = GD.HS - WR, gw = 5.2;
@@ -9800,16 +10016,29 @@ function buildGondolin(L, TH) {
     const stl = surf(TX.hdPlate || TX.marble, { sky, color: 0x9aa8c0, rough: .35, bump: 2, metal: .5, env: .8, tri: 2 }); for (const sx of [-1, 1]) { const d = new THREE.Group(); place(d, s + 2.4, sx * (gw - .2), GD.HY, sx * 1.3); scene.add(d); part(GEO_BOX, stl, d, 0, 3.6, 0, .3, 7.2, 5); part(GEO_BOX, GOLD, d, 0, 3.6, 0, .4, .3, 5.1); } }
   // --- the houses of the city on the ring inside the wall: white blocks carved with friezes under roofs of blue and gold, round towers among them, streets running out from the square
   { const lots = [];
-    for (let ring = 0; ring < 3; ring++) { const r = GD.KR + 5 + ring * 5.6, n = Math.floor(TAU * r / 7.4); for (let k = 0; k < n; k++) { const a = (k + ring * .5) / n * TAU, s = GD.HS + Math.cos(a) * r, x = Math.sin(a) * r;
+    for (const ring of [0, 2]) { const r = GD.KR + 5 + ring * 5.6, n = Math.floor(TAU * r / 7.4); for (let k = 0; k < n; k++) { const a = (k + ring * .5) / n * TAU, s = GD.HS + Math.cos(a) * r, x = Math.sin(a) * r;
       if (Math.abs(angDiff(a, gateA)) < .32 || [0, 1.57, 4.71, 2.36, 3.93, .78, 5.5].some(st => Math.abs(angDiff(a, st)) < .07) || Y.plazas.some(p => Math.hypot(s - p.s, x - p.x) < p.r + 2.5)) continue; lots.push([s, x, a, r, k]); } }
     lots.forEach(([s, x, a, r, k], i) => {
       const kind = (i * 7 + k) % 9, hh = 4.4 + (i * 13 % 5) * .7;
-      if (kind === 0) { const top = utTower(K, s, x, GD.HY - .2, [[2.2, hh], [1.9, 3.5]], marble, B); spire(s, x, top, 2.4, 5, i % 2 ? GOLD : roofs[3]); return; }
-      const w = 4.6 + (i % 3) * .5; M.house(s, x, w, w * .86, hh, a + Math.PI, GD.HY - .2, [0x3a66b8, 0x2a8a9a, 0xc89a38, 0x4a86d0, 0x5a72b0][(i * 3 + kind) % 5]);
+      if (kind === 0) { const top = utTower(K, s, x, GD.HY - .2, [[2.2, hh], [1.9, 3.5 + (i % 3) * 3]], marble, B); crystal(s, x, top, 1.5, 9 + (i % 2) * 4); return; }
+      const w = 4.6 + (i % 3) * .5; M.house(s, x, w, w * .86, hh, a + Math.PI, GD.HY - .2, [0x3a7ac8, 0x2a9aa0, 0xc89a38, 0x4a9ad0, 0x3ab0a8][(i * 3 + kind) % 5]);
       B.push([s - w / 2 + .3, s + w / 2 - .3, x - w / 2 + .3, x + w / 2 - .3, GD.HY + hh, 'wall', GD.HY - 2]);
       if (i % 5 === 0) longBanner(s - Math.cos(a) * (w / 2 + .1), x - Math.sin(a) * (w / 2 + .1), GD.HY + hh - .3, 3, GD_HOUSES[i % 10]);
     });
     for (let k = 0; k < 18; k++) { const a = rand(0, TAU), r = rand(GD.KR + 3, GD.HR1 - 3), s = GD.HS + Math.cos(a) * r, x = Math.sin(a) * r; if (Math.abs(angDiff(a, gateA)) < .3 || lots.some(l => Math.hypot(l[0] - s, l[1] - x) < 4) || Y.plazas.some(p => Math.hypot(s - p.s, x - p.x) < p.r + 1)) continue; utPut(K, 'AbTreeA', s, x, GD.HY, rand(0, TAU), .8, plantLook); }
+  }
+  // --- the ring of gardens between the houses, as in the painting of the city: lawns between the streets edged in white, beds of flowers, domed halls of green glass
+  { const G0 = GD.KR + 8, G1 = GD.KR + 13.4, ST = [0, .78, 1.57, 2.36, Math.PI, 3.93, 4.71, 5.5], lawn = surf(TX.meadow, { sky, color: 0xb8f08a, rough: .9, bump: 1.2, side: THREE.DoubleSide }), kerbM = whiteP;
+    for (let i = 0; i < ST.length; i++) { const a0 = ST[i] + (ST[i] === Math.PI ? .34 : .1), a1 = (i + 1 < ST.length ? ST[i + 1] : TAU) - ((i + 1 < ST.length ? ST[i + 1] : TAU) === Math.PI ? .34 : .1); if (a1 <= a0) continue;
+      const rg = new THREE.Mesh(new THREE.RingGeometry(G0, G1, Math.max(6, Math.round((a1 - a0) * 30)), 1, a0 + Math.PI / 2, a1 - a0), lawn); rg.rotation.x = Math.PI / 2; tw(GD.HS, 0, GD.HY + .07, rg.position); rg.userData.keep = true; scene.add(rg);
+      for (const rr of [G0, G1]) for (let a = a0 + .5 / rr; a < a1; a += 1 / rr) M.put(GD.HS + Math.cos(a) * rr, Math.sin(a) * rr, GD.HY + .14, 1.04, .28, .42, a); }   // (a low kerb of white stone, to step over)
+    const FL = [0xffe040, 0xff6aa0, 0xffffff, 0x7ac0ff, 0xff8a30, 0xc890ff], beds = []; for (let k = 0; k < 1400; k++) { const a = rand(0, TAU), r = rand(G0 + .6, G1 - .6); if (ST.some(st => Math.abs(angDiff(a, st)) < (st === Math.PI ? .4 : .16))) continue; const band = Math.sin(a * 22) * Math.sin(r * 1.7); if (band < .2) continue; const q = tw(GD.HS + Math.cos(a) * r, Math.sin(a) * r, GD.HY + .25); beds.push([q.x, q.y, q.z, rand(.12, .2), 0, FL[(Math.abs(Math.round(a * 22)) + (r > (G0 + G1) / 2 ? 2 : 0)) % FL.length]]); }
+    scatter(new THREE.IcosahedronGeometry(1, 0), lam(0xffffff, { emissive: 0x202020 }), beds, true);
+    const glass = new THREE.MeshStandardMaterial({ color: 0x5ad0c0, metalness: .35, roughness: .18, emissive: 0x0a3a34 }); if (envT) { glass.envMap = envT; glass.envMapIntensity = 1.4; }
+    for (let k = 0; k < 8; k++) { const a = (k + .5) / 8 * TAU, r = (G0 + G1) / 2, s = GD.HS + Math.cos(a) * r, x = Math.sin(a) * r; if (Math.abs(angDiff(a, gateA)) < .3 || Y.plazas.some(p => Math.hypot(s - p.s, x - p.x) < p.r + 3)) continue; const q = tw(s, x, GD.HY);
+      part(new THREE.CylinderGeometry(2.5, 2.6, 3.4, 24), white, scene, q.x, q.y + 1.7, q.z); part(new THREE.CylinderGeometry(2.75, 2.75, .35, 24), GOLD, scene, q.x, q.y + 3.5, q.z); part(new THREE.SphereGeometry(2.6, 24, 12, 0, TAU, 0, Math.PI / 2), glass, scene, q.x, q.y + 3.6, q.z); part(new THREE.ConeGeometry(.22, 1.6, 8), GOLD, scene, q.x, q.y + 6.9, q.z);
+      for (let d = 0; d < 6; d++) { const da = d / 6 * TAU, w = part(GEO_BOX, lam(0x2a5a7a, { emissive: 0x0a2030 }), scene, q.x + Math.cos(da) * 2.56, q.y + 1.9, q.z + Math.sin(da) * 2.56, .5, 1.8, .5); w.rotation.y = -da; }
+      B.push([s - 2.2, s + 2.2, x - 2.2, x + 2.2, GD.HY + 3.6, 'wall', GD.HY - 2]); }
   }
   M.steps(GD.HS - GD.KR - 7, GD.HS - GD.KR + .6, 0, 6, GD.HY + .02, GD.KY + .08, 16);   // (the stair up to the King's Square)
   M.arch(GD.HS - WR, 0, GD.HY, Math.PI, 4.8, 8.4, 1.7);   // (the stones of the city gate's arch)
@@ -9831,7 +10060,9 @@ function buildGondolin(L, TH) {
   for (const [sx, col, em] of [[-1, 0xffd040, 0x8a5a00], [1, 0xc8dcff, 0x3a4a7a]]) {
     const s = GD.HS + 6, x = sx * 10, q = tw(s, x, GD.KY); part(new THREE.CylinderGeometry(2.6, 2.8, 1, 24), white, scene, q.x, q.y + .5, q.z);
     const lk = tn => /bark|trunk/i.test(tn) ? { tone: [.3, .6], color: sx < 0 ? 0xf0e0c0 : 0xf4f4ff, rough: .6, bump: 1.5 } : { tone: [.2, .6], color: col, emissive: em };
-    utPut(K, 'AbTreeA', s, x, GD.KY + .9, sx * .8, 1.9, lk);
+    utPut(K, 'AbTreeA', s, x, GD.KY + .9, sx * .8, sx < 0 ? 3.1 : 2.1, lk);   // (Glingal, the golden, the greater: in the painting it stands over the city beside the tower)
+    { const cr = [], CH_ = sx < 0 ? [12, 22, 7] : [8, 15, 4.5]; for (let k = 0; k < (sx < 0 ? 260 : 120); k++) { const a = rand(0, TAU), rr = Math.sqrt(Math.random()) * CH_[2], q2 = tw(s + Math.cos(a) * rr, x + Math.sin(a) * rr, GD.KY + rand(CH_[0], CH_[1]) - rr * .3); cr.push([q2.x, q2.y, q2.z, rand(.25, .5), rand(.12, .25), rand(.3, .55), rand(0, 3)]); } instanced(GEO.ico, lam(col, { emissive: em }), cr);
+      for (let k = 0; k < 4; k++) { const g = glowSprite(col, sx < 0 ? 14 : 8, .3); tw(s + rand(-3, 3), x + rand(-3, 3), GD.KY + (sx < 0 ? 17 : 12), g.position); scene.add(g); } }
     if (!K) { part(GEO.cyl, lam(0xf0e8d8), scene, q.x, q.y + 4, q.z, .5, 7, .5); part(GEO.ico, lam(col, { emissive: em }), scene, q.x, q.y + 9, q.z, 4.5, 3.5, 4.5); }
     for (let k = 0; k < 4; k++) { const g = glowSprite(col, rand(5, 8), .45); g.position.set(q.x + rand(-2.5, 2.5), q.y + rand(7, 12), q.z + rand(-2.5, 2.5)); scene.add(g); }
     B.push([s - 2.6, s + 2.6, x - 2.6, x + 2.6, GD.KY + 1, 'wall', GD.KY - 2]); TH.gdTrees.push({ s, x, y: GD.KY, col });
@@ -9845,6 +10076,7 @@ function buildGondolin(L, TH) {
     const dq = tw(ts - 5.7, 0, GD.KY + 2.6); part(GEO_BOX, GOLD, scene, dq.x, dq.y, dq.z, 3, 5.2, .4); }
   // banners on poles round the square, the colours of the Houses
   for (let k = 0; k < 10; k++) { const a = (k + .5) / 10 * TAU + .3; if (Math.abs(angDiff(a, gateA)) < .3) continue; flagPole(GD.HS + Math.cos(a) * (GD.KR - .5), Math.sin(a) * (GD.KR - .5), GD.KY + 7, GD_HOUSES[k]); }
+  function crystal(s, x, y, r, h) { const q = tw(s, x, y); part(new THREE.ConeGeometry(r, h, 16), white, scene, q.x, q.y + h / 2, q.z); part(new THREE.CylinderGeometry(r * .55, r * .55, .3, 16), GOLD, scene, q.x, q.y + h * .42, q.z); const c = part(new THREE.OctahedronGeometry(1), lam(0xa8e4ff, { emissive: 0x3a8ac8 }), scene, q.x, q.y + h + .9, q.z, r * .38, 1.3, r * .38); const g = glowSprite(0x9ad8ff, 3.4, .7); g.position.set(q.x, q.y + h + .9, q.z); scene.add(g); }   // (a slender spire tipped with a crystal shining blue)
   function spire(s, x, y, r, h, m) { const q = tw(s, x, y); part(new THREE.ConeGeometry(r, h, 20), m, scene, q.x, q.y + h / 2, q.z); part(GEO.sph, GOLD, scene, q.x, q.y + h + .25, q.z, r * .1 + .1, r * .1 + .1, r * .1 + .1); }
   function flagPole(s, x, y, col) { const q = tw(s, x, y); part(GEO.cyl, GOLD, scene, q.x, q.y - 2, q.z, .09, 4.2, .09); const f = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), lam(col, { side: THREE.DoubleSide, emissive: 0x141414 })); f.position.set(q.x, q.y - .8, q.z + 1.25); f.rotation.y = Math.PI / 2; f.userData.keep = true; scene.add(f); (TH.gdFlags = TH.gdFlags || []).push(f); }
   function longBanner(s, x, y, len, col) { const q = tw(s, x, y), g = new THREE.Group(); g.position.copy(q); g.rotation.y = Math.atan2(q.x - tw(GD.HS, 0, 0).x, q.z - tw(GD.HS, 0, 0).z); scene.add(g); part(new THREE.PlaneGeometry(2, len).translate(0, -len / 2, 0), lam(col, { side: THREE.DoubleSide, emissive: 0x101010 }), g, 0, 0, .3); part(GEO_BOX, GOLD, g, 0, 0, .3, 2.3, .18, .18); part(new THREE.ConeGeometry(1, .8, 3).rotateZ(Math.PI), lam(col, { side: THREE.DoubleSide }), g, 0, -len - .35, .3, 1, 1, .05); }
@@ -12064,7 +12296,7 @@ let UT_SAND = null; const utSand = () => UT_SAND || (UT_SAND = (() => { const t 
 const layScale = l => { if (!l) return [1, 1]; let u = l.u, v = l.v; const a = Math.max(Math.abs(u), Math.abs(v)); if (a < 5e-4) return [.0016, .0016]; if (Math.abs(u) < a / 3) u = a; if (Math.abs(v) < a / 3) v = a; return [u, v]; };
 // the terrain drawn as Unreal paints it: each layer's picture tiled as the map sets it, laid over the ones under it as its own painted map says, lit by the map's lights
 function buildUTTerrain(L, TH) {
-  const bel_ = L.layout.bel, snowy = !!bel_ && (bel_.snow || bel_.loc === 'himring'), { U, TR, ox, oy, oz, SC, light, fill, shade } = L.layout.ut, T_ = L.terrain, K = U.K, W = T_.w, H = T_.h;   // (fill: every square painted, off the map's terrain too, by the nearest; shade: darker down slopes and in hollows, brighter on tops)
+  const bel_ = L.layout.bel, snowy = !!bel_ && !!bel_.snow, { U, TR, ox, oy, oz, SC, light, fill, shade } = L.layout.ut, T_ = L.terrain, K = U.K, W = T_.w, H = T_.h;   // (fill: every square painted, off the map's terrain too, by the nearest; shade: darker down slopes and in hollows, brighter on tops)
   const pos = new Float32Array(W * H * 3), uu = new Float32Array(W * H * 2), col = new Float32Array(W * H * 3), idx = TR.map(() => []), c = new THREE.Color(), hs = T_.hs, own = new Int8Array(W * H).fill(-1);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const k = j * W + i, s = T_.cy - j, x = T_.cx - i, y = hs[k], p = tw(s, x, y, _a); pos.set([p.x, p.y, p.z], k * 3); const X = ox - x / SC, Y = oy + s / SC; uu.set([X, Y], k * 2);
@@ -12116,7 +12348,7 @@ function utFalls(L, TH, n) {
 }// whole outdoor UT2004 maps as places in Beleriand (only on your own computer: Prep-UTLevel.ps1): the map's ground, its buildings carved from its brushes, its meshes
 // where it put them, the place's own foes in three of its open places, the last at the far end of the longest walk
 const UT_PLACES = [['menegroth', 'lostfaith', 'Menegroth', { green: true }],
-  ['nargo', 'adara', 'Nargothrond', { crop: 440, green: true }], ['tolsirion', 'goopgod', 'Tol Sirion', { green: true }], ['himring', 'arctic', 'Himring', { tall: 8 }], ['hithlum', 'grassyknoll', 'Hithlum', { crop: 440 }],
+  ['nargo', 'adara', 'Nargothrond', { crop: 440, green: true }], ['tolsirion', 'goopgod', 'Tol Sirion', { green: true }], ['himring', 'arctic', 'Himring', { tall: 8, green: true, dim: .72 }], ['hithlum', 'grassyknoll', 'Hithlum', { crop: 440 }],
   ['vinyamar', 'desertisle', 'Vinyamar', { green: true, dim: .72 }], ['nogrod', 'antalus', 'Nogrod'], ['belegost', 'frostbite', 'Belegost', { crop: 440 }], ['falas', 'serenity', 'Eglarest', { crop: 440, green: true, dim: .95 }], ['balar', 'islandhop', 'Balar', { crop: 440, dim: .74 }], ['sirion', 'dawn', 'The Havens of Sirion', { green: true, dim: .8 }]];
 let UTP_READY = false;
 async function loadUTPlaces() {   // (each built when you first go there: see utLazyFirst; here, only whether its file is there)
@@ -12126,13 +12358,13 @@ async function loadUTPlaces() {   // (each built when you first go there: see ut
   UTP_READY = true;
 }
 // while you're on the map, the map of the Beleriand place you're standing by is read ahead, so going in is quick
-function utReadAhead() { if (state !== 'map' || typeof tok === 'undefined' || tok.near == null) return; const n = NODES[tok.near]; if (!n || !n.bel) return; const L = LEVELS.find(L => L.loc === n.loc), Z = L && L.utLazy; if (Z && !Z.done && !Z.pre) Z.pre = loadUTMap(Z.file).catch(() => null); }
+function utReadAhead() { if (state !== 'map' || typeof tok === 'undefined' || tok.near == null) return; const n = NODES[tok.near]; if (!n || !n.bel) return; const L = LEVELS.find(L => L.loc === n.loc), Z = L && L.utLazy; if (Z && Z.file && !Z.done && !Z.pre) Z.pre = loadUTMap(Z.file).catch(() => null); }
 setInterval(() => { try { utReadAhead(); } catch (e) { } }, 1500);
 // the first time you go to a place built on a whole UT2004 map: the map is read, carved and dressed then (a few seconds), and the level starts
 function utLazyFirst(li, then) {
   const L = LEVELS[li], Z = L.utLazy; if (!Z || Z.done) return false; if (Z.busy) return true; Z.busy = true; banner(`TO ${Z.name.toUpperCase()}...`, 30, true);
   setTimeout(async () => {
-    let U = null; try { U = await (Z.pre || (Z.pre = loadUTMap(Z.file))); } catch (e) { console.warn(`Valinor: ${Z.file} could not be read:`, e.message); } const keep = { ...L, layout: L.layout, terrain: L.terrain }, ok = () => Z.more.fellow ? (L.layout.fellowship || []).length >= 4 : L.layout.plazas.length >= 1;
+    let U = null; if (Z.file) try { U = await (Z.pre || (Z.pre = loadUTMap(Z.file))); } catch (e) { console.warn(`Valinor: ${Z.file} could not be read:`, e.message); }   /* (no file: a place of its own, only built late) */ const keep = { ...L, layout: L.layout, terrain: L.terrain }, ok = () => Z.more.fellow ? (L.layout.fellowship || []).length >= 4 : L.layout.plazas.length >= 1;
     if (U) try { if (L.layout.bel) applyUTOpen(L, U, { name: Z.name, ...Z.more }); else applyUTMines(L, U, { terrain: true, name: Z.name, ...Z.more }); if (!ok()) throw new Error('nowhere to fight on the floor it can walk'); } catch (e) { console.warn(`Valinor: ${Z.name} could not be built on ${Z.file}, so it keeps its own:`, e.message); for (const k of Object.keys(L)) if (!(k in keep)) delete L[k]; Object.assign(L, keep); }   /* (a map that doesn't work out: the place as it was) */
     setFrame(L); buildL = L; const before = new Set(scene.children); try { if (L.theme) THEMES[L.theme].scenery(L); } catch (e) { console.warn(`Valinor: ${Z.name}'s scenery:`, e.message); } for (const o of scene.children) if (!before.has(o)) o.userData.stat = true;
     Z.done = true; Z.pre = null; banner('', .01, true); then();
