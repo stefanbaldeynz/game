@@ -75,6 +75,7 @@ The file names follow the old sections, so many places live in a file named afte
 | Isengard, the March of the Ents | `src/30-isengard.js` |
 | The Bridge of Khazad-dum, the Fall; the KH-style Witch-king, Sauron and Saruman; wargs | `src/31-moria-bridge.js` |
 | KH fighting, its effects, the Uruk-hai | `src/32-kh-combat.js` |
+| Nargothrond's climb from the bridge to the doors, after `concept/nargothrond-gate.png` (`?layout=adara`: the old one on the UT2004 map) | `src/33-nargothrond.js` |
 
 ## Before you say it's done
 1. No console errors on the map or in the level you changed (headless Edge `--log-file`).

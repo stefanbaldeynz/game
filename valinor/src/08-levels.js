@@ -158,12 +158,14 @@ function rivendellLayout() {
 //  after what the books and the old maps say of them
 // =====================================================================
 const ANG = { LAVA: 0, G: [58, 0], TY: 11, WAY: [[-70, 0, 4, 3], [-58, -4, 4, 3.2], [-46, -12, 4.4, 3.4], [-34, -8, 4, 3], [-26, 4, 3.6, 3], [-18, 12, 3.4, 3.4], [-8, 13, 3.6, 3.6], [1, 9, 3.4, 3.6], [8, 2, 3.6, 3.6], [12, 0, 4, 4], [27, 0, 4.4, 10.8], [38, 0, 5, 11], [52, 0, 6, 11]] };   // (Angband's: see angbandLayout)
+const NG_ADARA = new URLSearchParams(location.search).get('layout') === 'adara';   // (?layout=adara: Nargothrond as it was, on the whole of UT2004's DM-Adara: see NARGOTHROND)
 const BELV = [
   { loc: 'gondolin', name: 'GONDOLIN', sub: 'THE HIDDEN CITY OF TURGON · THE FALL', land: 'vale', mark: 'city', ground: 'meadow',
     env: { sky: [0x3a7ad8, 0x7ab4f0, 0xe8f0ff, 0xfff0c8], fog: [160, 700], fogC: 0xc8dcf4, amb: [0x98a4c0, .58], hemi: [0xeef4ff, 0x5a7a4a, .62], sun: [0xfff0d8, 1.08], east: [0xffd8a0, .22], cloud: 0xffffff, bloom: .22 },
     waves: [[['o', 'o', 'o', 'w']], [['o', 'M', 'w', 'w'], ['u', 'u', 'M']], [['R', 'o', 'o'], ['w', 'w', 'u']]], boss: ['B'], bossT: 'GOTHMOG, LORD OF BALROGS!', win: 'THE KING\'S TOWER HOLDS!' },
   { loc: 'nargo', name: 'NARGOTHROND', sub: 'FINROD\'S FORTRESS ABOVE THE NAROG', land: 'gorge', mark: 'gates', ground: 'grass',
-    env: { sky: [0x3a5a8a, 0x7a9ac0, 0xd8e0e8, 0xffe0b0], fog: [90, 480], fogC: 0xb0c0c8, amb: [0x909aa8, .7], hemi: [0xdfe8f0, 0x4a5a3a, .7], sun: [0xfff0d8, 1.05], east: [0xffc890, .3], cloud: 0xf0f0f8, bloom: .3 },
+    env: NG_ADARA ? { sky: [0x3a5a8a, 0x7a9ac0, 0xd8e0e8, 0xffe0b0], fog: [90, 480], fogC: 0xb0c0c8, amb: [0x909aa8, .7], hemi: [0xdfe8f0, 0x4a5a3a, .7], sun: [0xfff0d8, 1.05], east: [0xffc890, .3], cloud: 0xf0f0f8, bloom: .3 }
+      : { sky: [0x1e5b6d, 0x285e62, 0x9ab8a0, 0xfed786], fog: [100, 460], fogC: 0x285e62, amb: [0x4a9a96, .6], hemi: [0xeecc84, 0x324634, .32], sun: [0xffd890, 1.05], east: [0x7ab8b0, .18], cloud: 0xfed786, bloom: .32, sunDir: [80, 45, -35] },   /* (golden hour, as in the painting: the low sun from the west-south-west on the cliff and the doors, teal shade) */
     waves: [[['o', 'o', 'M']], [['o', 'w', 'w', 'M'], ['u', 'o', 'o']], [['R', 'w', 'u'], ['E', 'E', 'o']]], boss: ['A', 'o', 'o'], bossT: 'GLAURUNG\'S HOST AT THE DOORS!', win: 'THE DOORS OF NARGOTHROND HOLD!' },
   { loc: 'menegroth', name: 'MENEGROTH', sub: 'THE THOUSAND CAVES OF THINGOL IN DORIATH', land: 'forest', mark: 'caves', ground: 'lush',
     env: { sky: [0x2a4a3a, 0x6a9070, 0xd0e0c0, 0xfff0c0], fog: [60, 360], fogC: 0x8aa890, amb: [0x8a9a80, .7], hemi: [0xd8f0d0, 0x3a4a2a, .7], sun: [0xfff4d0, .95], east: [0xffd8a0, .25], cloud: 0xe8f0e0, bloom: .35 },
@@ -251,6 +253,7 @@ function belGround(c, s, x) {
 function belLayout(c) {
   if (c.loc === 'angband') return angbandLayout(c);
   if (c.loc === 'gondolin') return gondolinLayout(c);
+  if (c.loc === 'nargo' && !NG_ADARA) return nargoLayout(c);   // (the climb in Stefan's painting: see NARGOTHROND)
   const N = BEL_N, C = BEL_C, hs = new Float32Array(N * N), g = new Array(N * N).fill('g');
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const [y, k] = belGround(c, C - j, C - i); hs[j * N + i] = y; g[j * N + i] = k; }
   const at = (s, x) => belGround(c, s, x)[0], dry = (s, x) => belGround(c, s, x)[1] !== 'w';

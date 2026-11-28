@@ -564,6 +564,7 @@ function belBuild(L, TH) {
   if (L.layout.angband) return buildAngband(L, TH);
   if (L.layout.ut) { buildDwarrowdelf(L, TH); buildUTTerrain(L, TH); return; }   // (a whole UT2004 map: see UT_PLACES)
   if (L.layout.gondolin) return buildGondolin(L, TH);
+  if (L.layout.nargo) return buildNargothrond(L, TH);
   const c = L.layout.bel, T_ = L.terrain, first = scene.children.length, sky = TH.env, at = (s, x) => terrainAt(s, x, true), B = L.layout.blocks, UO = L.layout.utOpen, utLand = !!(UO && UO.TR.length && UO.meshes.length >= 60);   /* (a map that brings few meshes of its own here keeps the place's trees) */   /* (on a UT2004 map's land: see applyUTOpen) */
   const tex = TX[c.ground] || TX.grass, gcol = { meadow: [.7, .82, .55], grass: [.62, .78, .5], lush: [.55, .74, .45], lavaRock: [.42, .34, .32], plains: [.72, .74, .62], moss: [.6, .7, .58], rock: [.66, .66, .64] }[c.ground] || [.7, .8, .6];
   if (UO) buildUTOpen(L, TH); if (!UO || !UO.TR.length && !UO.paint.floor)
