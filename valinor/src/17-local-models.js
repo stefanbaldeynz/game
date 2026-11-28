@@ -6,7 +6,7 @@
 //  Both folders are ignored by git, so nothing in them is ever pushed to GitHub or the public site.
 //  The README in each folder lists the slots.
 // =====================================================================
-const LOCAL_ASSETS = /^(localhost|127\.0\.0\.1|\[::1\]|valinor\.local)$/.test(location.hostname);   // (valinor.local: the Valinor app, see app/)
+const LOCAL_ASSETS = /^(localhost|127\.0\.0\.1|\[::1\]|valinor\.local)$/.test(location.hostname) && !/[?&]public=1/.test(location.search);   // (valinor.local: the Valinor app, see app/; ?public=1: as if none of your own files were here, for testing)
 // height: how tall the model is made, in the game's units (Gandalf is about 1.75). turn: spin it round if it faces the wrong way
 // (models from Battle for Middle-earth face along x, so they need -Math.PI / 2). glow: 0-1, how much it lights itself in the dark.
 // sink: how much of it stays below where it stands (the Balrog climbs up out of the abyss, so its legs are down in the dark).
