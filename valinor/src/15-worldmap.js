@@ -524,8 +524,6 @@ const tok = { g: new THREE.Group(), p: new V3(NODES[4].x, 0, NODES[4].z + 2), de
   g.scale.setScalar(1.35); mapScene.add(g);
 }
 
-buildBeleriand();
-
 // --- map state, controls and camera ---
 const mc = { zoom: 0, zt: 0, p: new V3(), l: new V3(), snap: true };
 const mapUI = document.getElementById('mapUI'), signEl = document.getElementById('sign');

@@ -210,7 +210,6 @@ function syncPauseBtns() {
   set('tHero', HERO === 'sora' ? 'PLAY AS GANDALF' : 'PLAY AS SORA', false); document.getElementById('tHero').style.display = LOCAL_ASSETS ? '' : 'none';   // (Sora is only on your own computer)
   document.getElementById('heroKey').textContent = LOCAL_ASSETS ? '\u00a0 · \u00a0H: PLAY AS ' + (HERO === 'sora' ? 'GANDALF' : 'SORA') : '';
 }
-setTimeout(syncPauseBtns);   // (the hero's buttons, once LOCAL_ASSETS is known)
 // level select on the title screen
 let menuSel = 0;
 const menuItems = [...document.querySelectorAll('#menu .mi')];
