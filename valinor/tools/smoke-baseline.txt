@@ -1,65 +1,65 @@
-Valinor smoke test, 2026-11-28 18:33, sim=3s timeout=90s, 66 min in headless Edge, 7 restart(s)
-61 levels: 58 pass, 0 fail, 3 timeout, 0 warn
+Valinor smoke test, 2026-11-28 20:44, sim=3s timeout=90s, 30 min in headless Edge, 3 restart(s)
+61 levels: 61 pass, 0 fail, 0 timeout, 0 warn
 
   #  level                            result    secs  first message
-  0  THE FIRST CIRCLE                 PASS      26.1
-  1  THE SECOND CIRCLE                PASS      25.0
-  2  THE CITADEL                      PASS      42.0
-  3  HOBBITON                         PASS      25.1
-  4  RIVENDELL                        PASS      21.0
-  5  THE FORD OF BRUINEN              PASS      21.9
-  6  THE WATCHER IN THE WATER         PASS      21.3
-  7  THE MINES OF MORIA               PASS      23.8
-  8  BALIN'S CHAMBER                  PASS      40.7
-  9  THE BRIDGE OF KHAZAD-DÛM         PASS      75.6
- 10  THE FALL                         PASS      56.8
- 11  THE ORC TRIAL                    PASS      72.1
- 12  THE TRIAL OF ISENGARD            PASS      29.3
- 13  THE TRIAL OF MORDOR              PASS      24.0
- 14  THE TRIAL OF SHADOWS             PASS      41.1
- 15  THE BARROW TRIAL                 PASS      75.3
- 16  THE GAUNTLET                     PASS      44.0
- 17  KINGDOM HEARTS II                PASS      53.7
- 18  OVERLORD                         PASS      58.3
- 19  MORDOR                           PASS      41.9
- 20  THE PASS OF CIRITH UNGOL         PASS      23.0
- 21  WEATHERTOP                       PASS      22.0
- 22  THE STAIRS OF CIRITH UNGOL       PASS      22.0
- 23  MOUNT DOOM                       PASS      21.0
- 24  THE ESCAPE FROM MOUNT DOOM       PASS      22.1
- 25  ANCALAGON THE BLACK              PASS      23.0
- 26  GONDOLIN                         PASS      22.3
- 27  THE KING'S HALL                  PASS      23.7
- 28  NARGOTHROND                      PASS     114.8
- 29  THE HALLS OF FINROD              PASS      24.4
- 30  MENEGROTH                        TIMEOUT  109.0  no 'done' in 90s
- 31  THE THOUSAND CAVES               PASS      20.8
- 32  ANGBAND                          PASS      23.2
- 33  THE PITS OF ANGBAND              PASS      23.9
- 34  TOL SIRION                       PASS     117.7
- 35  THE DUNGEONS OF TOL-IN-GAURHOTH  PASS      22.3
- 36  HIMRING                          PASS      23.0
- 37  THE HALL OF MAEDHROS             PASS      22.0
- 38  HITHLUM                          PASS     107.1
- 39  THE HALL OF FINGOLFIN            PASS      23.2
- 40  VINYAMAR                         PASS      29.0
- 41  THE HOUSE OF TURGON              PASS      23.9
- 42  EGLAREST                         PASS     120.0
- 43  THE SHIPYARDS OF CÍRDAN          PASS      23.0
- 44  THE HAVENS OF SIRION             PASS      24.1
- 45  ELWING'S HALL                    PASS      25.0
- 46  BALAR                            PASS      24.1
- 47  THE HIDDEN HARBOUR               PASS      24.1
- 48  NOGROD                           TIMEOUT  113.3  no 'done' in 90s
- 49  THE FORGES OF NOGROD             PASS      23.5
- 50  BELEGOST                         TIMEOUT  106.0  no 'done' in 90s
- 51  THE MANSIONS OF BELEGOST         PASS      24.8
- 52  BREE                             PASS      24.0
- 53  MIRKWOOD                         PASS      24.0
- 54  HELM'S DEEP                      PASS      21.9
- 55  THE DEEPING WALL                 PASS      22.0
- 56  ISENGARD                         PASS      23.3
- 57  THE MARCH OF THE ENTS            PASS      22.7
- 58  EREBOR                           PASS      21.9
- 59  THE TREASURE HALL                PASS      22.3
- 60  OSGILIATH                        PASS      22.9
+  0  THE FIRST CIRCLE                 PASS      27.1
+  1  THE SECOND CIRCLE                PASS      28.2
+  2  THE CITADEL                      PASS      20.5
+  3  HOBBITON                         PASS      19.0
+  4  RIVENDELL                        PASS      20.4
+  5  THE FORD OF BRUINEN              PASS      24.8
+  6  THE WATCHER IN THE WATER         PASS      19.6
+  7  THE MINES OF MORIA               PASS      16.3
+  8  BALIN'S CHAMBER                  PASS      17.6
+  9  THE BRIDGE OF KHAZAD-DÛM         PASS      18.2
+ 10  THE FALL                         PASS      18.1
+ 11  THE ORC TRIAL                    PASS      17.2
+ 12  THE TRIAL OF ISENGARD            PASS      19.4
+ 13  THE TRIAL OF MORDOR              PASS      16.1
+ 14  THE TRIAL OF SHADOWS             PASS      15.6
+ 15  THE BARROW TRIAL                 PASS      22.2
+ 16  THE GAUNTLET                     PASS      28.7
+ 17  KINGDOM HEARTS II                PASS      18.3
+ 18  OVERLORD                         PASS      17.7
+ 19  MORDOR                           PASS      16.0
+ 20  THE PASS OF CIRITH UNGOL         PASS      16.5
+ 21  WEATHERTOP                       PASS      17.7
+ 22  THE STAIRS OF CIRITH UNGOL       PASS      15.9
+ 23  MOUNT DOOM                       PASS      16.3
+ 24  THE ESCAPE FROM MOUNT DOOM       PASS      17.1
+ 25  ANCALAGON THE BLACK              PASS      16.4
+ 26  GONDOLIN                         PASS      16.1
+ 27  THE KING'S HALL                  PASS      16.5
+ 28  NARGOTHROND                      PASS      17.7
+ 29  THE HALLS OF FINROD              PASS      20.2
+ 30  MENEGROTH                        PASS      19.5
+ 31  THE THOUSAND CAVES               PASS      28.6
+ 32  ANGBAND                          PASS      21.5
+ 33  THE PITS OF ANGBAND              PASS      22.5
+ 34  TOL SIRION                       PASS      23.2
+ 35  THE DUNGEONS OF TOL-IN-GAURHOTH  PASS      19.4
+ 36  HIMRING                          PASS      23.5
+ 37  THE HALL OF MAEDHROS             PASS      27.3
+ 38  HITHLUM                          PASS      18.3
+ 39  THE HALL OF FINGOLFIN            PASS      17.6
+ 40  VINYAMAR                         PASS      18.1
+ 41  THE HOUSE OF TURGON              PASS      18.2
+ 42  EGLAREST                         PASS      18.7
+ 43  THE SHIPYARDS OF CÍRDAN          PASS      17.6
+ 44  THE HAVENS OF SIRION             PASS      16.9
+ 45  ELWING'S HALL                    PASS      23.0
+ 46  BALAR                            PASS      21.2
+ 47  THE HIDDEN HARBOUR               PASS      17.6
+ 48  NOGROD                           PASS      18.4
+ 49  THE FORGES OF NOGROD             PASS      16.4
+ 50  BELEGOST                         PASS      17.3
+ 51  THE MANSIONS OF BELEGOST         PASS      15.4
+ 52  BREE                             PASS      16.4
+ 53  MIRKWOOD                         PASS      15.8
+ 54  HELM'S DEEP                      PASS      15.4
+ 55  THE DEEPING WALL                 PASS      15.2
+ 56  ISENGARD                         PASS      15.2
+ 57  THE MARCH OF THE ENTS            PASS      15.0
+ 58  EREBOR                           PASS      15.6
+ 59  THE TREASURE HALL                PASS      15.2
+ 60  OSGILIATH                        PASS      14.9
