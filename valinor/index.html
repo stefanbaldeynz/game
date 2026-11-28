@@ -8,6 +8,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
 <title>Valinor</title>
+<script>
+/* tools/smoke.html loads the game with ?smoke=1 in a frame: report every error, console.error and milestone to it. Does nothing without smoke=1. */
+if (/[?&]smoke=1/.test(location.search) && parent !== window) {
+  window.SMOKE = m => { try { parent.postMessage(Object.assign({ smoke: 'info' }, m), '*'); } catch (e) {} };
+  const where = s => String(s || '').replace(location.origin, '');
+  addEventListener('error', e => SMOKE({ smoke: 'error', msg: String(e.message || e.error), src: where(e.filename), line: e.lineno, col: e.colno }));
+  addEventListener('unhandledrejection', e => { const r = e.reason || {}, at = String(r.stack || '').match(/(https?:\/\/[^\s)]+):(\d+):\d+/) || []; SMOKE({ smoke: 'error', msg: 'unhandled rejection: ' + (r.message || r), src: where(at[1]), line: +at[2] || 0 }); });
+  const ce = console.error; console.error = function (...a) { SMOKE({ smoke: 'console', msg: a.map(v => v && v.message || String(v)).join(' ').slice(0, 500) }); return ce.apply(this, a); };
+}
+</script>
 <style>@font-face{font-family:'Luckiest Guy';font-style:normal;font-weight:400;font-display:swap;src:url(lib/LuckiestGuy.woff2) format('woff2')}</style>   <!-- (the libraries and font are kept in lib/, so Valinor runs offline and as its own app) -->
 <style>
 :root{--ink:#1a0800;--gold:#ffc21a}
@@ -15204,6 +15214,7 @@ setupEntities();
 loadLocalAssets();
 newGame(0); state = 'map'; iris.mode = 'none';
 showScreen(null); syncPauseBtns();
+if (window.SMOKE) SMOKE({ smoke: 'booted', levels: LEVELS.length, names: LEVELS.map(L => L.name || L.loc) });   /* (tools/smoke.html) */
 // ?play=shire (or riv, moria, rohan, mt, ungol, mordor, doom, weather) opens a place straight away, for testing
 {
   const q = new URLSearchParams(location.search), li = /^\d+$/.test(q.get('play') || '') ? Number(q.get('play')) : (LEVELS.findIndex(L => L.loc === q.get('play')) + 1 || LEVELS.findIndex(L => q.get('play') && (L.name || '').replace(/ /g, '').includes(q.get('play').toUpperCase())) + 1) - 1;   // or ?play=2 for the third level in the list
@@ -15261,6 +15272,7 @@ showScreen(null); syncPauseBtns();
     if (q.get('cam')) { const [s, x, y, ls, lx, ly] = q.get('cam').split(',').map(Number); DEBUG_CAM = { p: tw(s, x, y), l: tw(ls, lx, ly) }; }   // &cam=s,x,y,ls,lx,ly: a fixed camera in the level
     if (q.get('home') && LV.layout.homes) { const [i, u, v, y] = q.get('home').split(',').map(Number), h = LV.layout.homes[i], cf = Math.cos(h.f), sf = Math.sin(h.f), p = (u, v, y) => tw(h.s + cf * v - sf * u, h.x + sf * v + cf * u, h.y + y); console.log('QA ' + LV.layout.homes.length + ' houses'); DEBUG_CAM = { p: p(u, v, y), l: p(0, -3, 1.2) }; }   // &home=2,9,6,3: look at a hobbit house from along, out and up (testing)
     if (q.get('peek') && balrogs[0]) { const r = balrogs[0].m.root, [x, y, z] = q.get('peek').split(',').map(Number); r.updateMatrixWorld(true); DEBUG_CAM = { p: r.localToWorld(new V3(x, y, z)), l: r.localToWorld(new V3(0, 5, 0)) }; }   // &peek=8,7,12 looks at the Balrog from there
+    if (window.SMOKE) SMOKE({ smoke: 'done', li, name: LEVELS[li].name || LEVELS[li].loc });   /* (tools/smoke.html: this level played its seconds) */
     }; const runT = () => { const Z = LEVELS[li].utLazy; if (LOCAL_ASSETS && !UTP_READY || Z && !Z.done) { if (Z && !Z.busy) startGame(li); setTimeout(runT, 200); return; } iris.mode = 'none'; runTests(); };   // (a place on a UT2004 map: once it's made)
     q.get("waitmodels") ? whenModels(() => Promise.all(Object.values(KH_WANT)).then(runT)) : runT();   // (&waitmodels=1: the rest only once your own models are in)
   }
