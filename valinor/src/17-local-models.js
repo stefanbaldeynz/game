@@ -187,6 +187,27 @@ function toneTex(tex, sat = OV_TONE[0], gam = OV_TONE[1]) {
 const loadScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.appendChild(e); });
 // one of UT2004's pictures, no bigger than 512 across (there are hundreds, for every level, in memory at once); naturalWidth and naturalHeight stay its own, for laying it on
 const loadUTImage = src => loadImage(src).then(i => { const k = 512 / Math.max(i.naturalWidth, i.naturalHeight); if (k >= 1) return i; const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); c.naturalWidth = i.naturalWidth; c.naturalHeight = i.naturalHeight; i.src = ''; return c; });
+// your own models' files fetched early, while the levels are still being read and built, so start-up waits less: their bytes, by address
+// (preloadLocal starts them from 99-boot; loadLocalAssets takes them with glbLoad). A missing file is fine, as it is when loaded the usual way
+const GLB_EARLY = {};
+function fetchEarly(url, stage) {
+  return GLB_EARLY[url] = fetch(url).then(async r => {
+    if (!r.ok) throw { missing: url };   // (not an Error: nothing to warn about)
+    const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; if (stage && total) LOAD.set(stage, n / total * .9); }   // (the loading screen follows the board's bytes)
+    const b = new Uint8Array(n); let o = 0; for (const p of parts) { b.set(p, o); o += p.length; } return b.buffer;
+  });
+}
+function preloadLocal() {
+  if (!LOCAL_ASSETS || new URLSearchParams(location.search).get('models')) return;
+  (async () => { for (const ext of ['png', 'jpg']) if ((await fetch(`models/worldmap.${ext}`, { method: 'HEAD' }).catch(() => ({ ok: false }))).ok) return; fetchEarly('models/livingmap.glb', 'board').catch(() => {}); })();   // (not the board if your own painted map replaces it)
+  for (const s of Object.keys(MODEL_SLOTS)) { const m = MODEL_SLOTS[s]; if (!m.src && !m.fbx && !m.ov) fetchEarly(`models/${s}.glb`).catch(() => {}); }
+}
+// a glTF from its early bytes if they were fetched, otherwise loaded the usual way
+async function glbLoad(loader, url, onProgress) {
+  const early = GLB_EARLY[url]; if (!early) return loader.loadAsync(url, onProgress);
+  const buf = await early; delete GLB_EARLY[url]; return new Promise((ok, no) => loader.parse(buf, url.replace(/[^/]*$/, ''), ok, no));
+}
 const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function loadLocalAssets() {
   if (!LOCAL_ASSETS) return;   // the public site never asks for them
@@ -216,7 +237,7 @@ async function loadLocalAssets() {
   LOAD.set('assets', .7);
   try { loader = await gltfLoader(); LOAD.end('assets'); }
   catch (e) { console.warn('Valinor: could not load the glTF loader, so your own models are off.'); if (boardOn) { hideDiorama(false); MAP_LOADING = false; } LOAD.endAll(); return; }
-  const boardP = boardOn ? Promise.all([loader.loadAsync('models/livingmap.glb', e => { if (e.total) LOAD.set('board', e.loaded / e.total * .97); }), fetch('models/livingmap.json').then(r => r.json())])   /* (the board is the biggest wait: the loading screen follows its bytes) */
+  const boardP = boardOn ? Promise.all([glbLoad(loader, 'models/livingmap.glb', e => { if (e.total) LOAD.set('board', e.loaded / e.total * .97); }), fetch('models/livingmap.json').then(r => r.json())])   /* (the board is the biggest wait: the loading screen follows its bytes) */
     .then(([gl, info]) => { useBoard(gl, info.regions); got.push('models/livingmap.glb (the War of the Ring board)'); })
     .catch(e => { hideDiorama(false); console.warn('Valinor: the War of the Ring board would not load:', e.message); })
     .finally(() => { MAP_LOADING = false; signShown = null; LOAD.end('board'); }) : null;
@@ -225,7 +246,7 @@ async function loadLocalAssets() {
   const slots = Object.keys(MODEL_SLOTS).filter(s => !MODEL_SLOTS[s].src && (!only || only.split(',').includes(s))), nAll = slots.filter(s => !(MODEL_SLOTS[s].fbx || MODEL_SLOTS[s].ov)).length || 1; let nIn = 0;   // (nAll, nIn: for the loading screen)
   await Promise.all(slots.map(async slot => {
     if (MODEL_SLOTS[slot].fbx || MODEL_SLOTS[slot].ov) return;   // (Kingdom Hearts II's and Overlord's, big: loaded only when a level wants them, see khNeed)
-    try { LOADED[slot] = await loader.loadAsync(`models/${slot}.glb`); got.push(`models/${slot}.glb (${LOADED[slot].animations.map(a => a.name).join(', ') || 'no animations'})`); }
+    try { LOADED[slot] = await glbLoad(loader, `models/${slot}.glb`); got.push(`models/${slot}.glb (${LOADED[slot].animations.map(a => a.name).join(', ') || 'no animations'})`); }
     catch (e) { if (e instanceof Error) console.warn(`Valinor: models/${slot}.glb is there but would not load:`, e.message); }
     LOAD.set('models', ++nIn / nAll * .97);
   }));

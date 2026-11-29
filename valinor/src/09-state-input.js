@@ -174,7 +174,7 @@ function onKey(code) {
   if (CHAP && state === 'map') { if (!/^Key[MGZX]$/.test(code)) { chapKey(code); return; } }   // (and a level menu)
   if (code === 'Tab' && state === 'play' && khOn()) { khPowersMenu(true); return; }
   if (code === 'KeyU' && state === 'play' && bowAny()) { BOW.aim = !BOW.aim; BOW.cx = 0; BOW.cy = .3; if (!LV.bow && BOW.aim) { BOW.yaw0 = LV.roam ? cam.yaw : 0; cam.by = cam.bp = 0; if (!LV.roam) cam.snap = true; } S.click(); return; }   // (U: the bow and its sight, on any level; see bowAny)
-  if (code === 'KeyM') { musicOn = !musicOn; syncPauseBtns(); return; }
+  if (code === 'KeyM') { setSound(!musicOn); syncPauseBtns(); return; }   // (M: all sound, music and effects, on or off)
   if (code === 'KeyG') { setLook(!RETRO); if (state !== 'paused') banner(RETRO ? 'RETRO LOOK' : 'HD LOOK', 1); syncPauseBtns(); return; }
   if (code === 'KeyZ') { cheats.god = !cheats.god; if (state !== 'paused') banner(cheats.god ? 'INVINCIBLE ON' : 'INVINCIBLE OFF', 1); syncPauseBtns(); return; }
   if (code === 'KeyC' && state === 'play') { duelStance(); return; }
@@ -203,7 +203,7 @@ function onKey(code) {
 }
 function syncPauseBtns() {
   const set = (id, txt, on) => { const e = document.getElementById(id); e.textContent = txt; e.classList.toggle('on', on); };
-  set('tMute', musicOn ? 'MUSIC ON' : 'MUSIC OFF', false);
+  set('tMute', musicOn ? 'SOUND ON' : 'SOUND OFF', false);
   set('tLook', 'LOOK: ' + (RETRO ? 'RETRO' : 'HD'), false);
   set('tGod', 'INVINCIBLE: ' + (cheats.god ? 'ON' : 'OFF'), cheats.god);
   set('tAmmo', 'UNLIMITED MAGIC: ' + (cheats.ammo ? 'ON' : 'OFF'), cheats.ammo);
