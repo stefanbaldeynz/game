@@ -51,12 +51,12 @@ Kingdom Hearts II's controls:
 | **Q** / **E** (d-pad ▲ ▼) | Move the cursor up and down the menu, or the list that's open (the arrow keys and mouse wheel do too). **L**, **Backspace** or **←** backs out of a list. After you use a spell or an item from a list, the cursor goes back to ATTACK. |
 | **F** / **H** | Cast the two shortcut powers straight away (Thunder and Fire to start with). |
 | **Tab** | The **powers menu** (below): choose which powers are on F and H, and the five in MAGIC. **Q** and **E** change page: MAGIC, TECHNIQUES and KEYBOARD, which lists every key. |
-| **L** (B) | Jump. Double-tap in the air for Force Jump (a technique). |
+| **L** (B) | Jump. Double-tap in the air for Force Jump (a technique). The camera goes up after you, and the higher you go the further it pulls back to show the land (with unlimited magic, Force Jump after Force Jump takes you up into the sky). Rock steeper than 45 degrees can't be walked or jumped up: you slide back down it. |
 | **J** (RT) | **Dodge Roll**: the way you're pushing, or straight back. Nothing touches you while you roll. |
 | **Space** (X) | Guard: blocks a blow from in front and knocks the attacker back. With a direction held it rolls instead. |
 | **I** (Y), or the green prompt | The **reaction command**, when its moment comes. **TAKEDOWN**: an enemy is dizzy (stars over its head), so leap on it and finish it, blasting the others round it. **REPEL**: a berserker is running at you; swat it back to blow up among its friends. Against the Balrog: **SWORD RUN** and **YOU SHALL NOT PASS!** (below). |
 | **Left Shift** / **/** (LB / RB) | Turn the camera left and right. |
-| **U** | Take aim, where you have a bow (Erebor's ramparts, Osgiliath, the March of the Ents): **W A S D** move the sight, **K** looses, **U** again to walk. |
+| **U** | The **bow**, on any level you walk (not riding, flying or aboard): **U** takes aim, **W A S D** move the sight (push it to the edge of the screen and the view turns after it), **K** looses (on the first levels, any attack does), **U** again to walk. The sight turns red on a foe it will hit. Erebor's ramparts, Osgiliath and the March of the Ents have it as before. |
 - **Powers:** press **Tab** for the powers menu (the game pauses). It has two pages, **MAGIC** and **TECHNIQUES**: **Q**/**E** turns between them, **A**/**D** moves between the three games' columns, **W**/**S** up and down (or click). Your choices are remembered.
   - **Magic**, on the F and H shortcuts and in the five places of the MAGIC list (on that page, **F** or **H** puts the chosen spell on that shortcut, **1**–**5** in that place in MAGIC). Lightning and healing are Kingdom Hearts II's own Thunder and Cure:
     - **Kingdom Hearts II:** Fire, Blizzard (freezes), Thunder, Cure, Magnet (pulls foes in and holds them up), Reflect (throws blows back).

@@ -150,8 +150,19 @@ const BOW = { arrows: [], cd: 0, mesh: null, aim: false, cx: 0, cy: .25 };
 // the bow. Press U to take aim: a sight comes up and W A S D move it (Gandalf stands still; push it to the edge of the screen and the view turns
 // after it). K looses: with the sight on him, the arrow flies at him and hits. Press U again to walk. Without the sight, an arrow flies straight
 // at him if he's roughly in front of the camera, but he's quick, and it may miss.
-const bowFoes = () => LV.ent ? ENT.foes.filter(f => !f.dead) : LV.flyers ? FLY.list.filter(flyLive) : KH.boss && ukLive(KH.boss) && KH.boss.hitFn === drHit ? [KH.boss] : [];
-const bowAt = f => tw(f.s, f.x, f.y + (f.aimY ?? 2.5));
+// On every other level the bow is there too, as at Erebor: U takes it up with its sight, K (or attack) looses, U again puts it away. It shoots whatever
+// foes the level has: Kingdom Hearts' foes and bosses, the orcs, the Nazgul, the Balrogs and Sauron of the first levels. Not aboard, riding or flying.
+const bowAny = () => !!(LV && (LV.bow || !(LV.flight || LV.wrath || LV.ride || LV.duel || LV.sideview || LV.fall || LV.arena)));
+const bowU = () => !!(LV && (LV.bowU || !LV.bow));   // (taken up with U: the blade, or the hands, otherwise)
+const bowFoes = () => LV.ent ? ENT.foes.filter(f => !f.dead) : LV.flyers ? FLY.list.filter(flyLive) : LV.bow ? (KH.boss && ukLive(KH.boss) && KH.boss.hitFn === drHit ? [KH.boss] : []) : bowAll();
+function bowAll() {
+  const L_ = URUKS.filter(u => ukLive(u) && u.state !== 'spawn' && !u.sunk && u.m.root.visible); if (KH.boss && ukLive(KH.boss) && KH.boss.m.root.visible && !L_.includes(KH.boss)) L_.push(KH.boss);
+  for (const o of orcs) if (isOrcLive(o)) L_.push(o); for (const n of NAZ.list) if (nazLive(n)) L_.push(n); for (const b of balrogs) if (b.state === 'active' || b.state === 'chase') L_.push(b); if (LV.boss && bossLive()) L_.push(boss); return L_;
+}
+// where to aim at one, how near an arrow must come, and what it does to it
+function bowAt(f) { if (LV.bow) return tw(f.s, f.x, f.y + (f.aimY ?? 2.5)); if (f === boss) return bossAim(); if (balrogs.includes(f)) return f.m.head.getWorldPosition(new V3()); if (orcs.includes(f)) return tw(f.s, f.x, f.y + .8); if (NAZ.list.includes(f)) return tw(f.s, f.x, f.y + 1.2); return tw(f.s, f.x, f.y + (f.tall || 1.9) * .55); }
+const bowR = f => LV.bow ? f.hitR ?? 3.4 : f === boss ? 2.3 : balrogs.includes(f) ? 2.4 : orcs.includes(f) ? 1 : NAZ.list.includes(f) ? 1.25 : (f.r || .6) + .7;
+function bowHit(f) { if (LV.bow) f.hitFn(f, 8, false); else if (f === boss) bossHit(.5, true); else if (balrogs.includes(f)) stunBalrog(f); else if (orcs.includes(f)) killOrc(f, 'blast'); else if (NAZ.list.includes(f)) nazHit(f); else khHit(f, 9, false, false); }
 function bowRay() { return BOW.aim ? new V3(BOW.cx, BOW.cy, .5).unproject(camera).sub(camera.position).normalize() : camera.getWorldDirection(new V3()); }
 function bowPick(cone) { const dir = bowRay(); let best = null, bd = Math.cos(cone); for (const f of bowFoes()) { const d = bowAt(f).sub(camera.position).normalize().dot(dir); if (d > bd) { bd = d; best = f; } } return best; }
 function bowShoot() {
@@ -163,11 +174,12 @@ function bowShoot() {
   skinClip(hob, khc(KH_SORA.ground[0], 'attack_a'), .3);
 }
 function updateBow(dt) {
-  BOW.cd -= dt; const on = !!(LV && LV.bow && state !== 'map' && state !== 'title');
+  BOW.cd -= dt; const on = bowAny() && state !== 'map' && state !== 'title'; if (!on) BOW.aim = false;
   if (!BOW.mesh) { const g = new THREE.Group(), w = lam(0x5a3a1e); const arc = new THREE.Mesh(new THREE.TorusGeometry(.62, .035, 5, 16, Math.PI * .9), w); arc.rotation.z = Math.PI / 2 + Math.PI * .05; g.add(arc); part(GEO.cyl, lam(0xe8e8e8), g, -.02, 0, 0, .008, 1.2, .008); BOW.mesh = g; scene.add(g);
     const el = document.createElement('div'); el.id = 'bowX'; el.innerHTML = '<i></i><b></b>'; document.getElementById('khpow').parentNode.appendChild(el); BOW.el = el; }
-  if (LV && LV.bowU) { if (KH.sword && state !== 'map') KH.sword.g.visible = !BOW.aim; const base = window.BASE_FOV, want = BOW.aim && state === 'play' ? base * .5 : base; if (Math.abs(camera.fov - want) > .05) { camera.fov = damp(camera.fov, want, 9, dt); camera.updateProjectionMatrix(); } } else if (Math.abs(camera.fov - window.BASE_FOV) > .05) { camera.fov = window.BASE_FOV; camera.updateProjectionMatrix(); }   // (the sight zooms, like a sniper's)
-  BOW.mesh.visible = on && (!LV.bowU || BOW.aim); if (on) { tw(P.s + Math.cos(P.heading) * .35, P.x + Math.sin(P.heading) * .35 + Math.cos(P.heading) * -.25, P.y + 1.25, BOW.mesh.position); BOW.mesh.rotation.set(0, -(trackAng(P.s) + P.heading) + Math.PI / 2, 0); }
+  if (on && bowU()) { if (KH.sword && !!BOW.swHid !== BOW.aim) { KH.sword.g.visible = !BOW.aim; BOW.swHid = BOW.aim; } const base = window.BASE_FOV, want = BOW.aim && state === 'play' ? base * .5 : base; if (Math.abs(camera.fov - want) > .05) { camera.fov = damp(camera.fov, want, 9, dt); camera.updateProjectionMatrix(); } } else if (Math.abs(camera.fov - window.BASE_FOV) > .05) { camera.fov = window.BASE_FOV; camera.updateProjectionMatrix(); }   // (the sight zooms, like a sniper's)
+  if (!on && BOW.swHid && KH.sword) { KH.sword.g.visible = true; BOW.swHid = false; }   // (the blade back in hand when you leave)
+  BOW.mesh.visible = on && (!bowU() || BOW.aim); if (on) { tw(P.s + Math.cos(P.heading) * .35, P.x + Math.sin(P.heading) * .35 + Math.cos(P.heading) * -.25, P.y + 1.25, BOW.mesh.position); BOW.mesh.rotation.set(0, -(trackAng(P.s) + P.heading) + Math.PI / 2, 0); }
   const show = on && BOW.aim && state === 'play'; BOW.el.style.display = show ? 'block' : 'none';
   if (show) { BOW.el.style.left = (BOW.cx + 1) * 50 + '%'; BOW.el.style.top = (1 - BOW.cy) * 50 + '%'; BOW.el.classList.toggle('on', !!bowPick(.1)); }
   if (on && BOW.hintAt && T > BOW.hintAt && state === 'play') { BOW.hintAt = 0; banner(LV.ent ? 'U: TAKE AIM · W A S D: THE SIGHT · K: LOOSE' : LV.bowU ? 'K: THE SWORD · U: THE BOW AND ITS SIGHT · SHOOT SMAUG ON THE WING' : 'U: TAKE AIM · W A S D: THE SIGHT · K: LOOSE', 3.8); }
@@ -178,7 +190,8 @@ function updateBow(dt) {
     else { a.tgt = null; a.v.y -= 6 * dt; }
     a.p.addScaledVector(a.v, dt); a.m.position.copy(a.p); a.m.lookAt(_a.copy(a.p).add(a.v));
     let hit = a.life <= 0;
-    if (!hit) for (const f of bowFoes()) { const c = bowAt(f), r = f.hitR ?? 3.4; for (let k = 0; k <= 4 && !hit; k++) if (p0.clone().lerp(a.p, k / 4).distanceTo(c) < r) { hit = true; f.hitFn(f, 8, false); } if (hit) break; }
+    if (!hit) for (const f of bowFoes()) { const c = bowAt(f), r = bowR(f); for (let k = 0; k <= 4 && !hit; k++) if (p0.clone().lerp(a.p, k / 4).distanceTo(c) < r) { hit = true; bowHit(f); } if (hit) break; }
+    if (!hit && !LV.bow) { const q = toTrack(a.p); if (inSolid(q) || TERR && q.y < terrainAt(q.s, q.x, true)) hit = true; }   /* (elsewhere it stops in the ground and the walls) */
     if (hit) { scene.remove(a.m); BOW.arrows.splice(i, 1); }
   }
 }
