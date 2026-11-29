@@ -29,14 +29,15 @@ const ngSS = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t *
 // the way up, level by level: its height and kind ('p' paved, 's' stair) where (s, x) is on it, else null
 function ngPad(s, x) {
   const d = (q) => Math.hypot(s - q[0], x - q[1]);
-  if (d(NG.P3) < NG.P3[3] || s >= 44 && s <= NG.DOORS[0] + 1.5 && Math.abs(x) <= NG.DOORS[1] || ngSeg(s, x, NG.T3[0], NG.T3[1]) < NG.T3[2] || d(NG.TOWERS[0]) < 3.2) return [NG.P3[2], 'p'];
+  /* (the long stair first: at its top it runs up into the terrace, with no step between) */
   if (s > 10 && s < 33 && x > -17 && x < 25) { const [dl, u] = ngNearLS(s, x); if (dl < NG.LSW + .3) return [lerp(NG.P2[2], NG.P3[2], u), 's']; }
+  if (d(NG.P3) < NG.P3[3] || s >= 44 && s <= NG.DOORS[0] + 3 && Math.abs(x) <= NG.DOORS[1] || ngSeg(s, x, NG.T3[0], NG.T3[1]) < NG.T3[2] || d(NG.TOWERS[0]) < 3.2) return [NG.P3[2], 'p'];
   if (d(NG.P2) < NG.P2[3] || d(NG.RB) < NG.RB[2] + 1.5) return [NG.P2[2], 'p'];
   if (Math.abs(s - NG.F2[0]) <= 1.5 && x >= NG.F2[2] && x <= NG.F2[1] + .5) return [lerp(NG.F2[3], NG.F2[4], clamp((NG.F2[1] - x) / (NG.F2[1] - NG.F2[2] - .5), 0, 1)), 's'];
   if (s >= NG.LAND[0] && s <= NG.LAND[1] && x >= NG.LAND[2] && x <= NG.LAND[3]) return [NG.F1[4], 'p'];
   if (Math.abs(x - NG.F1[0]) <= 1.5 && s >= NG.F1[1] - 1 && s <= NG.F1[2]) return [lerp(NG.F1[3], NG.F1[4], clamp((s - NG.F1[1]) / (NG.F1[2] - NG.F1[1]), 0, 1)), 's'];
   if (d(NG.P1) < NG.P1[3]) return [NG.P1[2], 'p'];
-  if (s >= -38 && s <= NG.GATE[1] && x >= NG.GATE[2] - 1 && x <= NG.GATE[3] + 1) return [s < NG.GATE[0] ? NG.BR[4] : lerp(NG.BR[4], NG.P1[2], (s - NG.GATE[0]) / (NG.GATE[1] - NG.GATE[0])), 'p'];
+  if (s >= -38 && s <= NG.GATE[1] && x >= NG.GATE[2] - 1 && x <= NG.GATE[3] + 1) return [s < NG.BR[1] + .3 && Math.abs(x - NG.BR[2]) < NG.BR[3] + 1.5 ? NG.BR[4] - .6 : s < NG.GATE[0] ? NG.BR[4] : lerp(NG.BR[4], NG.P1[2], (s - NG.GATE[0]) / (NG.GATE[1] - NG.GATE[0])), 'p'];
   if (d(NG.KIOSK) < 4.5) return [NG.KIOSK[2], 'c'];
   return null;
 }
@@ -48,7 +49,7 @@ function nargoGround(s, x) {
   if (south >= 0 || east >= 0) {   // the far banks: meadow, the road along the south bank to the bridge, the valley's wooded sides rising beyond to the east
     const e = south >= 0 ? south : east; let y = (south >= 0 ? NG.BANK : 1) + n * .5 + (south >= 0 ? 7 * ss(-84, -100, s) : 0) + (east >= 0 ? 14 * ss(74, 100, x) * (.75 + .25 * Math.sin(s * .05)) : 0), k = 'g';
     if (ngSeg(s, x, NG.START, [-70, 24]) < 2.6 || ngSeg(s, x, [-70, 24], [-66, NG.BR[2]]) < 2.6) k = 'r';
-    if (south >= 0 && Math.abs(x - NG.BR[2]) < 3.6 && s > -72) { y = Math.max(y, NG.BANK + (NG.BR[4] - NG.BANK) * ss(-72, -61, s)); k = 'r'; }   // (up to the bridge's foot)
+    if (south >= 0 && Math.abs(x - NG.BR[2]) < 3.6 && s > -72) { y = Math.max(y, NG.BANK + (NG.BR[4] - .05 - NG.BANK) * ss(-72, -61, s)) - (s > NG.BR[0] - .3 ? .6 : 0); k = 'r'; }   // (up to the bridge's foot; under its deck a little lower, or the two flicker through each other)
     { const w_ = south >= 0 ? 1.2 : 3.5; if (e < w_) { y = lerp(NG.BED, y, ss(0, w_, e)); k = 'c'; } }   /* (the east bank slopes down to the water) */
     return [y, k];
   }
@@ -118,6 +119,60 @@ function ngTextures() {
     g.fillStyle = '#5e7a44'; g.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 240; i++) { const x = sr() * 128, y = sr() * 128, r = 3 + sr() * 9, rot = sr() * 3, v = sr(); g.fillStyle = v < .4 ? 'rgba(52,74,42,.32)' : v < .8 ? 'rgba(118,146,78,.3)' : 'rgba(150,168,92,.25)'; for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) { g.beginPath(); g.ellipse(x + ox, y + oy, r, r * .8, rot, 0, TAU); g.fill(); } }
     grit(g, 128, 128, 1500, .05); });
+  // the carved doors (after Stefan's concept/nargothrond-doors.png): two leaves of dark oak, sunk panels carved with knotwork, the top ones round-headed,
+  // iron rings and studs. Laid on an opening from its foot (bottom) to its head (top), across its width
+  const PI_ = Math.PI, knot = (g, cx, cy, a, b) => { g.beginPath(); for (let t = 0; t <= 200; t++) { const u = t / 200 * TAU, x = cx + a * Math.sin(2 * u), y = cy + b * Math.sin(3 * u + .5); t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); };
+  const head = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + r); g.arc(x + w / 2, y + r, w / 2, PI_, 0); g.lineTo(x + w, y + h); g.closePath(); g.fill(); };   // (a round-headed panel, r: where its head springs)
+  TX.ngDoor = hdTex(256, 512, g => {
+    g.fillStyle = '#4a2c16'; g.fillRect(0, 0, 256, 512);
+    for (let i = 0; i < 80; i++) { g.fillStyle = sr() < .5 ? 'rgba(28,14,4,.3)' : 'rgba(128,84,46,.22)'; g.fillRect(sr() * 256, 0, 1 + sr() * 3, 512); }   // (the grain)
+    g.fillStyle = 'rgba(16,8,2,.7)'; g.fillRect(124, 0, 8, 512);   // (the meeting of the leaves)
+    for (const x0 of [14, 140]) {
+      const pan = (y, h, round) => { const w = 102, r = round ? w / 2 : 0, f = (dx, dy, c) => { g.fillStyle = c; round ? head(g, x0 + dx, y + dy, w, h, r) : g.fillRect(x0 + dx, y + dy, w, h); };
+        f(3, 4, 'rgba(18,8,2,.6)'); f(-2, -2, 'rgba(160,108,60,.45)'); f(0, 0, '#58361c');
+        g.lineWidth = 4; g.strokeStyle = 'rgba(22,10,2,.65)'; knot(g, x0 + w / 2 + 2, y + h * (round ? .58 : .5) + 2, w * .34, h * (round ? .3 : .36)); g.lineWidth = 2.5; g.strokeStyle = 'rgba(190,134,78,.75)'; knot(g, x0 + w / 2, y + h * (round ? .58 : .5), w * .34, h * (round ? .3 : .36)); };
+      pan(40, 150, true); pan(214, 150, false); pan(388, 104, false);
+      for (let y = 30; y < 500; y += 46) for (const dx of [-6, 108]) { g.fillStyle = '#1e1a16'; g.beginPath(); g.arc(x0 + dx, y, 3.2, 0, TAU); g.fill(); g.fillStyle = 'rgba(200,190,170,.5)'; g.fillRect(x0 + dx - 1.5, y - 2, 1.5, 1.5); } }   // (iron studs down the stiles)
+    for (const x of [108, 148]) { g.lineWidth = 5; g.strokeStyle = '#201a14'; g.beginPath(); g.arc(x, 300, 14, 0, TAU); g.stroke(); g.lineWidth = 2; g.strokeStyle = 'rgba(210,200,180,.5)'; g.beginPath(); g.arc(x - 1, 298, 14, PI_ * 1.1, PI_ * 1.6); g.stroke(); }   // (the rings)
+    g.fillStyle = 'rgba(16,8,2,.55)'; g.fillRect(0, 0, 256, 8); g.fillRect(0, 0, 8, 512); g.fillRect(248, 0, 8, 512);
+    grit(g, 256, 512, 3000, .05); });
+  // the rose window over the doors: amber glass in twelve petals of stone tracery, blue panes round its rim, lit from within
+  TX.ngRose = hdTex(256, 256, g => {
+    const c = 128; g.fillStyle = '#b89a6a'; g.fillRect(0, 0, 256, 256); const gl = g.createRadialGradient(c, c, 6, c, c, 120); gl.addColorStop(0, '#fff4c0'); gl.addColorStop(.45, '#f4b850'); gl.addColorStop(1, '#a85c18'); g.fillStyle = gl; g.beginPath(); g.arc(c, c, 120, 0, TAU); g.fill();
+    for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; g.fillStyle = k % 2 ? '#3a5ab8' : '#5a3a9a'; g.beginPath(); g.arc(c + Math.cos(a) * 106, c + Math.sin(a) * 106, 8, 0, TAU); g.fill(); }
+    g.strokeStyle = '#d8c49a'; g.lineWidth = 6; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.beginPath(); g.ellipse(c + Math.cos(a) * 60, c + Math.sin(a) * 60, 40, 15, a, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(c + Math.cos(a + PI_ / 12) * 30, c + Math.sin(a + PI_ / 12) * 30); g.lineTo(c + Math.cos(a + PI_ / 12) * 116, c + Math.sin(a + PI_ / 12) * 116); g.stroke(); }
+    for (const r of [30, 96, 121]) { g.lineWidth = r > 100 ? 10 : 7; g.beginPath(); g.arc(c, c, r, 0, TAU); g.stroke(); }
+    g.fillStyle = '#ffe8a0'; g.beginPath(); g.arc(c, c, 24, 0, TAU); g.fill(); });
+  // a tall window of two lancets under a quatrefoil, the glass warm with the light of the halls within
+  TX.ngWin = hdTex(128, 512, g => {
+    g.fillStyle = '#4e3e28'; g.fillRect(0, 0, 128, 512);
+    const glass = (x, y, w, h) => { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#ffd27a'); gr.addColorStop(1, '#a05a1c'); g.fillStyle = gr; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + w * .6); g.quadraticCurveTo(x, y + w * .1, x + w / 2, y); g.quadraticCurveTo(x + w, y + w * .1, x + w, y + w * .6); g.lineTo(x + w, y + h); g.closePath(); g.fill();
+      g.save(); g.clip(); g.strokeStyle = 'rgba(50,30,12,.65)'; g.lineWidth = 1.5; for (let k = -h; k < h; k += 14) { g.beginPath(); g.moveTo(x, y + k); g.lineTo(x + w, y + k + w); g.stroke(); g.beginPath(); g.moveTo(x + w, y + k); g.lineTo(x, y + k + w); g.stroke(); } g.restore(); };
+    glass(16, 190, 42, 300); glass(70, 190, 42, 300);
+    g.fillStyle = '#ffcc70'; for (const [dx, dy] of [[0, -22], [0, 22], [-22, 0], [22, 0]]) { g.beginPath(); g.arc(64 + dx, 110 + dy, 19, 0, TAU); g.fill(); } g.fillStyle = '#ffe6a8'; g.beginPath(); g.arc(64, 110, 14, 0, TAU); g.fill();
+    grit(g, 128, 512, 1200, .05); });
+  // the back of a blind arch: shadow deepening up into its head
+  TX.ngNiche = hdTex(64, 128, g => { const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#2a2216'); gr.addColorStop(1, '#6a583a'); g.fillStyle = gr; g.fillRect(0, 0, 64, 128); const sd = g.createLinearGradient(0, 0, 64, 0); sd.addColorStop(0, 'rgba(20,14,6,.45)'); sd.addColorStop(.3, 'rgba(20,14,6,0)'); sd.addColorStop(.7, 'rgba(20,14,6,0)'); sd.addColorStop(1, 'rgba(20,14,6,.45)'); g.fillStyle = sd; g.fillRect(0, 0, 64, 128); grit(g, 64, 128, 400, .06); });
+}
+// the trees, as the painting has them: a pine of drooping tiers, darker inside and lighter at the tips (one unit tall, its foot at 0); a broadleaf crown
+// of soft lumps, dark under and lit on top towards the sun (one unit across, about its middle). Coloured by their vertices, tinted per tree
+function ngPineGeo(tiers, seg) {
+  const gs = [], cA = new THREE.Color(0x1c3a30), cB = new THREE.Color(0x4f7d52), cT = new THREE.Color(0x5a3c22);
+  const paint = (g, f) => { const p = g.attributes.position, col = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) f(p, i, col); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
+  if (tiers > 2) gs.push(paint(new THREE.CylinderGeometry(.03, .045, .22, 5, 1, true).translate(0, .11, 0).toNonIndexed(), (p, i, col) => cT.toArray(col, i * 3)));
+  for (let t = 0; t < tiers; t++) { const r = .3 * (1 - t / (tiers + .6)), h = .46 - t * .05, y0 = .14 + t * (.78 / tiers), g = new THREE.ConeGeometry(r, h, seg, 1, true).translate(0, y0 + h / 2, 0).toNonIndexed(), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { if (p.getY(i) < y0 + .01) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .14 * Math.sin(a * 3 + t * 2), d = r * k; p.setXYZ(i, Math.cos(a) * d, y0 - .04 * k, Math.sin(a) * d); } }   // (the boughs' ends, uneven and drooping)
+    g.computeVertexNormals(); gs.push(paint(g, (p, i, col) => { const u = clamp((p.getY(i) - y0) / h, 0, 1), c = cA.clone().lerp(cB, .25 + .75 * (1 - u) * .9 + t / tiers * .2); c.toArray(col, i * 3); })); }
+  return mergeGeos(gs);
+}
+function ngCrownGeo(seed) {
+  const s0 = _seed; _seed = 7919 + seed * 104729; const gs = [], dark = new THREE.Color(0x2a4426), lit = new THREE.Color(0x7a984a), sun = new V3(45, 90, -80).normalize();   /* (sun: towards it, as the level's sunDir) */
+  const lumps = [[0, 0, 0, .5]]; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + sr(), e = sr() * .5 - .1; lumps.push([Math.cos(a) * .32, e * .35 + .02, Math.sin(a) * .32, .26 + sr() * .12]); } lumps.push([sr() * .1, .3, sr() * .1, .42]);
+  for (const [lx, ly, lz, r] of lumps) { const g = new THREE.IcosahedronGeometry(1, r > .4 ? 1 : 0), p = g.attributes.position, n = new Float32Array(p.count * 3), col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { _a.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); const w = 1 + .1 * Math.sin(_a.x * 7 + seed) * Math.sin(_a.z * 6 - _a.y * 5), y = _a.y * .82; p.setXYZ(i, lx + _a.x * r * w, ly + y * r * w, lz + _a.z * r * w); _a.toArray(n, i * 3);
+      const L = clamp(.5 + .5 * _a.y, 0, 1) * .65 + clamp(_a.dot(sun), 0, 1) * .35 + (ly + y * r) * .4; dark.clone().lerp(lit, clamp(L, 0, 1)).toArray(col, i * 3); }
+    g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); gs.push(g); }
+  _seed = s0; return mergeGeos(gs);
 }
 // the pillars' and the moss's paint: a soft lit picture laid on from all three sides by where it is in the world, so tall stretched shapes don't smear it
 function ngTriMat(tex, size, color = 0xffffff) {
@@ -154,15 +209,17 @@ function buildNargothrond(L, TH) {
   const ST = (c, o = {}) => surf(TX.ngStone, { sky, color: c, rough: .8, bump: .6, env: .08, tri: 3.2, ...o });
   const stone = ST(0xffffff), stoneHi = ST(0xfff6e4, { bump: .4 }), stoneLo = ST(0xe0d0b0), shadeSt = ST(0xd0c6aa);
   const rockM = ngTriMat(TX.ngRock, 14), mossM = ngTriMat(TX.ngMoss, 6, 0xb8c0a0);
-  const dark = lam(0x1a160e), bay = lam(0x6a5a3a), glowDoor = lam(0x5a3c18, { emissive: 0x9a6020 }), lampM = lam(0xffe0a0, { emissive: 0xd09040 });
+  const dark = lam(0x1a160e), lampM = lam(0xffe0a0, { emissive: 0xd09040 }), rockIn = ngTriMat(TX.ngRock, 14, 0x9c8e76);   /* (rockIn: the cave's rock, inside its mouth) */
+  // what fills an arch: a niche's shadow; the carved doors; a tall window lit from within; the rose window
+  const pic = (map, o = {}) => ps1(new THREE.MeshLambertMaterial({ map, ...o })), bay = pic(TX.ngNiche), doorM = pic(TX.ngDoor, { color: 0xf0e0d0 }), winM = pic(TX.ngWin, { emissive: 0xffffff, emissiveMap: TX.ngWin, emissiveIntensity: .45 }), roseM = pic(TX.ngRose, { emissive: 0xffffff, emissiveMap: TX.ngRose, emissiveIntensity: .32 });
   const ivy = [];   // (where ivy hangs: [s, x, top, length, facing, width])
   // --- the ground: moss on the level tops, the pale rock where it's steep (slopeGround), the west cliff warmer in the low sun
   { let vi = 0; groundMesh(T_, TX.ngMoss, (k) => { const x = C - vi % W; vi++;
       if (k === 'w') return [.35, .45, .42]; if (k === 'r') return [1.5, 1.2, .85]; if (k === 'p' || k === 's') return [1.2, 1.1, .95];
       const warm = clamp((-40 - x) / 14, 0, 1); return k === "g" ? (x > 60 ? [.62, .76, .68] : [.9, .96, .86]) : [1 + .12 * warm, 1 + .04 * warm, .95]; }, 6, t => slopeGround(t, TX.ngRock, 1 / 12)); }
-  // the terraces paved in pale flagstones, laid over every square of the courts
+  // the terraces and the road to the bridge paved in pale flagstones, laid over every square of them
   { const pos = [], idx = [], g = T_.g, H_ = T_.hs; let n = 0; const vtx = new Map(), V = (j, i) => { const k = j * W + i; if (vtx.has(k)) return vtx.get(k); const p = tw(C - j, C - i, H_[k] + .05); pos.push(p.x, p.y, p.z); vtx.set(k, n); return n++; };
-    for (let j = 0; j + 1 < W; j++) for (let i = 0; i + 1 < W; i++) { const ks = [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1]; if (!ks.every(k => g[k] === 'p')) continue; const a = V(j, i), b = V(j, i + 1), c = V(j + 1, i), d = V(j + 1, i + 1); idx.push(a, b, c, b, d, c); }
+    for (let j = 0; j + 1 < W; j++) for (let i = 0; i + 1 < W; i++) { const ks = [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1]; if (!ks.every(k => g[k] === 'p' || g[k] === 'r')) continue; const a = V(j, i), b = V(j, i + 1), c = V(j + 1, i), d = V(j + 1, i + 1); idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, (() => { const m = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, tri: 3.2, side: THREE.DoubleSide }); return m; })()); m.receiveShadow = true; m.userData.keep = true; scene.add(m); }
   // --- beyond the level: the mountain, the gorge and the valley (ngFar), out to the haze; the Narog's water under all of it
@@ -173,8 +230,8 @@ function buildNargothrond(L, TH) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const t = TX.ngMoss.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; const m = new THREE.Mesh(geo, slopeGround(t, TX.ngRock, 1 / 30)); m.receiveShadow = true; m.userData.keep = true; scene.add(m);
     // its woods: dark pines thick on the valley's sides, thinning up the mountain
-    const pn = [], pt = []; for (let k = 0, n = 0; k < 60000 && n < 6500; k++) { const far = Math.random() < .6 ? 300 : 700, s = rand(-far, far), x = rand(-far, far); if (Math.max(Math.abs(s), Math.abs(x)) < NG.C + 4) continue; const [y] = ngFar(s, x), [y2] = ngFar(s + 3, x), [y3] = ngFar(s, x + 3); if (y < 0 || Math.abs(y2 - y) + Math.abs(y3 - y) > 4.5 || y > 150 && Math.random() < .8) continue; n++; const q = tw(s, x, y - .5), h = rand(5, 9); pn.push([q.x, q.y + h * .45, q.z, h * .2, h, h * .2, rand(0, 3)]); }
-    instanced(GEO.cone, lam(0x24443a, { emissive: 0x06100c }), pn); }
+    const pn = [], pt = []; for (let k = 0, n = 0; k < 60000 && n < 6500; k++) { const far = Math.random() < .6 ? 300 : 700, s = rand(-far, far), x = rand(-far, far); if (Math.max(Math.abs(s), Math.abs(x)) < NG.C + 4) continue; const [y] = ngFar(s, x), [y2] = ngFar(s + 3, x), [y3] = ngFar(s, x + 3); if (y < 0 || Math.abs(y2 - y) + Math.abs(y3 - y) > 4.5 || y > 150 && Math.random() < .8) continue; n++; const q = tw(s, x, y - .5), h = rand(5, 9); pn.push([q.x, q.y, q.z, h * .66, h, h * .66, rand(0, 6)]); }
+    instanced(ngPineGeo(2, 6), lam(0xc0d0c4, { vc: true, emissive: 0x06100c }), pn).userData.noCast = true; }   // (two tiers each, far off, beyond any shadow)
   { const t = TX.sea.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(160, 160); const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshPhongMaterial({ map: t, color: 0x2a6a6a, emissive: 0x0a2422, specular: 0xfff0d0, shininess: 50, transparent: true, opacity: .92 })); m.rotation.x = -PI / 2; tw(0, 0, NG.WATER, m.position); m.userData.keep = true; scene.add(m); TH.flow = t; }
   // a wall from (s0, x0) to (s1, x1): its foot y0, height h, thickness th; ops: openings from the ground [along, half width, height, 'point' | 'round'];
   // wins: openings above a sill [along, half width, sill, height, shape]; blind: arches let into its front (the right-hand side going from 0 to 1) [along, half width, height, shape, mat];
@@ -184,13 +241,19 @@ function buildNargothrond(L, TH) {
     return pts; };
   const orient = (m, s0, x0, s1, x1, y0) => { const A = tw(s0, x0, y0), Bw = tw(s1, x1, y0), dir = Bw.clone().sub(A).normalize(), up = new V3(0, 1, 0), perp = dir.clone().cross(up); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir, up, perp)); m.position.copy(A); };
   const KEY = new THREE.OctahedronGeometry(1, 0), child = (m, geo, mat, x, y, z, sx, sy, sz) => { const c = new THREE.Mesh(geo, mat); c.position.set(x, y, z); c.scale.set(sx, sy, sz); m.add(c); return c; };
+  // an arch's filling, its picture laid across it from foot to head; and a moulded frame round it, t wide, standing out d from z. In a wall's own terms (along, up, out), its foot at v0
+  const archShape = (c, w, oh, shape, v0 = 0) => { const s_ = new THREE.Shape(); s_.moveTo(c - w, v0); for (const [u, v] of archPts(c, w, oh, v0, shape)) s_.lineTo(u, v); s_.lineTo(c + w, v0); return s_; };
+  const archFill = (m, c, w, oh, shape, mat, z, v0 = 0) => { const g = new THREE.ShapeGeometry(archShape(c, w, oh, shape, v0)), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - c + w) / (2 * w), (p.getY(i) - v0) / oh); g.translate(0, 0, z); const f = new THREE.Mesh(g, mat); m.add(f); return f; };
+  const archRing = (m, c, w, oh, shape, t, d, z, mat = stoneHi, v0 = 0) => { const sp = shape === 'round' ? oh - w : Math.max(0, oh - 1.732 * w), oo = shape === 'round' ? oh + t : sp + 1.732 * (w + t), O = archPts(c, w + t, oo, v0, shape), I = archPts(c, w, oh, v0, shape), s_ = new THREE.Shape();
+    s_.moveTo(c - w - t, v0); for (const [u, v] of O) s_.lineTo(u, v); s_.lineTo(c + w + t, v0); s_.lineTo(c + w, v0); for (const [u, v] of [...I].reverse()) s_.lineTo(u, v); s_.lineTo(c - w, v0);
+    const r = new THREE.Mesh(new THREE.ExtrudeGeometry(s_, { depth: d, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, z), mat); m.add(r); return r; };
   const wall = (s0, x0, s1, x1, y0, h, th, { ops = [], wins = [], blind = [], mat = stone, solid = true, base = -2, bands = [], cap = false, keys = true } = {}) => {
     const len = Math.hypot(s1 - s0, x1 - x0), sh = new THREE.Shape(); sh.moveTo(0, 0);
     for (const [c, w, oh, shape] of [...ops].sort((a, b) => a[0] - b[0])) { sh.lineTo(c - w, 0); for (const [u, v] of archPts(c, w, oh, 0, shape)) sh.lineTo(u, v); sh.lineTo(c + w, 0); }
     sh.lineTo(len, 0); sh.lineTo(len, h); sh.lineTo(0, h);
     for (const [c, w, v0, oh, shape] of wins) { const p = new THREE.Path(), pts = archPts(c, w, oh, v0, shape); p.moveTo(c - w, v0); for (const [u, v] of pts) p.lineTo(u, v); p.lineTo(c + w, v0); sh.holes.push(p); }
     const geo = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }); geo.translate(0, 0, -th / 2); const m = new THREE.Mesh(geo, mat); orient(m, s0, x0, s1, x1, y0); scene.add(m);
-    blind.forEach(([c, w, oh, shape, bm], bi) => { const bs = new THREE.Shape(), pts = archPts(c, w, oh, 0, shape); bs.moveTo(c - w, 0); for (const [u, v] of pts) bs.lineTo(u, v); bs.lineTo(c + w, 0); m.add(new THREE.Mesh(new THREE.ShapeGeometry(bs).translate(0, 0, th / 2 + .03 + bi * .04), bm || dark)); if (keys && shape !== 'round') child(m, KEY, stoneHi, c, oh + .45, th / 2 + .12 + bi * .04, .42, .7, .2); });
+    blind.forEach(([c, w, oh, shape, bm], bi) => { const z = th / 2 + .03 + bi * .04; archFill(m, c, w, oh, shape, bm || bay, z); if (w > .7) archRing(m, c, w, oh, shape, Math.min(.32, w * .16), .2, z - .03); if (keys && shape !== 'round') child(m, KEY, stoneHi, c, oh + .75, z + .15, .42, .7, .2); });   // (a niche, a door or a window, framed)
     if (keys) { for (const [c, w, oh, shape] of ops) if (shape !== 'round') child(m, KEY, stoneHi, c, oh + .5, th / 2 + .1, .5, .8, .22); for (const [c, w, v0, oh, shape] of wins) if (shape !== 'round') child(m, KEY, stoneHi, c, v0 + oh + .35, th / 2 + .1, .3, .5, .16); }
     for (const v of bands) child(m, GEO_BOX, stoneHi, len / 2, v, 0, len + .1, .32, th + .18);
     if (cap) child(m, GEO_BOX, stoneHi, len / 2, h + .18, 0, len + .2, .36, th + .3);
@@ -219,7 +282,7 @@ function buildNargothrond(L, TH) {
   const nearPath = (s, x, r) => Y.path.some(p => Math.hypot(p[0] - s, p[1] - x) < r + 14);
   const PG = [0, 1, 2, 3].map(ngPillarGeo), pil = [[], [], [], []], pilNS = [[], [], [], []], caps = [], capsNS = [];   /* (pilNS: casting no shadow) */
   const footMin = (s, x, r) => { let m = at(s, x); for (let a = 0; a < 8; a++) m = Math.min(m, at(s + Math.cos(a * PI / 4) * r * .95, x + Math.sin(a * PI / 4) * r * .95)); return m; };
-  const pillar = (s, x, base, top, r, o = {}) => { base = Math.min(base, footMin(s, x, r) - 1.5); const h = top - base; if (h < 1.5) return;   /* (its foot below the lowest ground under it, so it never stands out over a slope) */ const v = Math.random() * 4 | 0, q = tw(s, x, base), rz = r * rand(.85, 1.15), ch = PG[v].userData.cap * h, rot = rand(0, TAU); (o.shadow === false ? pilNS : pil)[v].push([q.x, q.y, q.z, r, h, rz, rot]);
+  const pillar = (s, x, base, top, r, o = {}) => { if (!o.perch) base = Math.min(base, footMin(s, x, r) - 1.5); const h = top - base; if (h < 1.5) return;   /* (its foot below the lowest ground under it, so it never stands out over a slope; perch: it stands where it's put, on the cave's arch) */ const v = Math.random() * 4 | 0, q = tw(s, x, base), rz = r * rand(.85, 1.15), ch = PG[v].userData.cap * h, rot = rand(0, TAU); (o.shadow === false ? pilNS : pil)[v].push([q.x, q.y, q.z, r, h, rz, rot]);
     if (o.moss !== false) { const my = Math.min(ch * .9, 2 + r * .3), qc = tw(s, x, top - my * .75); (o.shadow === false ? capsNS : caps).push([qc.x, qc.y, qc.z, r * .9, my, rz * .9, rot]);
       if (Math.random() < .6) for (let k = 0, m = 1 + (r / 3.5 | 0); k < m; k++) { const a = rand(0, TAU); ivy.push([s + Math.cos(a) * r * 1.08, x + Math.sin(a) * r * 1.08, top - ch + .4, rand(3, Math.min(10, h * .55)), a, .9]); } }
     if (o.solid !== false && nearPath(s, x, r)) B.push([s - r * .7, s + r * .7, x - r * .7, x + r * .7, top, "wall", base]); };
@@ -235,7 +298,7 @@ function buildNargothrond(L, TH) {
   for (const [s, x, , y] of NG.TOWERS.slice(1)) pillar(s, x, Math.min(at(s, x), y) - 6, y, 4.2);
   // round the cave: the mountain over the doors, pillars either side of it and up behind
   for (let k = 0; k < 26; k++) { const sd = k % 3 ? -1 : 1, s = rand(50, 78), x = sd * rand(NG.CAVE[2] + 6, sd < 0 ? 62 : 44), r = rand(8, 13); if (!clearOf(s, x, r)) continue; pillar(s, x, at(s, x) - 4, sd < 0 ? rand(82, 128) : rand(58, 80), r); }   /* (lower to the east, so the valley shows past them as in the painting) */
-  for (let k = 0; k < 10; k++) { const s = rand(62, 84), x = rand(-36, 12), r = rand(9, 14); pillar(s, x, 60, rand(96, 120), r, { solid: false }); }
+  for (let k = 0; k < 10; k++) { const s = rand(72, 90), x = rand(-36, 12), r = Math.min(rand(9, 14), s - 62); pillar(s, x, 80, rand(98, 122), r, { solid: false, perch: true }); }   // (up on the cliff behind, clear of the cave)
   PG.forEach((g, v) => { if (pil[v].length) { const m = instanced(g, rockM, pil[v]); m.castShadow = m.receiveShadow = true; } if (pilNS[v].length) instanced(g, rockM, pilNS[v]).receiveShadow = true; });
   { const g = new THREE.SphereGeometry(1, 16, 8), m = instanced(g, mossM, caps); m.castShadow = m.receiveShadow = true; if (capsNS.length) instanced(g, mossM, capsNS).receiveShadow = true; }
   // --- the bridge: three round arches on piers standing in the river (the only round arches: elven work is pointed), the deck level with the gatehouse; a span to walk on
@@ -248,7 +311,7 @@ function buildNargothrond(L, TH) {
   // --- the gatehouse: three pointed arches facing south, the middle one the way through, blind ones either side, square buttresses between;
   //     carved courses, a battlemented top, square corner piers with pointed caps; standing on the rock out of the river
   { const [s0, s1, x0, x1, H, pw, ph] = NG.GATE, y0 = NG.BR[4], sm = (s0 + s1) / 2, xm = (x0 + x1) / 2, side = (x1 - x0) * .3;
-    wall(sm, x0, sm, x1, y0 - 1, H + 1, s1 - s0, { ops: [[xm - x0, pw, ph + 1, 'point']], blind: [[xm - x0 - side, 2.4, 8, 'point', bay], [xm - x0 + side, 2.4, 8, 'point', bay]], bands: [1.2, 10.4], cap: true });
+    wall(sm, x0, sm, x1, y0 - 1, H + 1, s1 - s0, { ops: [[xm - x0, pw, ph + 1, 'point']], blind: [[xm - x0 - side, 2.4, 8, 'point', doorM], [xm - x0 + side, 2.4, 8, 'point', doorM]], bands: [1.2, 10.4], cap: true });
     box(sm, xm, NG.BED, x1 - x0 + 2, y0 - NG.BED - 1, s1 - s0 + 2, stoneLo);   // (its footing)
     for (const x of [xm - (pw + side - 2.4) / 2, xm + (pw + side - 2.4) / 2]) box(s0 - .7, x, y0 - 1, 1.6, H - 1, 1.4);
     for (let x = x0 + .6; x < x1; x += 2.4) for (const s of [s0 + .4, s1 - .4]) box(s, x, y0 + H + .36, 1.2, 1.4, .8, stoneHi);
@@ -288,35 +351,53 @@ function buildNargothrond(L, TH) {
     solidR(s, x, r * .86, y, y + 12); }
   // --- slender towers with lantern domes: at the long stair's top, and on the knobs of rock
   for (const [s, x, h, y] of NG.TOWERS) tower(s, x, y, h);
-  // --- the great doors, deep in a cave mouth: the hall's front in the cave's shade, three tall pointed bays under steep gables, pinnacles between,
-  //     the doors glowing faintly from within; the cave's arch of rock round it, dark inside; the brow of rock over it
-  { const [fs, hw, H] = NG.DOORS, y0 = NG.P3[2], [c0, c1, cw, cy, cr] = NG.CAVE;
-    wall(fs + 1, -hw, fs + 1, hw, y0 - 1, H + 1, 2, { mat: shadeSt, blind: [[hw, 3.6, 16, 'point', bay], [hw, 3, 10.5, 'point', glowDoor], [hw - 10, 2.6, 13, 'point', bay], [hw + 10, 2.6, 13, 'point', bay]], bands: [1.2, 17.5], cap: true });
-    for (const x of [-15, -5, 5, 15]) { box(fs - .4, x, y0, 1.6, H - 1, 1.2, shadeSt); box(fs - .2, x, y0 + H - 1, 1.2, 6, 1.2, shadeSt); cone(fs - .2, x, y0 + H + 5, 1, 3, shadeSt, 4).rotation.y = PI / 4; }
-    gable(fs - .2, -5, fs - .2, 5, y0 + H, 9, 1.4, shadeSt); gable(fs + .2, -15, fs + .2, -5, y0 + H, 5.5, 1.2, shadeSt); gable(fs + .2, 5, fs + .2, 15, y0 + H, 5.5, 1.2, shadeSt);
+  // --- the great doors, deep in a cave mouth: the hall's front in the cave's shade, three tall pointed bays under steep gables, pinnacles between;
+  //     the cave's arch of rock round it, dark inside; the brow of rock over it.
+  //     The doors as in Stefan's concept/nargothrond-doors.png: a deep pointed portal of four moulded orders on slender shafts, a rose window lit from
+  //     within over two carved oak leaves, a warrior of stone on a plinth either side with his sword point down, ivy over the top. Tall lit windows either side
+  { const [fs, hw, H] = NG.DOORS, y0 = NG.P3[2], [c0, c1, cw, cy, cr] = NG.CAVE, PW = [2.8, 4.1], SP = 7.65, apex = w => SP + 1.732 * w;   /* (the doors' half width, the outer order's; where the portal's arches spring, over the wall's foot) */
+    const F_ = wall(fs + 1, -hw, fs + 1, hw, y0 - 1, H + 1, 2, { mat: shadeSt, ops: [[hw, PW[1], apex(PW[1]), 'point']], blind: [[hw - 10, 2.6, 13, 'point', winM], [hw + 10, 2.6, 13, 'point', winM]], bands: [17.5], cap: true });
+    for (const sd of [-1, 1]) child(F_, GEO_BOX, stoneHi, hw + sd * (hw + PW[1]) / 2, 1.2, 0, hw - PW[1], .32, 2.18);   // (the base course, either side of the portal)
+    for (let k = 0; k < 4; k++) { const t = (PW[1] - PW[0]) / 4, wi = PW[0] + t * k, zf = 1 - (3 - k) * .34;   // (the orders, stepping in to the doors)
+      archRing(F_, hw, wi, apex(wi), 'point', t, zf + .7, -.7, k % 2 ? stone : stoneHi);
+      for (const sd of [-1, 1]) { const u = hw + sd * (wi + t / 2); child(F_, GEO.cyl, stoneHi, u, (1 + SP) / 2, zf + .1, .13, SP - 1, .13); child(F_, GEO_BOX, stoneHi, u, SP + .1, zf + .1, .44, .26, .44); child(F_, GEO_BOX, stoneLo, u, 1.2, zf + .1, .44, .4, .44); } }   /* (a shaft under each, its capital and base) */
+    archRing(F_, hw, PW[1], apex(PW[1]), 'point', .3, .32, .96);   // (the hood over it all)
+    archFill(F_, hw, PW[0], apex(PW[0]) - 1, 'point', stoneLo, -.69, 1);   // (the tympanum)
+    archFill(F_, hw, 2.6, 7.4, 'round', doorM, -.66, 1); archRing(F_, hw, 2.6, 7.4, 'round', .2, .14, -.68, stoneHi, 1);   // (the doors, round-headed, in their frame)
+    { const r = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), roseM); r.position.set(hw, 10.2, -.64); F_.add(r); child(F_, new THREE.TorusGeometry(1.3, .11, 6, 32), stoneHi, hw, 10.2, -.6, 1, 1, 1); }   // (the rose window)
+    B.push([fs, fs + 2, -PW[1], PW[1], y0 + 16, 'wall', y0 - 2]);
+    const limb = (a, b, r, mat) => { const A = tw(...a), d = tw(...b).sub(A), l = d.length(), m_ = new THREE.Mesh(GEO.cyl, mat); m_.scale.set(r, l, r); m_.position.copy(A).addScaledVector(d, .5); m_.quaternion.setFromUnitVectors(UPV, d.normalize()); scene.add(m_); };
+    const statue = (s, x, y) => { const M_ = stoneHi, ball = (s_, x_, y_, r) => { const q = tw(s_, x_, y_); part(new THREE.SphereGeometry(r, 12, 8), M_, scene, q.x, q.y, q.z); };   // (an elf warrior of stone looking down the court)
+      cyl(s, x, y, .5, .66, 2.2, M_, 12); cyl(s, x, y + 2.2, .5, .42, 1, M_, 12); box(s, x, y + 3.05, 1.3, .3, .62, M_); cyl(s, x, y + 3.2, .14, .16, .26, M_, 8); ball(s, x, y + 3.62, .3); cone(s, x, y + 3.72, .34, .72, M_, 12);   /* (mail coat to its feet, chest, shoulders, head under a tall helm) */
+      box(s + .34, x, y + .4, 1.1, 2.75, .14, M_); box(s - .62, x, y + .1, .14, 2.3, .06, M_); box(s - .62, x, y + 2.36, .82, .12, .16, M_); box(s - .62, x, y + 2.47, .12, .36, .12, M_); ball(s - .62, x, y + 2.9, .1);   /* (a cloak behind; the sword point down before it) */
+      for (const sd of [-1, 1]) { limb([s, x + sd * .58, y + 3], [s - .36, x + sd * .32, y + 2.3], .13, M_); limb([s - .36, x + sd * .32, y + 2.3], [s - .6, x + sd * .08, y + 2.62], .11, M_); } };   /* (both hands on the hilt) */
+    for (const x of [-15, -6.4, 6.4, 15]) { box(fs - .4, x, y0, 1.6, H - 1, 1.2, shadeSt); box(fs - .2, x, y0 + H - 1, 1.2, 6, 1.2, shadeSt); cone(fs - .2, x, y0 + H + 5, 1, 3, shadeSt, 4).rotation.y = PI / 4; }
+    for (const x of [-6.4, 6.4]) { box(fs - 1.6, x, y0, 1.8, 1.6, 1.6, stoneLo); box(fs - 1.6, x, y0 + 1.3, 2, .3, 1.8, stoneHi); statue(fs - 1.6, x, y0 + 1.6); B.push([fs - 2.5, fs - .7, x - .9, x + .9, y0 + 5.8, 'wall', y0 - 2]); }   // (on their plinths, before the shafts either side)
+    for (const x of [-4.5, -3.6, 3.7, 4.6]) ivy.push([fs - .2, x, y0 + apex(PW[1]) - 3.2 - Math.abs(x) * .5, rand(1.4, 2.8), PI, .3]);   // (ivy falling over the portal's head)
+    gable(fs - .2, -6.4, fs - .2, 6.4, y0 + H, 9, 1.4, shadeSt); gable(fs + .2, -15, fs + .2, -6.4, y0 + H, 5.5, 1.2, shadeSt); gable(fs + .2, 6.4, fs + .2, 15, y0 + H, 5.5, 1.2, shadeSt);
     for (const x of [-hw - 4, hw + 4]) { box(fs + 1, x, y0, 8, H - 4, 3, shadeSt); gable(fs - .6, x - 4, fs - .6, x + 4, y0 + H - 4, 4, 1, shadeSt); }
     { const sh = new THREE.Shape(), arch = (rr, w_) => { const p = []; p.push([-w_, -(cy - y0) - 2]); for (let k = 0; k <= 24; k++) { const a = PI - k / 24 * PI; p.push([Math.cos(a) * rr, Math.sin(a) * rr]); } p.push([w_, -(cy - y0) - 2]); return p; };
       const o = arch(cr + 9, cw + 9), i_ = arch(cr, cw); sh.moveTo(...o[0]); o.slice(1).forEach(p => sh.lineTo(...p)); sh.lineTo(...i_[i_.length - 1]); [...i_].reverse().forEach(p => sh.lineTo(...p)); sh.lineTo(...o[0]);
-      const geo = new THREE.ExtrudeGeometry(sh, { depth: c1 - c0, bevelEnabled: false, curveSegments: 24 }); const m = new THREE.Mesh(geo, [rockM, surf(TX.ngRock, { sky, color: 0x9a9078, rough: 1, bump: .8, env: 0, tri: 8 })]);
-      const q = tw(c0, 0, cy); m.position.copy(q); m.userData.keep = true; m.receiveShadow = true; scene.add(m);   /* (casting no shadow: the doors court stays in the low sun, Kingdom Hearts-bright) */
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: c1 - c0, bevelEnabled: false, curveSegments: 24 }); const m = new THREE.Mesh(geo, [rockM, rockIn]);
+      const q = tw(c0, 0, cy); m.position.copy(q); m.userData.keep = true; m.userData.cast = true; m.receiveShadow = true; scene.add(m);   /* (its shadow keeps the sun out of the cave: the court before it stays in the sun) */
       const back = new THREE.Mesh(new THREE.CircleGeometry(cr + 2, 24, 0, PI), lam(0x2a2618)); tw(c1 - .2, 0, cy, back.position); back.rotation.y = PI; back.userData.keep = true; scene.add(back);
       for (const sd of [-1, 1]) B.push([c0, c1, sd * cw - (sd < 0 ? 9 : 0), sd * cw + (sd > 0 ? 9 : 0), cy + cr + 9, 'wall', y0 - 2]); }
     const [b0, b1, bx0, bx1, by0, by1] = NG.BROW; B.push([b0, b1, bx0, bx1, by1, 'wall', by0]);
-    for (let k = 0; k < 9; k++) { const x = lerp(-NG.CAVE[2] - 8, NG.CAVE[2] + 8, k / 8), r = rand(8, 12); pillar(c0 + rand(2, 8), x, cy + Math.sqrt(Math.max(0, (cr + 6) ** 2 - x * x)) * .9 - 4, rand(86, 104), r, { solid: false, shadow: false });   /* (no shadow: it would fall over the doors court) */ }
-    glow(fs - .5, 0, y0 + 4.5, 0xffc870, 16, .55); glow(fs - 1.5, 0, y0 + 2, 0xffd890, 9, .4); glow(fs - 4, 0, y0 + 12, 0xffd890, 26, .12); }
+    for (let k = 0; k < 9; k++) { const x = lerp(-NG.CAVE[2] - 8, NG.CAVE[2] + 8, k / 8), r = rand(8, 12); pillar(c0 + rand(2, 8), x, cy + Math.sqrt(Math.max(0, (cr + 6) ** 2 - x * x)) * .9 - 4, rand(86, 104), r, { solid: false, shadow: false, perch: true });   /* (perched on the arch, not down to the ground in the cave mouth; no shadow: it would fall over the doors court) */ }
+    glow(fs - .3, 0, y0 + 9.2, 0xffb050, 4, .18); glow(fs - 1, 0, y0 + 3, 0xffd890, 8, .12); glow(fs - 4, 0, y0 + 12, 0xffd890, 26, .08); }   // (the rose window's light, and a little warmth at the doors)
   // --- trees: clumps of round-crowned trees on the ledges, pines on the high west rocks, dark pines on the far bank
   const spire = (s, x) => s > ngRiver(x) + NG.RW + 1 && x < ngEast(s) - NG.EW - 1, slope = (s, x) => Math.abs(at(s + 1, x) - at(s - 1, x)) + Math.abs(at(s, x + 1) - at(s, x - 1));
-  { const tr = [], cr0 = [], cr1 = [], cr2 = [], pn = [], pt = [];
+  { const tr = [], cw = [[], [], []], pn = [];
     const ledge = (s, x) => spire(s, x) && slope(s, x) < 1.8 && at(s, x) > 4 && clearOf(s, x, 2.4);
     for (let k = 0, n = 0; k < 8000 && n < 120; k++) { const s = rand(-44, 70), x = rand(-56, 46); if (!ledge(s, x)) continue; n++; const m = 2 + (Math.random() * 4 | 0);
       for (let j = 0; j < m; j++) { const ts = s + rand(-2.6, 2.6), tx = x + rand(-2.6, 2.6); if (!ledge(ts, tx)) continue; const y = at(ts, tx), h = rand(4, 8), q = tw(ts, tx, y), cr = h * .45;
-        tr.push([q.x, q.y + h * .3, q.z, .3, h * .6, .3]); cr0.push([q.x, q.y + h * .72, q.z, cr * 1.2, cr * .85, cr * 1.2, rand(0, 3)]); cr1.push([q.x + rand(-.5, .5), q.y + h * .9, q.z + rand(-.5, .5), cr * .9, cr * .7, cr * .9, rand(0, 3)]);
-        const sq = tw(ts - .5, tx + .6, 0); cr2.push([sq.x, q.y + h * 1.02, sq.z, cr * .55, cr * .45, cr * .55, rand(0, 3)]); } }   // (the crowns: dark under, mid, lit on top towards the sun)
-    for (let k = 0, n = 0; k < 3000 && n < 60; k++) { const s = rand(-30, 70), x = rand(-62, -24); if (!spire(s, x) || at(s, x) < 34 || slope(s, x) > 3 || !clearOf(s, x, 3)) continue; n++; const q = tw(s, x, at(s, x)), h = rand(6, 11); pt.push([q.x, q.y + h * .15, q.z, .25, h * .3, .25]); pn.push([q.x, q.y + h * .5, q.z, h * .24, h * .9, h * .24]); }
-    for (let k = 0, n = 0; k < 2000 && n < 220; k++) { const s = rand(-99, 99), x = rand(68, 99); if (at(s, x) < 2 || x < ngEast(s) + NG.EW + 2) continue; n++; const q = tw(s, x, at(s, x)), h = rand(8, 15); pn.push([q.x, q.y + h * .4, q.z, h * .24, h * .9, h * .24]); }
-    for (let k = 0, n = 0; k < 2000 && n < 90; k++) { const s = rand(-99, -62), x = rand(-99, 60); if (at(s, x) < 2 || s > ngRiver(x) - NG.RW - 3 || ngSeg(s, x, NG.START, [-70, 24]) < 6 || Math.abs(x - NG.BR[2]) < 8) continue; n++; const q = tw(s, x, at(s, x)), h = rand(8, 14); pn.push([q.x, q.y + h * .4, q.z, h * .24, h * .9, h * .24]); }
-    if (tr.length) { instanced(GEO.cyl, lam(0x4a3a26), tr); const a = instanced(new THREE.SphereGeometry(1, 8, 6), lam(0x324634, { emissive: 0x06100a }), cr0), b = instanced(new THREE.SphereGeometry(1, 8, 6), lam(0x4a5a36, { emissive: 0x060e06 }), cr1), c = instanced(new THREE.SphereGeometry(1, 8, 6), lam(0x617747, { emissive: 0x0a140a }), cr2); a.castShadow = b.castShadow = c.castShadow = true; }
-    instanced(GEO.cyl, lam(0x3a2c1e), pt); instanced(GEO.cone, lam(0x24443a, { emissive: 0x040c08 }), pn).castShadow = true; }
+        tr.push([q.x, q.y + h * .3, q.z, .28, h * .6, .28]); tr.push([q.x + .4, q.y + h * .62, q.z, .12, h * .3, .12, 0]); cw[(Math.random() * 3) | 0].push([q.x, q.y + h * .8, q.z, cr * 1.75, cr * 1.5, cr * 1.75, 0]); } }   // (a trunk and a bough, under a crown of soft lumps)
+    for (let k = 0, n = 0; k < 3000 && n < 60; k++) { const s = rand(-30, 70), x = rand(-62, -24); if (!spire(s, x) || at(s, x) < 34 || slope(s, x) > 3 || !clearOf(s, x, 3)) continue; n++; const q = tw(s, x, at(s, x)), h = rand(6, 11); pn.push([q.x, q.y - .3, q.z, h * .8, h, h * .8, rand(0, 6)]); }
+    for (let k = 0, n = 0; k < 2000 && n < 220; k++) { const s = rand(-99, 99), x = rand(68, 99); if (at(s, x) < 2 || x < ngEast(s) + NG.EW + 2) continue; n++; const q = tw(s, x, at(s, x)), h = rand(8, 15); pn.push([q.x, q.y - .3, q.z, h * .8, h, h * .8, rand(0, 6)]); }
+    for (let k = 0, n = 0; k < 2000 && n < 90; k++) { const s = rand(-99, -62), x = rand(-99, 60); if (at(s, x) < 2 || s > ngRiver(x) - NG.RW - 3 || ngSeg(s, x, NG.START, [-70, 24]) < 6 || Math.abs(x - NG.BR[2]) < 8) continue; n++; const q = tw(s, x, at(s, x)), h = rand(8, 14); pn.push([q.x, q.y - .3, q.z, h * .8, h, h * .8, rand(0, 6)]); }
+    const tint = (im, cols) => { const c = new THREE.Color(); for (let i = 0; i < im.count; i++) im.setColorAt(i, c.set(cols[(Math.random() * cols.length) | 0]).lerp(new THREE.Color(0xffffff), Math.random() * .15)); im.instanceColor.needsUpdate = true; return im; };   // (each tree a little different)
+    if (tr.length) { instanced(GEO.cyl, lam(0x4a3a26), tr); cw.forEach((l, v) => { if (l.length) tint(instanced(ngCrownGeo(v), lam(0xffffff, { vc: true, emissive: 0x060c06 }), l), [0xffffff, 0xe4f0c8, 0xfff0c0, 0xd8e8d0]).castShadow = true; }); }
+    tint(instanced(ngPineGeo(4, 9), lam(0xffffff, { vc: true, emissive: 0x040c08 }), pn), [0xffffff, 0xd8ecd8, 0xc8dcc0]).castShadow = true; }
   // --- ivy: curtains of leaves hanging off the terraces where they fall away, the rock tops, the round building and the walls; swaying a little (see updateNargothrond)
   { const g = T_.g, H_ = T_.hs; for (let j = 1; j + 1 < W; j += 2) for (let i = 1; i + 1 < W; i += 2) { const k = j * W + i; if (g[k] !== 'p') continue; for (const [dj, di] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k2 = (j + dj) * W + i + di; if (g[k2] === 'p' || g[k2] === 's' || H_[k2] > H_[k] - 3 || Math.random() < .45) continue;
       const s = C - j - dj * .55, x = C - i - di * .55; ivy.push([s, x, H_[k] + .15, Math.min(H_[k] - H_[k2] - .5, rand(3, 8)), Math.atan2(-di, -dj), .9]); } }
@@ -337,6 +418,8 @@ function buildNargothrond(L, TH) {
     const fx0 = FALL[1], rim = FALL[0] - 6, top = FALL[2] + 1.3, drop = top - NG.WATER, ft = TX.falls.clone(); ft.needsUpdate = true; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(1, Math.max(1, drop / 6));
     if (drop > 3) { const fall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, drop + .6), new THREE.MeshBasicMaterial({ map: ft, color: 0xeefcff, transparent: true, opacity: .88, side: THREE.DoubleSide, depthWrite: false })); tw(rim - .5, fx0, NG.WATER + drop / 2, fall.position); fall.userData.keep = true; scene.add(fall); NGT.falls = ft;
       NGT.sprays.push([rim - 1.5, fx0, 2.2]); NGT.mists.push([rim - 1.8, fx0]); glow(rim - 1.5, fx0, NG.WATER + 1.2, 0xffffff, 7, .35); } }
+  // (what hangs on a wall goes into the scene itself first: baking merges the wall away, and a piece alone in its looks would go with it)
+  for (const o of scene.children.slice(first)) if (o.isMesh && o.children.length) { o.updateMatrixWorld(true); [...o.children].forEach(c => scene.attach(c)); }
   bakeScenery(scene.children.slice(first));
 }
 function updateNargothrond(dt, TH) {
