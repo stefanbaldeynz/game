@@ -213,13 +213,22 @@ function buildNargothrond(L, TH) {
   // what fills an arch: a niche's shadow; the carved doors; a tall window lit from within; the rose window
   const pic = (map, o = {}) => ps1(new THREE.MeshLambertMaterial({ map, ...o })), bay = pic(TX.ngNiche), doorM = pic(TX.ngDoor, { color: 0xf0e0d0 }), winM = pic(TX.ngWin, { emissive: 0xffffff, emissiveMap: TX.ngWin, emissiveIntensity: .45 }), roseM = pic(TX.ngRose, { emissive: 0xffffff, emissiveMap: TX.ngRose, emissiveIntensity: .32 });
   const ivy = [];   // (where ivy hangs: [s, x, top, length, facing, width])
+  // UT2004's own trees and ferns when the Gondolin kit is on this computer (levels/ut/gondolin.json): Arborea's broad trees on the ledges, Antalus's cedars on the
+  // high rocks and the far banks, ferns at their feet; each drawn as one batch per picture. Without the kit, Nargothrond's own (ngPineGeo, ngCrownGeo)
+  const UK = UTK.gondolin && UTK.gondolin.pieces.AbTreeA && UTK.gondolin.pieces.AntTreeSmall ? UTK.gondolin : null, sky0 = UT_SKY; if (UK) UT_SKY = sky;   /* (put back at the end) */
+  const LEAF = { tone: [1.35, .74], color: 0xdcecc0, rough: .9, bump: 1.2, env: .05 }, utLook = tn => /bark|stone/i.test(tn) ? { tone: [1.1, .72], color: 0xe0d0b4, rough: .95, bump: 2 } : LEAF;
+  // CTF-MoonDragon's old oak and red maple from the Rivendell kit, their autumn leaves turned to summer green (the picture's hue turned round; its grey bark barely changes)
+  const RK = UK && UTK.rivendell && UTK.rivendell.pieces.oldoak01 && UTK.rivendell.img.umodel_WawingRedTree ? UTK.rivendell : null;
+  if (RK && !RK.img.ngOakGreen) { const im = RK.img.umodel_WawingRedTree; RK.img.ngOakGreen = mkCanvas(im.width, im.height, g => { g.filter = 'hue-rotate(78deg) saturate(.85) brightness(1.05)'; g.drawImage(im, 0, 0); }); }
+  const oakLook = { tex: 'ngOakGreen', tone: [1.15, .8], color: 0xeef4dc, rough: .9, bump: 1.2, env: .05 };
+  const utInst = (name, list, shadow = true, K = UK, look = utLook) => { const p = K && K.pieces[name]; if (!p || !list.length) return; for (const q of p.parts) { const m = instanced(q.geo, utMat(K, q.tex, look), list); m.receiveShadow = true; if (shadow) m.castShadow = true; else m.userData.noCast = true; } };
   // --- the ground: moss on the level tops, the pale rock where it's steep (slopeGround), the west cliff warmer in the low sun
   { let vi = 0; groundMesh(T_, TX.ngMoss, (k) => { const x = C - vi % W; vi++;
       if (k === 'w') return [.35, .45, .42]; if (k === 'r') return [1.5, 1.2, .85]; if (k === 'p' || k === 's') return [1.2, 1.1, .95];
       const warm = clamp((-40 - x) / 14, 0, 1); return k === "g" ? (x > 60 ? [.62, .76, .68] : [.9, .96, .86]) : [1 + .12 * warm, 1 + .04 * warm, .95]; }, 6, t => slopeGround(t, TX.ngRock, 1 / 12)); }
   // the terraces and the road to the bridge paved in pale flagstones, laid over every square of them
   { const pos = [], idx = [], g = T_.g, H_ = T_.hs; let n = 0; const vtx = new Map(), V = (j, i) => { const k = j * W + i; if (vtx.has(k)) return vtx.get(k); const p = tw(C - j, C - i, H_[k] + .05); pos.push(p.x, p.y, p.z); vtx.set(k, n); return n++; };
-    for (let j = 0; j + 1 < W; j++) for (let i = 0; i + 1 < W; i++) { const ks = [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1]; if (!ks.every(k => g[k] === 'p' || g[k] === 'r')) continue; const a = V(j, i), b = V(j, i + 1), c = V(j + 1, i), d = V(j + 1, i + 1); idx.push(a, b, c, b, d, c); }
+    for (let j = 0; j + 1 < W; j++) for (let i = 0; i + 1 < W; i++) { const ks = [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1]; if (!ks.every(k => g[k] === 'p' || g[k] === 'r' || g[k] === 's')) continue; const a = V(j, i), b = V(j, i + 1), c = V(j + 1, i), d = V(j + 1, i + 1); idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, (() => { const m = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, tri: 3.2, side: THREE.DoubleSide }); return m; })()); m.receiveShadow = true; m.userData.keep = true; scene.add(m); }
   // --- beyond the level: the mountain, the gorge and the valley (ngFar), out to the haze; the Narog's water under all of it
@@ -230,7 +239,8 @@ function buildNargothrond(L, TH) {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const t = TX.ngMoss.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; const m = new THREE.Mesh(geo, slopeGround(t, TX.ngRock, 1 / 30)); m.receiveShadow = true; m.userData.keep = true; scene.add(m);
     // its woods: dark pines thick on the valley's sides, thinning up the mountain
-    const pn = [], pt = []; for (let k = 0, n = 0; k < 60000 && n < 6500; k++) { const far = Math.random() < .6 ? 300 : 700, s = rand(-far, far), x = rand(-far, far); if (Math.max(Math.abs(s), Math.abs(x)) < NG.C + 4) continue; const [y] = ngFar(s, x), [y2] = ngFar(s + 3, x), [y3] = ngFar(s, x + 3); if (y < 0 || Math.abs(y2 - y) + Math.abs(y3 - y) > 4.5 || y > 150 && Math.random() < .8) continue; n++; const q = tw(s, x, y - .5), h = rand(5, 9); pn.push([q.x, q.y, q.z, h * .66, h, h * .66, rand(0, 6)]); }
+    const pn = [], upn = []; for (let k = 0, n = 0; k < 60000 && n < 6500; k++) { const far = Math.random() < .6 ? 300 : 700, s = rand(-far, far), x = rand(-far, far); if (Math.max(Math.abs(s), Math.abs(x)) < NG.C + 4) continue; const [y] = ngFar(s, x), [y2] = ngFar(s + 3, x), [y3] = ngFar(s, x + 3); if (y < 0 || Math.abs(y2 - y) + Math.abs(y3 - y) > 4.5 || y > 150 && Math.random() < .8) continue; n++; const q = tw(s, x, y - .5), h = rand(5, 9); if (UK && Math.max(Math.abs(s), Math.abs(x)) < 150) upn.push([q.x, q.y + .3, q.z, h / 5.4, h / 5.4, h / 5.4, rand(0, 6)]); else pn.push([q.x, q.y, q.z, h * .66, h, h * .66, rand(0, 6)]); }
+    utInst('AntTreeSmall', upn, false);   // (the nearer woods, Antalus's cedars when the kit is here)
     instanced(ngPineGeo(2, 6), lam(0xc0d0c4, { vc: true, emissive: 0x06100c }), pn).userData.noCast = true; }   // (two tiers each, far off, beyond any shadow)
   { const t = TX.sea.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(160, 160); const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshPhongMaterial({ map: t, color: 0x2a6a6a, emissive: 0x0a2422, specular: 0xfff0d0, shininess: 50, transparent: true, opacity: .92 })); m.rotation.x = -PI / 2; tw(0, 0, NG.WATER, m.position); m.userData.keep = true; scene.add(m); TH.flow = t; }
   // a wall from (s0, x0) to (s1, x1): its foot y0, height h, thickness th; ops: openings from the ground [along, half width, height, 'point' | 'round'];
@@ -387,17 +397,23 @@ function buildNargothrond(L, TH) {
     glow(fs - .3, 0, y0 + 9.2, 0xffb050, 4, .18); glow(fs - 1, 0, y0 + 3, 0xffd890, 8, .12); glow(fs - 4, 0, y0 + 12, 0xffd890, 26, .08); }   // (the rose window's light, and a little warmth at the doors)
   // --- trees: clumps of round-crowned trees on the ledges, pines on the high west rocks, dark pines on the far bank
   const spire = (s, x) => s > ngRiver(x) + NG.RW + 1 && x < ngEast(s) - NG.EW - 1, slope = (s, x) => Math.abs(at(s + 1, x) - at(s - 1, x)) + Math.abs(at(s, x + 1) - at(s, x - 1));
-  { const tr = [], cw = [[], [], []], pn = [];
+  { const tr = [], cw = [[], [], []], pn = [], ub = [];   /* (ub: where the broad trees stand, for UT2004's) */
     const ledge = (s, x) => spire(s, x) && slope(s, x) < 1.8 && at(s, x) > 4 && clearOf(s, x, 2.4);
     for (let k = 0, n = 0; k < 8000 && n < 120; k++) { const s = rand(-44, 70), x = rand(-56, 46); if (!ledge(s, x)) continue; n++; const m = 2 + (Math.random() * 4 | 0);
       for (let j = 0; j < m; j++) { const ts = s + rand(-2.6, 2.6), tx = x + rand(-2.6, 2.6); if (!ledge(ts, tx)) continue; const y = at(ts, tx), h = rand(4, 8), q = tw(ts, tx, y), cr = h * .45;
-        tr.push([q.x, q.y + h * .3, q.z, .28, h * .6, .28]); tr.push([q.x + .4, q.y + h * .62, q.z, .12, h * .3, .12, 0]); cw[(Math.random() * 3) | 0].push([q.x, q.y + h * .8, q.z, cr * 1.75, cr * 1.5, cr * 1.75, 0]); } }   // (a trunk and a bough, under a crown of soft lumps)
+        tr.push([q.x, q.y + h * .3, q.z, .28, h * .6, .28]); tr.push([q.x + .4, q.y + h * .62, q.z, .12, h * .3, .12, 0]); cw[(Math.random() * 3) | 0].push([q.x, q.y + h * .8, q.z, cr * 1.75, cr * 1.5, cr * 1.75, 0]); ub.push([q.x, q.y - .15, q.z, h]); } }   // (a trunk and a bough, under a crown of soft lumps)
     for (let k = 0, n = 0; k < 3000 && n < 60; k++) { const s = rand(-30, 70), x = rand(-62, -24); if (!spire(s, x) || at(s, x) < 34 || slope(s, x) > 3 || !clearOf(s, x, 3)) continue; n++; const q = tw(s, x, at(s, x)), h = rand(6, 11); pn.push([q.x, q.y - .3, q.z, h * .8, h, h * .8, rand(0, 6)]); }
     for (let k = 0, n = 0; k < 2000 && n < 220; k++) { const s = rand(-99, 99), x = rand(68, 99); if (at(s, x) < 2 || x < ngEast(s) + NG.EW + 2) continue; n++; const q = tw(s, x, at(s, x)), h = rand(8, 15); pn.push([q.x, q.y - .3, q.z, h * .8, h, h * .8, rand(0, 6)]); }
     for (let k = 0, n = 0; k < 2000 && n < 90; k++) { const s = rand(-99, -62), x = rand(-99, 60); if (at(s, x) < 2 || s > ngRiver(x) - NG.RW - 3 || ngSeg(s, x, NG.START, [-70, 24]) < 6 || Math.abs(x - NG.BR[2]) < 8) continue; n++; const q = tw(s, x, at(s, x)), h = rand(8, 14); pn.push([q.x, q.y - .3, q.z, h * .8, h, h * .8, rand(0, 6)]); }
     const tint = (im, cols) => { const c = new THREE.Color(); for (let i = 0; i < im.count; i++) im.setColorAt(i, c.set(cols[(Math.random() * cols.length) | 0]).lerp(new THREE.Color(0xffffff), Math.random() * .15)); im.instanceColor.needsUpdate = true; return im; };   // (each tree a little different)
+    if (UK) { const kinds = RK ? [['oldoak01', 9.5, 1.45, RK, oakLook, .4], ['redoak01', 7.9, 1.3, RK, oakLook, .2], ['AbTreeA', 9.9, 1.25, UK, utLook, .2], ['bush01', 3.1, .5, RK, utLook, .2]] : [['AbTreeA', 9.9, 1.25, UK, utLook, .4], ['AbTreeG', 56.9, 1.5, UK, utLook, .2], ['AbTreesD', 82, 1.7, UK, utLook, .2], ['AbTreeC', 56.9, 1.4, UK, utLook, .2]];   // ([piece, its height, how tall against ours, kit, look, share])
+      const L4 = kinds.map(() => []), fe = [], sm = [], bg = [], pick = () => { let r = Math.random(), k = 0; while (k < kinds.length - 1 && (r -= kinds[k][5]) > 0) k++; return k; };
+      ub.forEach(([x, y, z, h]) => { if (RK && Math.random() < .45) return; const k = pick(), sc = h * kinds[k][2] / kinds[k][1]; L4[k].push([x, y, z, sc, sc, sc, rand(0, TAU)]); if (Math.random() < .5) { const f = rand(.7, 1.2); fe.push([x + rand(-2, 2), y + .1, z + rand(-2, 2), f, f, f, rand(0, TAU)]); } });
+      kinds.forEach(([n, , , K, look], k) => utInst(n, L4[k], true, K, look)); utInst('AbFernA', fe, false);
+      pn.forEach(e => { const h = e[4], y = e[1] + .15; if (Math.random() < .06) { const sc = h / 12.5; bg.push([e[0], y, e[2], sc, sc, sc, e[6]]); } else { const sc = h / 6.2; sm.push([e[0], y, e[2], sc, sc, sc, e[6]]); } }); utInst('AntTreeSmall', sm); utInst('AntTreeb', bg); }
+    else {
     if (tr.length) { instanced(GEO.cyl, lam(0x4a3a26), tr); cw.forEach((l, v) => { if (l.length) tint(instanced(ngCrownGeo(v), lam(0xffffff, { vc: true, emissive: 0x060c06 }), l), [0xffffff, 0xe4f0c8, 0xfff0c0, 0xd8e8d0]).castShadow = true; }); }
-    tint(instanced(ngPineGeo(4, 9), lam(0xffffff, { vc: true, emissive: 0x040c08 }), pn), [0xffffff, 0xd8ecd8, 0xc8dcc0]).castShadow = true; }
+    tint(instanced(ngPineGeo(4, 9), lam(0xffffff, { vc: true, emissive: 0x040c08 }), pn), [0xffffff, 0xd8ecd8, 0xc8dcc0]).castShadow = true; } }
   // --- ivy: curtains of leaves hanging off the terraces where they fall away, the rock tops, the round building and the walls; swaying a little (see updateNargothrond)
   { const g = T_.g, H_ = T_.hs; for (let j = 1; j + 1 < W; j += 2) for (let i = 1; i + 1 < W; i += 2) { const k = j * W + i; if (g[k] !== 'p') continue; for (const [dj, di] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k2 = (j + dj) * W + i + di; if (g[k2] === 'p' || g[k2] === 's' || H_[k2] > H_[k] - 3 || Math.random() < .45) continue;
       const s = C - j - dj * .55, x = C - i - di * .55; ivy.push([s, x, H_[k] + .15, Math.min(H_[k] - H_[k2] - .5, rand(3, 8)), Math.atan2(-di, -dj), .9]); } }
@@ -420,7 +436,7 @@ function buildNargothrond(L, TH) {
       NGT.sprays.push([rim - 1.5, fx0, 2.2]); NGT.mists.push([rim - 1.8, fx0]); glow(rim - 1.5, fx0, NG.WATER + 1.2, 0xffffff, 7, .35); } }
   // (what hangs on a wall goes into the scene itself first: baking merges the wall away, and a piece alone in its looks would go with it)
   for (const o of scene.children.slice(first)) if (o.isMesh && o.children.length) { o.updateMatrixWorld(true); [...o.children].forEach(c => scene.attach(c)); }
-  bakeScenery(scene.children.slice(first));
+  UT_SKY = sky0; bakeScenery(scene.children.slice(first));
 }
 function updateNargothrond(dt, TH) {
   const N_ = TH.ng; if (!N_) return;
