@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Valinor: smoke test</title>
+<style>
+html,body{margin:0;background:#15181e;color:#dde3ea;font:14px/1.4 sans-serif}
+main{padding:12px 16px}
+h1{font-size:18px;margin:0 0 8px}
+button{background:#2c5d8f;color:#fff;border:0;border-radius:4px;padding:6px 14px;font:inherit;cursor:pointer;margin-right:6px}
+button:disabled{background:#3a3f47;color:#8a929c;cursor:default}
+#sum{margin:10px 0;font-weight:bold}
+#now{color:#8a929c;margin-left:8px}
+table{border-collapse:collapse;margin-top:6px}
+td,th{padding:2px 10px;text-align:left;border-bottom:1px solid #262b33;vertical-align:top}
+th{color:#8a929c;font-weight:normal}
+td.n,td.t{text-align:right;font-variant-numeric:tabular-nums}
+td.m{font-family:monospace;font-size:12px;max-width:70ch;word-break:break-word}
+.PASS{color:#6fd36f}.FAIL{color:#ff6b6b;font-weight:bold}.TIMEOUT{color:#ffb84d;font-weight:bold}.WARN{color:#e6d55a}.RUN{color:#7fb6ff}
+#view{position:fixed;right:12px;bottom:12px;width:480px;height:270px;border:1px solid #333;background:#000}
+#results{white-space:pre;font:12px monospace;color:#9aa3ad;margin-top:14px}
+</style></head>
+<body><main>
+<!-- Loads every Valinor level in turn (../index.html?smoke=1&play=N&sim=3), and reports any JavaScript error.
+     ?only=3,7,12  just those levels   ?sim=5  seconds to play each   ?timeout=40  seconds before a level counts as stuck   ?auto=1  start straight away
+     A level PASSes if it plays its seconds with no error, FAILs on any uncaught error, TIMEOUTs if it doesn't finish in time; console.error lines only WARN.
+     tools/smoke.ps1 runs it in headless Edge and prints the results. -->
+<h1>Valinor smoke test</h1>
+<button id="go">Start</button><button id="copy" disabled>Copy results</button><span id="now"></span>
+<div id="sum"></div>
+<table><thead><tr><th>#</th><th>level</th><th>result</th><th>secs</th><th>first message</th></tr></thead><tbody id="rows"></tbody></table>
+<pre id="results"></pre>
+</main>
+<script>
+const Q = new URLSearchParams(location.search);
+const SIM = +(Q.get('sim') || 3), TIMEOUT = +(Q.get('timeout') || 20) * 1000, GRACE = 400;   // (GRACE: a moment after 'done' for errors in the next frames)
+const ONLY = Q.get('only') ? Q.get('only').split(',').map(s => +s.trim()).filter(n => Number.isInteger(n) && n >= 0) : null;
+const $ = id => document.getElementById(id), results = [];
+let frame = null;
+
+// One page load in a frame: resolves with every message it posted, once `until` arrives, an error arrives, or time runs out.
+function visit(url, until) {
+  return new Promise(resolve => {
+    const msgs = [], t0 = performance.now();
+    let end = null, timer = null;
+    const finish = how => { if (end) return; end = how; clearTimeout(timer); removeEventListener('message', on); drop(); resolve({ how, msgs, secs: (performance.now() - t0) / 1000 }); };
+    const on = e => {
+      if (!frame || e.source !== frame.contentWindow || !e.data || !e.data.smoke) return;
+      msgs.push(e.data);
+      if (e.data.smoke === 'error') finish('error');
+      else if (e.data.smoke === until) { clearTimeout(timer); timer = setTimeout(() => finish(until), GRACE); }
+    };
+    addEventListener('message', on);
+    timer = setTimeout(() => finish('timeout'), TIMEOUT);
+    frame = document.createElement('iframe'); frame.id = 'view'; frame.src = url; document.body.appendChild(frame);
+  });
+}
+// Take the frame away, and its WebGL context with it, so they don't pile up.
+function drop() {
+  if (!frame) return;
+  try { frame.contentWindow.eval('typeof renderer !== "undefined" && (renderer.forceContextLoss(), renderer.dispose())'); } catch (e) {}
+  try { frame.contentWindow.stop(); } catch (e) {}
+  frame.remove(); frame = null;
+}
+
+const where = m => m.src ? ` (${m.src.replace(/^\/valinor\//, '').replace(/[?#].*$/, '')}${m.line ? ':' + m.line : ''})` : '';
+const pad = (s, n) => String(s).padEnd(n), lpad = (s, n) => String(s).padStart(n);
+function summary() {
+  const c = k => results.filter(r => r.result === k).length;
+  return `${results.length} levels: ${c('PASS')} pass, ${c('FAIL')} fail, ${c('TIMEOUT')} timeout, ${c('WARN')} warn`;
+}
+function asText() {
+  const w = Math.max(5, ...results.map(r => r.name.length));
+  return [`Valinor smoke test, ${new Date().toISOString().slice(0, 16).replace('T', ' ')}, sim=${SIM}s timeout=${TIMEOUT / 1000}s`, summary(), '',
+    `${lpad('#', 3)}  ${pad('level', w)}  ${pad('result', 7)}  ${lpad('secs', 5)}  first message`,
+    ...results.map(r => `${lpad(r.i, 3)}  ${pad(r.name, w)}  ${pad(r.result, 7)}  ${lpad(r.secs.toFixed(1), 5)}  ${r.msg}`.trimEnd())].join('\n');
+}
+function row(r) {
+  const tr = document.createElement('tr');
+  for (const [cls, v] of [['n', r.i], ['', r.name], [r.result, r.result], ['t', r.secs ? r.secs.toFixed(1) : ''], ['m', r.msg]]) { const td = document.createElement('td'); td.className = cls; td.textContent = v; tr.appendChild(td); }
+  return tr;
+}
+
+async function run() {
+  $('go').disabled = true; $('copy').disabled = true; results.length = 0; $('rows').textContent = ''; $('results').textContent = '';
+  $('now').textContent = 'loading the level list...';
+  const boot = await visit('../index.html?smoke=1', 'booted');
+  const b = boot.msgs.find(m => m.smoke === 'booted');
+  if (!b) {
+    const e = boot.msgs.find(m => m.smoke === 'error');
+    $('sum').textContent = 'The game did not boot: ' + (e ? e.msg + where(e) : boot.how);
+    $('results').textContent = 'game did not boot: ' + (e ? e.msg + where(e) : boot.how);
+    console.log('SMOKE ' + $('results').textContent); console.log('SMOKE END');
+    document.title = 'SMOKE DONE'; $('go').disabled = false; return;
+  }
+  const list = (ONLY || b.names.map((_, i) => i)).filter(i => i < b.levels);
+  console.log(`SMOKE-LEVELS\t${b.levels}\t${b.names.join('\t')}`);
+  for (const i of list) {
+    const name = b.names[i] || '?', tr = row({ i, name, result: 'RUN', secs: 0, msg: '' });
+    $('rows').appendChild(tr); $('now').textContent = `level ${i} (${list.indexOf(i) + 1} of ${list.length}): ${name}`;
+    const v = await visit(`../index.html?smoke=1&play=${i}&sim=${SIM}`, 'done');
+    const err = v.msgs.find(m => m.smoke === 'error'), warn = v.msgs.find(m => m.smoke === 'console');
+    const result = err ? 'FAIL' : v.how === 'timeout' ? 'TIMEOUT' : warn ? 'WARN' : 'PASS';
+    const r = { i, name, result, secs: v.secs, msg: err ? err.msg + where(err) : warn ? 'console.error: ' + warn.msg : v.how === 'timeout' ? `no 'done' in ${TIMEOUT / 1000}s` : '' };
+    results.push(r); tr.replaceWith(row(r)); $('sum').textContent = summary();
+    console.log(`SMOKE-ROW\t${i}\t${name}\t${result}\t${v.secs.toFixed(1)}\t${r.msg.replace(/\s+/g, ' ')}`);   // (for tools/smoke.ps1)
+  }
+  const text = asText();
+  $('results').textContent = text; $('now').textContent = 'finished'; $('go').disabled = false; $('copy').disabled = false;
+  for (const line of text.split('\n')) console.log('SMOKE ' + line);   // (one line each, for tools/smoke.ps1 to read back from Edge's log)
+  console.log('SMOKE END');
+  document.title = 'SMOKE DONE';
+}
+async function copy() {
+  const text = asText();
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy results'; }, 1500);
+}
+$('go').onclick = run; $('copy').onclick = copy;
+if (Q.get('auto')) run();
+</script></body></html>
