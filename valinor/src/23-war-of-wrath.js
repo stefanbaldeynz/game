@@ -306,6 +306,7 @@ function belStone(L, c, at, B, way, trees, sky) {
 // --- the second level of each place in Beleriand, inside (see BELIN): the hall's ground, its walls rising out of the floor (or the rock of a cave), its three squares down
 //     the nave, the last before the far end; CH: where a river or a flow of fire crosses it (bridged twice); sea: the harbour water along its east side, a quay beside it
 function belInLayout(c) {
+  if (c.loc === 'menegroth') return menInLayout(c);   // (the Thousand Caves in Stefan's painting: see MENEGROTH)
   const I = BELIN[c.loc], N = 161, C = 80, hs = new Float32Array(N * N), g = new Array(N * N).fill('g'), ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const HW = 22, S1 = 64, SB = 74, cave = I.roof === 'cave', CH = I.feat === 'river' || I.feat === 'lava' ? -6 : null, sea = I.feat === 'sea', top = cave ? 44 : 34, e = cave ? 0 : .8;
   const hw = s => HW + (cave ? 2.4 * Math.sin(s * .13) + 1.4 * Math.sin(s * .31 + 1) : 0);
@@ -340,6 +341,7 @@ function belBeech(s, x, y0, H, o) {
 // a swan-ship of the Elves: white hull, mast and sail, the swan's neck at the prow, gold at its head
 function belShip(s, x, y, h = 0, sc = 1) { const PI = Math.PI, sp = new THREE.Group(); place(sp, s, x, y, h); sp.scale.setScalar(sc); scene.add(sp); part(GEO.sph, lam(0xf6f2ea), sp, 0, .4, 0, 1.4, .9, 4.4); part(GEO.cyl, lam(0x7a5a38), sp, 0, 4.5, 0, .1, 8, .1); const sl = part(new THREE.PlaneGeometry(3.6, 5), lam(0xfafaff, { side: THREE.DoubleSide }), sp, 0, 5, .2); sl.rotation.y = PI / 2; const nk = new THREE.CatmullRomCurve3([new V3(0, .6, 4), new V3(0, 1.8, 5), new V3(0, 3.2, 5.1), new V3(0, 3.5, 4.5)]); sp.add(new THREE.Mesh(new THREE.TubeGeometry(nk, 10, .2, 6), lam(0xf6f2ea))); part(GEO.sph, lam(0xe0b040, { emissive: 0x3a2a04 }), sp, 0, 3.5, 4.5, .26, .2, .34); return sp; }
 function belInBuild(L, TH) {
+  if (L.layout.menegrothIn) return buildMenegrothIn(L, TH);
   const c = L.layout.belin, I = BELIN[c.loc], T_ = L.terrain, first = scene.children.length, sky = TH.env, at = (s, x) => terrainAt(s, x, true), B = L.layout.blocks, PI = Math.PI, HW = L.layout.HW, CH = L.layout.CH, hw = L.layout.hw;
   const cave = I.roof === 'cave', timber = I.roof === 'timber', sea = I.feat === 'sea', hot = I.feat === 'lava', WH = 13, S1 = 64, SB = L.layout.SB, SM = (S1 - SB) / 2, px = sea ? -5 : 0;
   const M = stoneKit(sky, I.st, B), gold = lam(0xe8b840, { emissive: cave || hot ? 0x2a1c02 : 0x5a3c04 }), iron = lam(0x2a2628, { emissive: 0x0a0404 }), wood = surf(TX.wood, { sky, color: 0xb08858, rough: .85, bump: 2, tri: 3 });
@@ -456,6 +458,7 @@ function belInBuild(L, TH) {
 }
 function updateBelIn(dt) {
   if (!LV || !LV.layout || !LV.layout.belin || state === 'map' || state === 'title') return; const TH = THEMES[LV.theme], I = BELIN[LV.layout.belin.loc];
+  if (LV.layout.menegrothIn) { updateMenegrothIn(dt, TH); return; }
   if (TH.flow) { TH.flow.offset.x += dt * (I.feat === 'lava' ? .02 : .03); TH.flow.offset.y += dt * .012; }
   if (TH.inFire && Math.random() < dt * 18) bfire(tw(TH.inFire[0] + rand(-.6, .6), TH.inFire[1] + rand(-1.6, 1.6), .6), rand(.8, 1.6), rand(1.5, 3));
   if (TH.inSmoke && Math.random() < dt * 5) smoke.spawn(...tw(TH.inSmoke[0], TH.inSmoke[1], TH.inSmoke[2]).toArray(), rand(-.3, .3), rand(1, 2), rand(-.3, .3), rand(2, 4), 3, 5, [.2, .18, .16], [.35, .32, .3], 0, .2);
