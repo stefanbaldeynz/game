@@ -1,15 +1,18 @@
 'use strict';
+LOAD.end('scripts');   // (the loading screen: every script is in, see src/loader.js)
 buildBeleriand();
 
 setTimeout(syncPauseBtns);   // (the hero's buttons, once LOCAL_ASSETS is known)
 
 // boot: Oakvale, Rivendell's gorge, Mirkwood and the scenery models first if they're there (they change how levels are built), then everything else
 (async () => {
-await Promise.all([loadOakvale(), loadRivendell(), loadMirkwood(), loadProps(), loadUTKit('gondolin'), loadUTKit('rivendell'), loadUTPics('shireground', ['ArboreaTerrain.ground.moss01ar', 'ArboreaTerrain.ground.flr10ar', 'AbaddonTerrain.ground.dirt01GO', 'FarEast.Rockage.Rock_Moss2']), loadUTPics('mdground', ['ArboreaTerrain.ground.flr10ar', 'FarEast.Rockage.Rock_Moss2']), loadMoriaUT(), loadUTPlaces(), ...BEL_KITS.map(loadUTKit)]);   // (each changes how its level is built)
+await LOAD.all('files', [loadOakvale(), loadRivendell(), loadMirkwood(), loadProps(), loadUTKit('gondolin'), loadUTKit('rivendell'), loadUTPics('shireground', ['ArboreaTerrain.ground.moss01ar', 'ArboreaTerrain.ground.flr10ar', 'AbaddonTerrain.ground.dirt01GO', 'FarEast.Rockage.Rock_Moss2']), loadUTPics('mdground', ['ArboreaTerrain.ground.flr10ar', 'FarEast.Rockage.Rock_Moss2']), loadMoriaUT(), loadUTPlaces(), ...BEL_KITS.map(loadUTKit)]);   // (each changes how its level is built)
+LOAD.end('files'); await LOAD.frame();   // (the loading screen says it's building before the long build holds everything up)
 { const before = new Set(scene.children); buildStatic(); for (const o of scene.children) if (!before.has(o)) o.userData.stat = true; }   // (the levels' scenery, not Gandalf or anything shared: see sceneryFor)
 renderer.shadowMap.enabled = !RETRO; moon.castShadow = !RETRO; softTex();
-setupEntities();
-loadLocalAssets();
+setupEntities(); LOAD.end('build');
+if (!LOCAL_ASSETS) LOAD.skip('assets', 'board', 'models');   // (the public site loads none of your own files)
+loadLocalAssets().finally(() => LOAD.endAll());   // (however it ends, the loading screen ends with it)
 newGame(0); state = 'map'; iris.mode = 'none';
 showScreen(null); syncPauseBtns();
 if (window.SMOKE) SMOKE({ smoke: 'booted', levels: LEVELS.length, names: LEVELS.map(L => L.name || L.loc) });   /* (tools/smoke.html) */
@@ -26,7 +29,7 @@ if (window.SMOKE) SMOKE({ smoke: 'booted', levels: LEVELS.length, names: LEVELS.
   if (q.get('chap')) { backToMap(q.get('chap')); openChap(q.get('chap')); }   // ?chap=moria: that place's level menu (testing)   // ?mapat=helm: the map, with Gandalf at that place (testing)
   if (q.get('mappick')) setTimeout(() => { const [px, py] = q.get('mappick').split(',').map(Number), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), mapCam); const h = rc.intersectObjects(mapScene.children, true)[0]; console.log('mappick', h ? h.point.toArray().map(v => v.toFixed(2)).join(',') : 'none', NODES.map(nd => nd.loc + ':' + (() => { const v = new V3(nd.x, 0, nd.z).project(mapCam); return Math.round((v.x + 1) / 2 * innerWidth) + '/' + Math.round((1 - v.y) / 2 * innerHeight); })()).join(' ')); }, 9000);   // ?mappick=x,y: where on the board that screen point is (testing)
   if (q.get('soramotion')) { const ids = q.get('soramotion').split(',').map(Number), fr = +(q.get('soraf') ?? .5); const go = async () => { if (!LOADED.gandalf || !hob.skin || !hob.skin.obj) { setTimeout(go, 200); return; } await loadSora(ids); const K = hob.skin, clip = LOADED.gandalf.animations.find(a => a.name === 'kh' + ids[0]); if (!clip) { console.log('soramotion: no clip'); return; } K.mixer.stopAllAction(); const act = K.mixer.clipAction(clip); act.play(); act.paused = true; act.time = clip.duration * fr; K.mixer.update(0); K.holdT = 1e9; console.log('soramotion', ids[0], clip.duration.toFixed(2) + 's', clip.tracks.length + ' tracks'); const cv = q.get('soracam') === 'front' ? [3.2, .6] : [.4, 3.2]; DEBUG_CAM = { p: tw(P.s + cv[0], P.x + cv[1], P.y + 1.3), l: tw(P.s, P.x, P.y + .9) }; }; setTimeout(go, 500); }   // &soramotion=604&soraf=.4: one of Sora's moves on Gandalf, held still at that point (testing)
-  if (li >= 0) {
+  if (li >= 0) { LOAD.hide();   // (?play=: straight into the level, the loading screen gone)
     startGame(li);
     if (q.get('at')) { gs.cp.s = Number(q.get('at')); respawn(true); }   // &at=160 starts 160 along the level
     if (q.get('plaza') && LV.kh) { const Y = LV.layout, n = Number(q.get('plaza')); Y.plazas.forEach((p, i) => { p.done = i < n; }); const p = Y.plazas[Math.min(n, Y.plazas.length) - 1] || Y.plazas[0]; Object.assign(gs.cp, { s: p.s, x: p.x, y: p.y }); respawn(true); }   // &plaza=3: Edoras with the first 3 squares won, at the third

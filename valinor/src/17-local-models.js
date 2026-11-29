@@ -190,6 +190,7 @@ const loadUTImage = src => loadImage(src).then(i => { const k = 512 / Math.max(i
 const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 async function loadLocalAssets() {
   if (!LOCAL_ASSETS) return;   // the public site never asks for them
+  LOAD.set('assets', .05);   // (the loading screen: see src/loader.js)
   if (HERO === 'sora') khNeed(['sora', 'keyblade']);   // (playing Sora: his model and Keyblade first)
   if (!WORLDPIC) for (const ext of ['jpg', 'png']) { try { BEL_IMG = await loadImage(`models/beleriand.${ext}`); buildBeleriand(); got.push(`models/beleriand.${ext} (Beleriand)`); break; } catch (e) { } }   // (your own picture of Beleriand)
   const got = [], only = new URLSearchParams(location.search).get('models');
@@ -198,7 +199,7 @@ async function loadLocalAssets() {
   if (worldImg) { let info = null; try { info = await (await fetch('models/worldmap.json')).json(); } catch (e) { } useWorldPic(worldImg, info); got.push('models/worldmap (your own map)'); }
   // the War of the Ring board goes first: while it loads the little diorama stays hidden, so the map doesn't change under you
   const boardOn = !worldImg && (!only || only.split(',').includes('livingmap')) && (await fetch('models/livingmap.glb', { method: 'HEAD' }).catch(() => ({ ok: false }))).ok;
-  if (boardOn) { hideDiorama(true, true); MAP_LOADING = true; }
+  if (boardOn) { hideDiorama(true, true); MAP_LOADING = true; } else LOAD.skip('board');
   for (const key of TEXTURE_SLOTS) for (const ext of ['png', 'jpg', 'jpeg', 'webp']) { try { replaceTex(key, await loadImage(`textures/${key}.${ext}`)); got.push(`textures/${key}.${ext}`); break; } catch (e) { } }
   // Jedi Outcast's lightsaber sounds and blade pictures, for the duel (only if sabers/ has them: saberon.mp3 is the sign)
   if ((await fetch('sabers/saberon.mp3', { method: 'HEAD' }).catch(() => ({ ok: false }))).ok) {
@@ -212,25 +213,28 @@ async function loadLocalAssets() {
   if (FX_TEX.isengard_banner_enabled) isenBanners(FX_TEX.isengard_banner_enabled.image);   // (Battle for Middle-earth's own White Hand)
   if (Object.keys(FX_TEX).length) { fireReady(); got.push(`fx/ (${Object.keys(FX_TEX).length} fire pictures)`); }
   let loader;
-  try { loader = await gltfLoader(); }
-  catch (e) { console.warn('Valinor: could not load the glTF loader, so your own models are off.'); if (boardOn) { hideDiorama(false); MAP_LOADING = false; } return; }
-  const boardP = boardOn ? Promise.all([loader.loadAsync('models/livingmap.glb'), fetch('models/livingmap.json').then(r => r.json())])
+  LOAD.set('assets', .7);
+  try { loader = await gltfLoader(); LOAD.end('assets'); }
+  catch (e) { console.warn('Valinor: could not load the glTF loader, so your own models are off.'); if (boardOn) { hideDiorama(false); MAP_LOADING = false; } LOAD.endAll(); return; }
+  const boardP = boardOn ? Promise.all([loader.loadAsync('models/livingmap.glb', e => { if (e.total) LOAD.set('board', e.loaded / e.total * .97); }), fetch('models/livingmap.json').then(r => r.json())])   /* (the board is the biggest wait: the loading screen follows its bytes) */
     .then(([gl, info]) => { useBoard(gl, info.regions); got.push('models/livingmap.glb (the War of the Ring board)'); })
     .catch(e => { hideDiorama(false); console.warn('Valinor: the War of the Ring board would not load:', e.message); })
-    .finally(() => { MAP_LOADING = false; signShown = null; }) : null;
+    .finally(() => { MAP_LOADING = false; signShown = null; LOAD.end('board'); }) : null;
   // all at once; a missing file is fine (the built-in one stays), a file that's there but won't load is worth saying
   // ?models=balrog,gandalf loads just those, for testing
-  const slots = Object.keys(MODEL_SLOTS).filter(s => !MODEL_SLOTS[s].src && (!only || only.split(',').includes(s)));
+  const slots = Object.keys(MODEL_SLOTS).filter(s => !MODEL_SLOTS[s].src && (!only || only.split(',').includes(s))), nAll = slots.filter(s => !(MODEL_SLOTS[s].fbx || MODEL_SLOTS[s].ov)).length || 1; let nIn = 0;   // (nAll, nIn: for the loading screen)
   await Promise.all(slots.map(async slot => {
     if (MODEL_SLOTS[slot].fbx || MODEL_SLOTS[slot].ov) return;   // (Kingdom Hearts II's and Overlord's, big: loaded only when a level wants them, see khNeed)
     try { LOADED[slot] = await loader.loadAsync(`models/${slot}.glb`); got.push(`models/${slot}.glb (${LOADED[slot].animations.map(a => a.name).join(', ') || 'no animations'})`); }
     catch (e) { if (e instanceof Error) console.warn(`Valinor: models/${slot}.glb is there but would not load:`, e.message); }
+    LOAD.set('models', ++nIn / nAll * .97);
   }));
   for (const s in MODEL_SLOTS) if (MODEL_SLOTS[s].src && LOADED[MODEL_SLOTS[s].src]) LOADED[s] = LOADED[MODEL_SLOTS[s].src];   // the same model in another part
   for (const s in MODEL_SLOTS) if (!LOADED[s] && MODEL_SLOTS[s].fb && LOADED[MODEL_SLOTS[s].fb]) LOADED[s] = LOADED[MODEL_SLOTS[s].fb];   // (not converted yet: the nearest one you have)
   for (const K of SKINS) attachSkin(K);
   MODELS_DONE = true; for (const fn of MODEL_WAIT.splice(0)) fn(); if (LV) sceneryFor(CX, CZ);   // (the crowds made from the models just now: theirs only, too)   // (crowds built before the models were in)
   if (LOADED.gandalf) mapGandalf();   // your own Gandalf walks the map too
+  LOAD.end('models');
   await boardP;
   if (got.length) console.log('Valinor is using your own files:\n  ' + got.join('\n  '));
 }
