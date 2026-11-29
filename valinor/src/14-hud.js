@@ -173,6 +173,17 @@ function animHobbit(dt) {
   H.shadow.visible = false;
   if (gy > -50) { sh.visible = true; tw(P.s, P.x, gy + .03, sh.position); sh.scale.setScalar(clamp(1 - (P.y - gy) * .12, .4, 1) * (riding ? .95 : 1)); }
 }
+// high in the air (Force Jump after Force Jump, with unlimited magic): 0 near the ground, up to 1 fifty metres over it. The camera pulls back and up, to show the land
+function camSky(dt) { const h = P.ground || state !== 'play' ? 0 : P.y - Math.max(groundBelow(P.s, P.x, P.y), -20); cam.sky = damp(cam.sky || 0, clamp((h - 7) / 45, 0, 1), h > 7 ? 1.6 : 3, dt); return cam.sky; }
+// taking aim with the bow (Erebor, the Ents, Osgiliath; and U on any other level): from over the shoulder, out the way the sight looks. Shift and / turn it,
+// and the sight turns it from the edge of the screen. At Erebor it looks up at the sky; elsewhere level, and down too
+function bowCam(dt) {
+  const eX = BOW.aim && Math.abs(BOW.cx) > .7 ? Math.sign(BOW.cx) * (Math.abs(BOW.cx) - .7) * 4 : 0, eY = BOW.aim ? (BOW.cy > .7 ? (BOW.cy - .7) * 3 : BOW.cy < -.4 ? (BOW.cy + .4) * 3 : 0) : -(cam.bp || 0) * .8;
+  cam.by = (cam.by || 0) + ((inp.camT || 0) * 1.5 + eX) * dt; if (LV.bow && !LV.bow360) cam.by = clamp(cam.by, -1.3, 1.3); cam.bp = clamp((cam.bp || 0) + eY * dt, LV.ent || !LV.bow ? -.55 : 0, 1); cam.yaw = (!LV.bow ? BOW.yaw0 || 0 : LV.bow360 ? 0 : Math.PI) + cam.by;
+  const fs = Math.cos(cam.yaw), fx_ = Math.sin(cam.yaw), bk_ = bowU() ? 4 : 6.5; _a.copy(tw(P.s - fs * bk_, P.x - fx_ * bk_, P.y + (LV.bow ? 3.2 : 2.4) + Math.max(0, -cam.bp) * 9)); _b.copy(tw(P.s + fs * 30, P.x + fx_ * 30, P.y + (LV.ent ? -2 : LV.bow ? 7 : 1.4) + cam.bp * 32));
+  if (cam.snap) { cam.wp.copy(_a); cam.wl.copy(_b); cam.snap = false; } const k = 1 - Math.exp(-8 * dt); cam.wp.lerp(_a, k); cam.wl.lerp(_b, k); camera.position.copy(cam.wp);
+  const sh = cam.shake; cam.shake = Math.max(0, cam.shake - dt * 2.2); camera.position.add(_a.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(sh * .35)); camera.lookAt(cam.wl);
+}
 function updateCamera(dt) {
   if (state === 'title' || state === 'map') {
     const s = START_S + 1;
@@ -227,13 +238,7 @@ function updateCamera(dt) {
       _a.copy(tw(RACE_FORD + 23, 9, 7.5)); _b.copy(tw(RACE_FORD - 2, -2, 1.5)); if (cam.snap) { cam.wp.copy(_a); cam.wl.copy(_b); cam.snap = false; } camera.position.copy(cam.wp);
       const sh = cam.shake; cam.shake = Math.max(0, cam.shake - dt * 2.2); camera.position.add(_a.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(sh * .35)); camera.lookAt(cam.wl); return;
     }
-    if (LV.bow && (!LV.bowU || BOW.aim)) {   // (with a bow: from over Gandalf's shoulder, out at the sky; Shift and / turn it, and the sight turns it from the edge of the screen)
-      const eX = BOW.aim && Math.abs(BOW.cx) > .7 ? Math.sign(BOW.cx) * (Math.abs(BOW.cx) - .7) * 4 : 0, eY = BOW.aim ? (BOW.cy > .7 ? (BOW.cy - .7) * 3 : BOW.cy < -.4 ? (BOW.cy + .4) * 3 : 0) : -(cam.bp || 0) * .8;
-      cam.by = (cam.by || 0) + ((inp.camT || 0) * 1.5 + eX) * dt; if (!LV.bow360) cam.by = clamp(cam.by, -1.3, 1.3); cam.bp = clamp((cam.bp || 0) + eY * dt, LV.ent ? -.55 : 0, 1); cam.yaw = (LV.bow360 ? 0 : Math.PI) + cam.by;
-      const fs = Math.cos(cam.yaw), fx_ = Math.sin(cam.yaw), bk_ = LV.bowU ? 4 : 6.5; _a.copy(tw(P.s - fs * bk_, P.x - fx_ * bk_, P.y + 3.2 + Math.max(0, -cam.bp) * 9)); _b.copy(tw(P.s + fs * 30, P.x + fx_ * 30, P.y + (LV.ent ? -2 : 7) + cam.bp * 32));
-      if (cam.snap) { cam.wp.copy(_a); cam.wl.copy(_b); cam.snap = false; } const k = 1 - Math.exp(-8 * dt); cam.wp.lerp(_a, k); cam.wl.lerp(_b, k); camera.position.copy(cam.wp);
-      const sh = cam.shake; cam.shake = Math.max(0, cam.shake - dt * 2.2); camera.position.add(_a.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(sh * .35)); camera.lookAt(cam.wl); return;
-    }
+    if (LV.bow && !LV.bowU || BOW.aim && bowAny()) { bowCam(dt); return; }   // (with a bow: from over Gandalf's shoulder, out at the sky; Shift and / turn it, and the sight turns it from the edge of the screen)
     if (LV.fall) {   // (the fall: from above, looking down the shaft past Gandalf to the Balrog)
       cam.yaw = 0; _a.copy(tw(-1.2, 0, 23)); _b.copy(tw(0, 0, -5));   // (fixed on the middle of the shaft, the Balrog in the middle of the screen, Gandalf gliding over him)
      
@@ -263,16 +268,17 @@ function updateCamera(dt) {
       camera.lookAt(cam.wl); return;
     }
     if (state === 'play' && cam.man <= 0) { if (bo)cam.yaw += angDiff(cam.yaw, Math.atan2(bo.x - P.x, bo.s - P.s)) * (1 - Math.exp(-2.4 * dt)); else { const mv = Math.hypot(P.vs, P.vx); if (mv > 1) cam.yaw += angDiff(cam.yaw, P.heading) * (1 - Math.exp(-1.7 * dt * Math.min(1, mv / RUN))); } }
-    let tgy = P.ground ? P.y : Math.min(cam.gy, P.y + 1.2); cam.gy = cam.snap ? P.y : damp(cam.gy, tgy, P.ground ? 4 : 2, dt);
+    const sky = camSky(dt); let tgy = P.ground ? P.y : Math.min(cam.gy, P.y + 1.2); const up_ = !P.ground && P.y - 2.5 > tgy; if (up_) tgy = P.y - 2.5;   // (a jump up high: it goes up after you)
+    cam.gy = cam.snap ? P.y : damp(cam.gy, tgy, P.ground ? 4 : up_ ? 6 : 2, dt);
     const hi = LV.theme === 'isen' || LV.fall ? 1 : 0;   // (on Orthanc's top it looks down over the horns instead of from among them)
-    let D = 7.4 + cam.bk * (hi ? 3 : 4.4); const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw);
+    let D = 7.4 + cam.bk * (hi ? 3 : 4.4) + sky * 24; const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw);
     if (onDisk) { D = 5.5; for (let k = 0; k < 12 && Math.hypot(P.s - c * D, P.x - sn * D) > ISEN.IN1 - .2; k++) D *= .85; }   // (on a round platform inside: kept within the tower's wall)
     if (LV.bowU) for (let k = 0; k < 14 && P.s - c * D > 5.2; k++) D *= .88;   // (at Erebor it stays in front of the carved kings)
     if (LV.camBlocks) { const cy_ = P.y + 3; let dd = .8; while (dd < D) { if (inSolid({ s: P.s - c * dd, x: P.x - sn * dd, y: cy_ })) { D = Math.max(1.8, dd - .6); break; } dd += .4; } }   // (in the halls of Moria it comes in rather than go into the walls and pillars)
     if (LV.camGrid) { let dd = .8; while (dd < D) { if (!LV.layout.free(P.s - c * dd, P.x - sn * dd)) { D = Math.max(1.8, dd - .5); break; } dd += .3; } }   // (in the lanes of Bree it comes in rather than go into the houses)
     if (LV.camRing && (Math.hypot(P.s, P.x) < LV.camRing || LV.cup !== undefined)) { const RR = LV.cup !== undefined && Math.hypot(P.s, P.x) >= LV.camRing ? 20 : LV.camRing;   /* (clear of the gates, which stand in from the wall) */ for (let k = 0; k < 16 && D > 2 && Math.hypot(P.s - c * D, P.x - sn * D) > RR; k++) D *= .88; }   // (in the Colosseum: never out behind its wall, wherever you are)   // (on Weathertop it stays inside the ring, not behind the walls)
     if (LV.camWalls && TERR) { const cy = cam.gy + 3.9 + cam.bk * 2.2 - .9; let dd = 1.5; while (dd < D) { const y_ = terrainAt(P.s - c * dd, P.x - sn * dd, true); if (y_ > cy) { D = Math.max(2.4, dd - 1); break; } dd += .5; } }   // (between hills and tunnel walls it comes in closer rather than into the rock)
-    _a.copy(tw(P.s - c * D, P.x - sn * D, cam.gy + (onDisk ? 4.6 : 3.9) + cam.bk * (hi ? 5.5 : 2.2))); _b.copy(tw(P.s + c * 3, P.x + sn * 3, cam.gy + 1.1 + cam.bk * 2.6));
+    _a.copy(tw(P.s - c * D, P.x - sn * D, cam.gy + (onDisk ? 4.6 : 3.9) + cam.bk * (hi ? 5.5 : 2.2) + sky * 13)); _b.copy(tw(P.s + c * 3, P.x + sn * 3, cam.gy + 1.1 + cam.bk * 2.6));
     if (cam.snap) { cam.wp.copy(_a); cam.wl.copy(_b); cam.snap = false; }
     const k = 1 - Math.exp(-7 * dt); cam.wp.lerp(_a, k); cam.wl.lerp(_b, k);
     camera.position.copy(cam.wp);
@@ -281,11 +287,13 @@ function updateCamera(dt) {
     camera.position.add(_a.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(sh * .35));
     camera.lookAt(cam.wl); return;
   }
+  if (BOW.aim && bowAny() && state === 'play') { bowCam(dt); cam.snapBack = true; return; }   // (the bow up on the first levels: the same view over the shoulder)
+  if (cam.snapBack) { cam.snapBack = false; cam.snap = true; }
   cam.m = damp(cam.m, cam.mode, 1.8, dt);
   if (state === 'play' || state === 'win') {
-    let tgy = P.ground ? P.y : Math.min(cam.gy, P.y + 1.2);
+    let tgy = P.ground ? P.y : Math.min(cam.gy, P.y + 1.2); const up_ = !P.ground && P.y - 2.5 > tgy; if (up_) tgy = P.y - 2.5;   // (a jump up high: it goes up after you)
     if (P.y < -3) tgy = cam.gy;
-    cam.gy = cam.snap ? P.y : damp(cam.gy, Math.max(tgy, -2), P.ground ? 4 : 2, dt);
+    cam.gy = cam.snap ? P.y : damp(cam.gy, Math.max(tgy, -2), P.ground ? 4 : up_ ? 6 : 2, dt);
   }
   // a giant Balrog in the abyss: stand back, over the far rail, and look up at him
   const giant = balrogs.some(b => b.def.big && (b.state === 'active' || b.state === 'rise')); cam.bf = damp(cam.bf || 0, giant ? 1 : 0, 1.5, dt);

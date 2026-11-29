@@ -198,7 +198,7 @@ const khFlash = c => KH.cmdT[c] = .25;   // the command menu lights the command 
 const KH_CLIPS = ['attack_a', 'attack_b', 'attack_c', 'attack_a', 'attack_e'];
 function khAttack() {
   if (LV && LV.wrath) { wrathShoot(); return; }   // (on Vingilot: the Silmaril's light)
-  if (LV && LV.bow && (!LV.bowU || BOW.aim)) { bowShoot(); return; }   // (the bow instead of the blade: at Erebor only with the sight up)
+  if (LV && (LV.bow && !LV.bowU || BOW.aim && bowAny())) { bowShoot(); return; }   // (the bow instead of the blade: at Erebor only with the sight up)
   if (KH.rollT > 0) return;
   if (KH.atk) { if (KH.atk.t > KH.atk.dur * .35) KH.buf = true; return; }   // pressed during a cut: the next comes when this one's done
   const form = KH.form > 0, air = !P.ground, last = (form ? 4 : 3) + (KH.comboPlus && !air ? 1 : 0), n = air ? KH.airN : KH.combo, fin = n >= last, tgt = khTarget(air ? 5 : 7.5);
@@ -419,7 +419,7 @@ const KH_PMENU = { open: false, page: 'magic', col: 0, row: 0 }, KH_GAMES = [['K
 const khPage = () => KH_PMENU.page === 'magic' ? KH_POWERS : KH_TECHS;
 const khCol = c => khPage().filter(p => p.game === KH_GAMES[c][0]);
 const KH_KEYS = [['MOVING', [['W A S D', 'Move'], ['W W', 'Battle Charge (a technique)'], ['L', 'Jump'], ['L L', 'Force Jump, in the air (a technique)'], ['J', 'Dodge roll'], ['Left Shift', 'Turn the camera left'], ['/', 'Turn the camera right']]],
-  ['FIGHTING', [['K', 'Attack, or use what the menu is on'], ['Space', 'Guard'], ['I', 'Reaction command (the green prompt)'], ['F', 'First shortcut power'], ['H', 'Second shortcut power'], ['U', 'Take aim, where you have a bow'], ['K', 'Loose an arrow, where you have a bow']]],
+  ['FIGHTING', [['K', 'Attack, or use what the menu is on'], ['Space', 'Guard'], ['I', 'Reaction command (the green prompt)'], ['F', 'First shortcut power'], ['H', 'Second shortcut power'], ['U', 'The bow: take aim (W A S D the sight, K looses), U again to put it away'], ['K', 'Loose an arrow, where you have a bow']]],
   ['MENUS', [['Q / E', 'Up and down the command menu'], ['L', 'Back out of a list'], ['Tab', 'This menu'], ['Esc', 'Pause'], ['M', 'Music on or off']]]];
 function khKeysHtml() { return `<div class="cols">${KH_KEYS.map(([g, list]) => `<div><div class="g">${g}</div>${list.map(([k, d]) => `<div class="p kb"><span><kbd>${k}</kbd></span><small>${d}</small></div>`).join('')}</div>`).join('')}</div>`; }
 function khPowersMenu(on) {

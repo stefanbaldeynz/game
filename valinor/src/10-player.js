@@ -8,7 +8,7 @@ function updatePlayer(dt) {
   if (LV.flight) { eagleMove(dt); return; }
   if (LV.wrath) { wrathMove(dt); P.invT -= dt; KH.invT -= dt; KH.guardT -= dt; KH.guardCD -= dt; KH.magicCD -= dt; KH.comboT -= dt; KH.rollT = 0;   /* (khMove, which runs these down on foot, isn't run aboard) */ if (KH.hp < (WR.hp0 ?? KH.hp)) WR.hurts = (WR.hurts || 0) + 1; WR.hp0 = KH.hp; WR.low = Math.min(WR.low ?? 999, KH.hp); if (khOn()) khInput(dt); return; }   // (Vingilot, round Ancalagon: attack, magic and guard still go through the Kingdom Hearts commands, which turn them into the Silmaril and the roll)
   if (LV.deeping && !DEEP.blown) { inp.x = inp.z = 0; inp.spinP = false; }   // (the Deeping Wall's scene: hands off until it goes up)
-  if (LV.bow && BOW.aim) { const sp_ = LV.bowU ? .95 : 1.4; BOW.cx = clamp(BOW.cx + inp.x * sp_ * dt, -.97, .97); BOW.cy = clamp(BOW.cy + inp.z * sp_ * dt, -.7, .94); inp.x = inp.z = 0; }   // (taking aim: W A S D move the sight, and Gandalf stands)
+  if (BOW.aim && bowAny()) { const sp_ = bowU() ? .95 : 1.4; BOW.cx = clamp(BOW.cx + inp.x * sp_ * dt, -.97, .97); BOW.cy = clamp(BOW.cy + inp.z * sp_ * dt, -.7, .94); inp.x = inp.z = 0; }   // (taking aim: W A S D move the sight, and Gandalf stands)
   let ix = inp.x, iz = inp.z;
   if (cam.m > .5) ix = -ix;
   if (LV.arena) {
@@ -37,7 +37,7 @@ function updatePlayer(dt) {
     if (len > .1) { const th = Math.atan2(ix, iz); P.heading += angDiff(P.heading, th) * (1 - Math.exp(-16 * dt)); }
   }
   if (inp.jumpP) P.jumpBuf = .14; else P.jumpBuf -= dt;
-  P.coyote = P.ground ? .1 : P.coyote - dt;
+  P.coyote = P.ground && !P.slideV ? .1 : P.coyote - dt;   // (no jumping off rock too steep to stand on: it would hop you up a cliff)
   if (P.jumpBuf > 0 && P.coyote > 0) { P.vy = JUMP_V * (HERO === 'sora' ? SORA_JUMP : 1); P.ground = false; P.coyote = 0; P.jumpBuf = 0; P.jumpHeld = true; S.jump(); dustAt(P.s, P.x, P.y, 5); }
   else if (inp.jumpP && !P.ground && !P.dbl && P.airT > .06) {
     // double jump: a second boost in mid-air with a twirl and a puff of dust
@@ -49,6 +49,7 @@ function updatePlayer(dt) {
   if (P.vy <= 0) P.jumpHeld = false;
   P.spinCD -= dt; P.fireCD -= dt; P.fireAnim -= dt; P.invT -= dt;
   if (P.spinT > 0) { P.spinT -= dt; if (P.spinT <= 0) P.spinCD = .18; }
+  if (BOW.aim && bowAny() && !khOn()) { if (inp.fireP || inp.spinP || hit.KeyK) bowShoot(); inp.fireP = inp.spinP = false; }   // (with the bow up on the first levels: any attack looses an arrow)
   if (LV.duel) { if (inp.spinP) duelSwing(); if (inp.fireP) duelPush(); }
   else if (khOn()) khInput(dt);
   else if (inp.spinP && P.spinT <= 0 && P.spinCD <= 0) { P.spinT = .5; P.spinId = (P.spinId || 0) + 1; S.spin(); }
@@ -66,6 +67,7 @@ function updatePlayer(dt) {
   for (const c of lands) crateLand(c);
   for (const c of bonks) crateBonk(c);
   if (P.ground) { P.airT = 0; P.dbl = false; } else P.airT += dt;
+  terrSlide(dt);
   // spin attacks
   if (P.spinT > 0) for (const c of crates) if (c.alive && (LV.arena ? hd(c.s, c.x, P.s, P.x) < 1.4 : Math.abs(c.s - P.s) < 1.25 && Math.abs(c.x - P.x) < 1.25) && P.y + PH > c.y && P.y < c.y + 1.1) spinCrate(c);
   // apples
@@ -79,7 +81,8 @@ function updatePlayer(dt) {
 }
 function moveH(ax, d) {
   if (!d) return;
-  if (TERR) { const was = terrainAt(P.s, P.x); P[ax] += d; const now = terrainAt(P.s, P.x); if (now - Math.max(P.y, was) > .55) { P[ax] -= d; if (ax === 's') P.vs = 0; else P.vx = 0; return; } P[ax] -= d; }
+  if (TERR) { const was = terrainAt(P.s, P.x); P[ax] += d; const now = terrainAt(P.s, P.x), up = now - Math.max(P.y, was);
+    if (up > .55 || up > .02 && now - was > Math.abs(d) * terrSteep(P.s, P.x)) { P[ax] -= d; if (ax === 's') P.vs = 0; else P.vx = 0; return; } P[ax] -= d; }   // (a step, or ground no steeper than you can walk up, however fast the frames come)
   P[ax] += d;
   if (DECK && P.ground) { const dk = deckAt(P.s, P.x, P.y + .9); if (dk > P.y) P.y = dk; }   // (the seams between walkway pieces can be a step up)   // up a walkway's ramp, or onto its edge
   for (const b of solidsNear(P.s, P.x)) {
@@ -91,6 +94,16 @@ function moveH(ax, d) {
     if (ax === 's') { P.s = d > 0 ? b.s0 - PR - 1e-4 : b.s1 + PR + 1e-4; P.vs = 0; }
     else { P.x = d > 0 ? b.x0 - PR - 1e-4 : b.x1 + PR + 1e-4; P.vx = 0; }
   }
+}
+// how steep ground you can walk up (rise over run): rock ('c', the cliffs) no steeper than 45 degrees; anything else as steep as a step taken at 60 frames a second always let you
+const TERR_STEEP = { rock: 1, other: 3.5 };
+function terrSteep(s, x) { const T_ = TERR, g = T_.g; if (!g) return TERR_STEEP.other; const q = T_.sc || 1, i = clamp(Math.round(T_.cx - x / q), 0, T_.w - 1), j = clamp(Math.round(T_.cy - s / q), 0, T_.h - 1); return g[j * T_.w + i] === 'c' ? TERR_STEEP.rock : TERR_STEEP.other; }
+// standing on ground too steep for it, you slide down it, faster and faster, and can't jump off it until you're down
+function terrSlide(dt) {
+  if (!TERR || !P.ground || P.standOn !== TERR_FLOOR || LV.ride || LV.flight || P.y > terrainAt(P.s, P.x) + .08) { P.slideV = 0; return; }   /* (on a walkway or a bridge over it, the ground's slope doesn't matter) */
+  const e = .45, gs_ = terrainAt(P.s + e, P.x) - terrainAt(P.s - e, P.x), gx = terrainAt(P.s, P.x + e) - terrainAt(P.s, P.x - e), sl = Math.hypot(gs_, gx) / (2 * e);
+  if (sl < terrSteep(P.s, P.x) + .25) { P.slideV = 0; return; }
+  P.slideV = Math.min((P.slideV || 0) + 26 * dt, 13); const k = P.slideV * dt / (sl * 2 * e); moveH('s', -gs_ * k); moveH('x', -gx * k);
 }
 function moveV(d, lands, bonks) {
   const prevY = P.y; P.y += d; P.ground = false; P.standOn = null;

@@ -173,7 +173,7 @@ function onKey(code) {
   if (SEEDS && state === 'map') { if (!/^Key[MGZX]$/.test(code)) { seedKey(code); return; } }   // (a Kingdom Hearts cup's seeds)
   if (CHAP && state === 'map') { if (!/^Key[MGZX]$/.test(code)) { chapKey(code); return; } }   // (and a level menu)
   if (code === 'Tab' && state === 'play' && khOn()) { khPowersMenu(true); return; }
-  if (code === 'KeyU' && state === 'play' && LV && LV.bow) { BOW.aim = !BOW.aim; BOW.cx = 0; BOW.cy = .3; S.click(); return; }
+  if (code === 'KeyU' && state === 'play' && bowAny()) { BOW.aim = !BOW.aim; BOW.cx = 0; BOW.cy = .3; if (!LV.bow && BOW.aim) { BOW.yaw0 = LV.roam ? cam.yaw : 0; cam.by = cam.bp = 0; if (!LV.roam) cam.snap = true; } S.click(); return; }   // (U: the bow and its sight, on any level; see bowAny)
   if (code === 'KeyM') { musicOn = !musicOn; syncPauseBtns(); return; }
   if (code === 'KeyG') { setLook(!RETRO); if (state !== 'paused') banner(RETRO ? 'RETRO LOOK' : 'HD LOOK', 1); syncPauseBtns(); return; }
   if (code === 'KeyZ') { cheats.god = !cheats.god; if (state !== 'paused') banner(cheats.god ? 'INVINCIBLE ON' : 'INVINCIBLE OFF', 1); syncPauseBtns(); return; }
