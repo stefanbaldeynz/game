@@ -168,7 +168,7 @@ The game draws in **HD** by default: the screen's own resolution with anti-alias
 
 ## Testing shortcuts
 
-The address can jump straight into a place: `?play=moria` (or `shire`, `riv`, `rohan`, `mt`, `ungol`, `mordor`, `doom`, `weather`). Add `&at=160` to start further along, `&sim=6` to play 6 seconds first (invincible), `&look=retro` or `&look=hd`, `&cam=s,x,y,ls,lx,ly` for a fixed camera, `&peek=x,y,z` to look at the Balrog, and `&info=1` to log how many draw calls a frame takes.
+The address can jump straight into a place: `?play=moria` (or `shire`, `riv`, `rohan`, `mt`, `ungol`, `mordor`, `doom`, `weather`). Add `&at=160` to start further along, `&sim=6` to play 6 seconds first (invincible), `&look=retro` or `&look=hd`, `&cam=s,x,y,ls,lx,ly` for a fixed camera, `&peek=x,y,z` to look at the Balrog, and `&info=1` to log how many draw calls a frame takes. While Valinor starts, a loading screen (the Two Trees and the Silmarils, `ui/loading.jpg`) shows how far it has got; add `&noload=1` to go without it, or `?loadtest=1` to hold it on screen and step through its stages.
 
 The game is made in code (graphics, textures, music and sound), with no build step. `index.html` holds the screens and the HUD, `css/valinor.css` the styles, and `src/` the game itself, as numbered script files loaded in order (`src/98-levels-list.js` is the list of levels, `src/99-boot.js` starts it all). three.js r128 and the font are kept in `lib/`, so it runs offline.
 

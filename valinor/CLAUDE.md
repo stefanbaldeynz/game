@@ -9,7 +9,8 @@ Valinor is Stefan's personal Middle-earth game: a 3D platformer and Kingdom Hear
 - This laptop has no Python or Node. Check your work with serve.ps1 and headless Edge (screenshots, `--log-file` for console errors) and the smoke test below. Don't install anything to test.
 
 ## How the code is laid out
-- `index.html`: markup only (screens, HUD, pause menu), plus the smoke-test hook in `<head>`.
+- `index.html`: markup only (screens, HUD, pause menu), plus the smoke-test hook and the loading screen's CSS in `<head>`. The game's scripts are `defer`red (same order, same shared scope), so the loading screen paints first.
+- `src/loader.js`: the loading screen ("Awakening the Trees", `ui/loading.jpg`), loaded at the top of `<body>`, not deferred. The game reports its stages to it (`LOAD.set/end/skip/all`, in `99-boot.js` and `loadLocalAssets`); `LOAD_W` weights the bar by how long each stage takes (`&prof=1` logs the times). Off with `smoke=1`, `mapshot=`, `cam=` or `noload=1`; `?loadtest=1` holds it on screen; `?play=` hides it as the level starts.
 - `css/valinor.css`: all styles.
 - `lib/`: three.js r128 (global `THREE`), GLTFLoader, FBXLoader, SkeletonUtils, fflate, the font. Valinor uses this copy, not the root `lib/three` (r186). Don't upgrade three.js unless asked.
 - `src/NN-name.js`: the game, as **classic scripts loaded in order** by `index.html`. They share one global scope, exactly as if they were one file. Each file starts with `'use strict';` and is grouped into sections under `// ====` banners.
