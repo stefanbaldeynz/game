@@ -235,6 +235,8 @@ function belCoast(g, c, lands) {
   shape(g); g.lineWidth = 1.5; g.strokeStyle = 'rgba(10,12,10,.8)'; g.stroke();
 }
 // Beleriand's great places, marked as the levels are (a gold disc and a glow), to make levels for: loc, name, where on the reference, what it is
+// where Gandalf stands on the map when the game starts (a Beleriand stop's loc): Nargothrond, Stefan's choice; ?tok= overrides it
+const MAP_START = 'nargo';
 const BEL_STOPS = [['gondolin', 'GONDOLIN', 290, 295, 'THE HIDDEN CITY'], ['nargo', 'NARGOTHROND', 209, 391, "FINROD'S HIDDEN FORTRESS"], ['menegroth', 'MENEGROTH', 363, 352, 'THE THOUSAND CAVES OF DORIATH'],
   ['angband', 'ANGBAND', 372, 190, 'THE IRON HELL UNDER THANGORODRIM'], ['tolsirion', 'TOL SIRION', 270, 280, 'THE ISLE OF WEREWOLVES'], ['himring', 'HIMRING', 452, 300, 'THE FORTRESS OF MAEDHROS'],
   ['hithlum', 'HITHLUM', 175, 240, 'THE LAND OF MIST'], ['vinyamar', 'VINYAMAR', 52, 323, "TURGON'S HALLS IN NEVRAST"], ['falas', 'EGLAREST', 134, 409, 'THE HAVENS OF THE FALAS'],
@@ -332,8 +334,8 @@ function buildBeleriand(guide) {
   for (const [t, px, py, rot] of BEL.sea) { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const q = cv.getContext('2d'); q.font = `italic bold ${t.length > 14 ? 40 : 32}px Georgia, serif`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = 'rgba(200,220,255,.75)'; q.fillText(t, 256, 32);
     const tx = new THREE.CanvasTexture(cv), pl = new THREE.Mesh(new THREE.PlaneGeometry(cv.width / 512 * 260 * s, 32 * s), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false })); pl.rotation.set(-Math.PI / 2, 0, rot); pl.position.set(BELG.x0 + (px - BEL.luin) * s, BELG.sea + .05, BELG.z0 + (py - 370) * s); BELG.g.add(pl); }
   belStops(); mapScene.add(BELG.g);
-  const tq = BOARD && new URLSearchParams(location.search).get('tok'), tn = tq && NODES.find(n => n.bel && n.loc === tq); if (tn) {   // (only once the board's in: the first build is before the map's camera)
-    tok.p.set(tn.x, 0, tn.z + 2); mc.snap = true; }   // (?tok=gondolin, for testing)
+  const tq = BOARD && (new URLSearchParams(location.search).get('tok') || MAP_START), tn = tq && NODES.find(n => n.bel && n.loc === tq); if (tn) {   // (only once the board's in: the first build is before the map's camera)
+    tok.p.set(tn.x, 0, tn.z + 2); mc.snap = true; }   // (Gandalf starts by MAP_START; ?tok=gondolin puts him elsewhere, for testing)
 }
 const groundY = (x, z) => BELG && belLand(x, z) ? belH(x, z) : BOARD ? boardY(x, z) : Math.max(landH(x, z), .12);
 

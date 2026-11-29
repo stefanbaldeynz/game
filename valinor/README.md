@@ -36,7 +36,7 @@ Finishing (or quitting) a place brings you back to the map with Gandalf standing
 | Play the place you're standing at | Enter / Space / ✕, or the ENTER button | ENTER button, or tap the place |
 | Back to the map (Minas Tirith menu) | Esc / Backspace / ○ | ◀ MAP button |
 
-The camera follows Gandalf from high above. He can't walk into the sea.
+Gandalf starts at Nargothrond (`MAP_START` in `src/15-worldmap.js`). The camera follows him from high above. He can't walk into the sea.
 
 ### Fighting in Edoras and Helm's Deep (the Kingdom Hearts II way)
 
