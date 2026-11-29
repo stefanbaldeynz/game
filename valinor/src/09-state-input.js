@@ -52,7 +52,7 @@ const AWAY = new THREE.Group();   // (other levels' scenery, taken out of the wo
 function sceneryFor(cx, cz) {
   const c = new V3();
   for (const o of [...scene.children, ...AWAY.children]) {
-    if (!o.userData.home) { if (!o.userData.stat && !(o.isInstancedMesh && o.count)) continue; if (o.isInstancedMesh && o.count) { o.getMatrixAt(0, _m4); c.setFromMatrixPosition(_m4); } else { const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) { o.userData.stat = false; continue; } b.getCenter(c); } o.userData.home = [c.x, c.z]; }
+    if (!o.userData.home) { if (!o.userData.stat && !(o.isInstancedMesh && o.count)) continue; if (o.isInstancedMesh && o.count) { o.getMatrixAt(0, _m4); o.updateMatrixWorld(); c.setFromMatrixPosition(_m4.premultiply(o.matrixWorld)); }   /* (where its first one stands in the world, the batch itself moved or not) */ else { const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) { o.userData.stat = false; continue; } b.getCenter(c); } o.userData.home = [c.x, c.z]; }
     const near = Math.hypot(o.userData.home[0] - cx, o.userData.home[1] - cz) < 4000;
     if (near && o.parent !== scene) scene.add(o); else if (!near && o.parent !== AWAY) AWAY.add(o);
   }

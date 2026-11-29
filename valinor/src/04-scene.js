@@ -68,7 +68,14 @@ moon.shadow.mapSize.set(COARSE ? 1024 : 2048, COARSE ? 1024 : 2048);
 Object.assign(moon.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 340 });
 moon.shadow.bias = -.0006; moon.shadow.normalBias = .05; scene.add(moon.target);
 const SUN_DIR = moon.position.clone().normalize(), _sunP = new V3();
-function updateSun(focus) { moon.target.position.copy(focus); moon.position.copy(focus).addScaledVector(SUN_DIR, 170); }
+// the sun's shadow follows Gandalf, but in whole steps of its own pixels, so the shadows' edges stand still on the ground instead of shimmering as he moves
+const _sunX = new V3(), _sunY = new V3(), _sunF = new V3();
+function updateSun(focus) {
+  const sc = moon.shadow.camera, px = (sc.right - sc.left) / moon.shadow.mapSize.x; _sunX.crossVectors(UPV, SUN_DIR); if (_sunX.lengthSq() < 1e-6) _sunX.set(1, 0, 0); _sunX.normalize(); _sunY.crossVectors(SUN_DIR, _sunX).normalize();
+  const a = Math.round(focus.dot(_sunX) / px) * px, b = Math.round(focus.dot(_sunY) / px) * px, c = focus.dot(SUN_DIR);
+  _sunF.copy(_sunX).multiplyScalar(a).addScaledVector(_sunY, b).addScaledVector(SUN_DIR, c);
+  moon.target.position.copy(_sunF); moon.position.copy(_sunF).addScaledVector(SUN_DIR, 170);
+}
 // which meshes catch shadows and which throw them: everything lit, except the huge merged level pieces (too big to throw one)
 function shadowFlags(root) {
   if (RETRO) return;

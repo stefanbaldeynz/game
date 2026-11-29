@@ -151,6 +151,13 @@ function ngTextures() {
     glass(16, 190, 42, 300); glass(70, 190, 42, 300);
     g.fillStyle = '#ffcc70'; for (const [dx, dy] of [[0, -22], [0, 22], [-22, 0], [22, 0]]) { g.beginPath(); g.arc(64 + dx, 110 + dy, 19, 0, TAU); g.fill(); } g.fillStyle = '#ffe6a8'; g.beginPath(); g.arc(64, 110, 14, 0, TAU); g.fill();
     grit(g, 128, 512, 1200, .05); });
+  // the Narog's pictures: ripples (soft streaks drawn out along the flow, tiling every way), a puff of foam, the white water of a fall
+  TX.ngRipple = hdTex(128, 128, g => { g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 140; i++) { const x = sr() * 128, y = sr() * 128, rx = 6 + sr() * 22, ry = 2 + sr() * 5, v = sr() < .5 ? 'rgba(255,255,255,' : 'rgba(0,0,0,', a = .06 + sr() * .1;
+      for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rx); gr.addColorStop(0, v + a + ')'); gr.addColorStop(1, v + '0)'); g.fillStyle = gr; g.save(); g.translate(x + ox, y + oy); g.scale(1, ry / rx); g.translate(-x - ox, -y - oy); g.beginPath(); g.arc(x + ox, y + oy, rx, 0, TAU); g.fill(); g.restore(); } } });
+  TX.ngFoam = hdTex(64, 64, g => { g.clearRect(0, 0, 64, 64); for (let i = 0; i < 26; i++) { const a = sr() * TAU, d = sr() * 18, x = 32 + Math.cos(a) * d, y = 32 + Math.sin(a) * d, r = 4 + sr() * 9, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } });
+  TX.ngFall = hdTex(64, 256, g => { const gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, 'rgba(200,236,240,.5)'); gr.addColorStop(.15, 'rgba(225,246,248,.9)'); gr.addColorStop(.85, 'rgba(225,246,248,.9)'); gr.addColorStop(1, 'rgba(200,236,240,.5)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+    for (let i = 0; i < 60; i++) { const x = sr() * 64, w = 1 + sr() * 3, y = sr() * 256, h = 30 + sr() * 120; g.fillStyle = sr() < .6 ? 'rgba(255,255,255,.55)' : 'rgba(150,205,215,.35)'; for (const oy of [-256, 0]) g.fillRect(x, y + oy, w, h); } });
   // the back of a blind arch: shadow deepening up into its head
   TX.ngNiche = hdTex(64, 128, g => { const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#2a2216'); gr.addColorStop(1, '#6a583a'); g.fillStyle = gr; g.fillRect(0, 0, 64, 128); const sd = g.createLinearGradient(0, 0, 64, 0); sd.addColorStop(0, 'rgba(20,14,6,.45)'); sd.addColorStop(.3, 'rgba(20,14,6,0)'); sd.addColorStop(.7, 'rgba(20,14,6,0)'); sd.addColorStop(1, 'rgba(20,14,6,.45)'); g.fillStyle = sd; g.fillRect(0, 0, 64, 128); grit(g, 64, 128, 400, .06); });
 }
@@ -203,7 +210,7 @@ function ngPillarGeo(seed) {
 //     high west rocks, ivy hanging off the terraces, the Narog foaming round the bridge, a fall with its mist, lanterns, the wooded valley beyond
 function buildNargothrond(L, TH) {
   const Y = L.layout, T_ = L.terrain, first = scene.children.length, at = (s, x) => terrainAt(s, x, true), B = Y.blocks, PI = Math.PI, sky = TH.env, W = T_.w, C = T_.cx;
-  const NGT = TH.ng = { ivy: null, falls: null, sprays: [], mists: [] };
+  const NGT = TH.ng = { ivy: null, falls: null, river: null, sprays: [], mists: [], wet: [] };   /* (wet: pillars standing in the river, for their foam) */
   ngTextures();
   // the looks: honey stone in three tones (sunlit trim, the main stone, the undersides), the pale rock, the moss, the facade in the cave's shade
   const ST = (c, o = {}) => surf(TX.ngStone, { sky, color: c, rough: .8, bump: .6, env: .08, tri: 3.2, ...o });
@@ -224,13 +231,20 @@ function buildNargothrond(L, TH) {
   const utInst = (name, list, shadow = true, K = UK, look = utLook) => { const p = K && K.pieces[name]; if (!p || !list.length) return; for (const q of p.parts) { const m = instanced(q.geo, utMat(K, q.tex, look), list); m.receiveShadow = true; if (shadow) m.castShadow = true; else m.userData.noCast = true; } };
   // --- the ground: moss on the level tops, the pale rock where it's steep (slopeGround), the west cliff warmer in the low sun
   { let vi = 0; groundMesh(T_, TX.ngMoss, (k) => { const x = C - vi % W; vi++;
-      if (k === 'w') return [.35, .45, .42]; if (k === 'r') return [1.5, 1.2, .85]; if (k === 'p' || k === 's') return [1.2, 1.1, .95];
+      if (k === 'w') return [.35, .45, .42]; /* (the road's ground as the meadow's: its paving is laid over it, below) */ if (k === 'p' || k === 's') return [1.2, 1.1, .95];
       const warm = clamp((-40 - x) / 14, 0, 1); return k === "g" ? (x > 60 ? [.62, .76, .68] : [.9, .96, .86]) : [1 + .12 * warm, 1 + .04 * warm, .95]; }, 6, t => slopeGround(t, TX.ngRock, 1 / 12)); }
   // the terraces and the road to the bridge paved in pale flagstones, laid over every square of them
   { const pos = [], idx = [], g = T_.g, H_ = T_.hs; let n = 0; const vtx = new Map(), V = (j, i) => { const k = j * W + i; if (vtx.has(k)) return vtx.get(k); const p = tw(C - j, C - i, H_[k] + .05); pos.push(p.x, p.y, p.z); vtx.set(k, n); return n++; };
-    for (let j = 0; j + 1 < W; j++) for (let i = 0; i + 1 < W; i++) { const ks = [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1]; if (!ks.every(k => g[k] === 'p' || g[k] === 'r' || g[k] === 's')) continue; const a = V(j, i), b = V(j, i + 1), c = V(j + 1, i), d = V(j + 1, i + 1); idx.push(a, b, c, b, d, c); }
+    for (let j = 0; j + 1 < W; j++) for (let i = 0; i + 1 < W; i++) { const ks = [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1]; if (!ks.every(k => g[k] === 'p' || g[k] === 's')) continue; const a = V(j, i), b = V(j, i + 1), c = V(j + 1, i), d = V(j + 1, i + 1); idx.push(a, b, c, b, d, c); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, (() => { const m = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, tri: 3.2, side: THREE.DoubleSide }); return m; })()); m.receiveShadow = true; m.userData.keep = true; scene.add(m); }
+    const m = new THREE.Mesh(geo, (() => { const m = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, tri: 3.2, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })()); m.receiveShadow = true; m.userData.keep = true; scene.add(m); }   /* (drawn in front of the ground under it, so the two never flicker) */
+  // the road along the bank to the bridge: a paved ribbon following its curve (not the ground's squares), its flags running along it
+  { const crv = new THREE.CatmullRomCurve3([NG.START, [-75, 37], [-70, 24], [-67, 16.5], [-64, NG.BR[2]], [NG.BR[0] - .6, NG.BR[2]]].map(([s, x]) => new V3(s, 0, x))), len = crv.getLength(), n = Math.ceil(len / .4), hw = 2.5, A = 12, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= n; i++) { const u = i / n, p = crv.getPointAt(u), t = crv.getTangentAt(u); const hw_ = hw + 1.3 * ngSS(len - 15, len - 5, u * len); for (let a = 0; a <= A; a++) { const w = (a / A - .5) * 2 * hw_, s = p.x - t.z * w, x = p.z + t.x * w, q = tw(s, x, Math.max(at(s, x), at(s + .3, x), at(s - .3, x), at(s, x + .3), at(s, x - .3), at(p.x, p.z) - .3) + .1); pos.push(q.x, q.y, q.z); uv.push((w + hw_) / 3, u * len / 3); } }   /* (wider up the ramp to the bridge, over all of it) */
+    for (let i = 0; i < n; i++) for (let a = 0; a < A; a++) { const k = i * (A + 1) + a; idx.push(k, k + A + 1, k + 1, k + 1, k + A + 1, k + A + 2); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const rm = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, side: THREE.DoubleSide }); rm.polygonOffset = true; rm.polygonOffsetFactor = -2; rm.polygonOffsetUnits = -4;
+    const m = new THREE.Mesh(geo, rm); m.receiveShadow = true; m.userData.keep = true; scene.add(m); }
   // --- beyond the level: the mountain, the gorge and the valley (ngFar), out to the haze; the Narog's water under all of it
   { const co = []; for (let c = 0, st = 4; c < 1000; ) { co.push(c); if (c < 100) c += 4; else { c += st; st = Math.min(48, st * 1.1 + .5); } }
     const cs = [...co.slice(1).map(v => -v).reverse(), ...co], M = cs.length, pos = new Float32Array(M * M * 3), col = new Float32Array(M * M * 3), uv = new Float32Array(M * M * 2), idx = [], inF = v => Math.abs(v) <= NG.C;
@@ -242,7 +256,27 @@ function buildNargothrond(L, TH) {
     const pn = [], upn = []; for (let k = 0, n = 0; k < 60000 && n < 6500; k++) { const far = Math.random() < .6 ? 300 : 700, s = rand(-far, far), x = rand(-far, far); if (Math.max(Math.abs(s), Math.abs(x)) < NG.C + 4) continue; const [y] = ngFar(s, x), [y2] = ngFar(s + 3, x), [y3] = ngFar(s, x + 3); if (y < 0 || Math.abs(y2 - y) + Math.abs(y3 - y) > 4.5 || y > 150 && Math.random() < .8) continue; n++; const q = tw(s, x, y - .5), h = rand(5, 9); if (UK && Math.max(Math.abs(s), Math.abs(x)) < 150) upn.push([q.x, q.y + .3, q.z, h / 5.4, h / 5.4, h / 5.4, rand(0, 6)]); else pn.push([q.x, q.y, q.z, h * .66, h, h * .66, rand(0, 6)]); }
     utInst('AntTreeSmall', upn, false);   // (the nearer woods, Antalus's cedars when the kit is here)
     instanced(ngPineGeo(2, 6), lam(0xc0d0c4, { vc: true, emissive: 0x06100c }), pn).userData.noCast = true; }   // (two tiers each, far off, beyond any shadow)
-  { const t = TX.sea.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(160, 160); const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshPhongMaterial({ map: t, color: 0x2a6a6a, emissive: 0x0a2422, specular: 0xfff0d0, shininess: 50, transparent: true, opacity: .92 })); m.rotation.x = -PI / 2; tw(0, 0, NG.WATER, m.position); m.userData.keep = true; scene.add(m); TH.flow = t; }
+  // --- the Narog, Kingdom Hearts-bright: pale turquoise in the shallows deepening to teal in its middle (by how deep its bed is, from the ground itself),
+  //     two layers of ripples running downstream, glints of the sun, soft white foam along every bank. One wide sheet under everything, out to the haze
+  { const SP_ = 260, NW = 261, dd = new Uint8Array(NW * NW * 4);   /* (how deep the water is over the ground, every 2 m out to SP_ either way) */
+    for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) { const s = -SP_ + j * 2, x = -SP_ + i * 2, k = (j * NW + i) * 4; dd[k] = clamp((NG.WATER - ngFar(s, x)[0]) / 10, 0, 1) * 255; dd[k + 3] = 255; }
+    const dt_ = new THREE.DataTexture(dd, NW, NW, THREE.RGBAFormat); dt_.magFilter = dt_.minFilter = THREE.LinearFilter; dt_.needsUpdate = true;
+    const rip = TX.ngRipple.clone(); rip.needsUpdate = true; rip.wrapS = rip.wrapT = THREE.RepeatWrapping;
+    const U_ = { uT: { value: 0 }, uDepth: { value: dt_ }, uRip: { value: rip }, uO: { value: new THREE.Vector2(CX + R, CZ) }, uSpan: { value: SP_ } };
+    const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x0a2826, specular: 0xfff2d4, shininess: 70, transparent: true });
+    mat.onBeforeCompile = sh => { ps1Compile(sh); Object.assign(sh.uniforms, U_);
+      sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'uniform float uT; uniform sampler2D uDepth; uniform sampler2D uRip; uniform vec2 uO; uniform float uSpan; varying vec3 vWP; float nR1, nR2;\n' + sh.fragmentShader
+        .replace('#include <map_fragment>', `
+          float sN = vWP.z - uO.y, xN = uO.x - vWP.x, d = texture2D(uDepth, vec2((xN + uSpan) / (2.0 * uSpan), (sN + uSpan) / (2.0 * uSpan))).r * 10.0;
+          nR1 = texture2D(uRip, vWP.xz * vec2(.03, .07) + vec2(uT * .045, uT * .012)).r; nR2 = texture2D(uRip, vWP.xz * vec2(.09, .05) + vec2(uT * .07, -uT * .02)).r;
+          vec3 wc = mix(vec3(.4, .84, .78), vec3(.07, .36, .42), smoothstep(.3, 4.5, d)) * (.8 + .45 * (nR1 * .6 + nR2 * .4));
+          wc += vec3(.85, 1.0, 1.0) * smoothstep(.36, .5, nR1 * nR2) * .3;   /* (bright streaks on the run of it) */
+          float foam = smoothstep(.8, .1, d + (nR2 - .5) * .6); wc = mix(wc, vec3(.94, 1.0, 1.0), foam * .85);
+          diffuseColor.rgb = wc; diffuseColor.a = mix(.82, .96, smoothstep(.2, 2.0, d)) + foam * .1;`)
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(normal + vec3(nR1 - .5, 0.0, nR2 - .5) * .5);'); };
+    mat.customProgramCacheKey = () => 'ngriver';
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), mat); m.rotation.x = -PI / 2; tw(0, 0, NG.WATER, m.position); m.userData.keep = true; scene.add(m); NGT.river = U_.uT; }
   // a wall from (s0, x0) to (s1, x1): its foot y0, height h, thickness th; ops: openings from the ground [along, half width, height, 'point' | 'round'];
   // wins: openings above a sill [along, half width, sill, height, shape]; blind: arches let into its front (the right-hand side going from 0 to 1) [along, half width, height, shape, mat];
   // bands: pale carved courses at these heights; cap: a coping along its top; keys: a leaf-shaped keystone over each pointed arch
@@ -292,7 +326,7 @@ function buildNargothrond(L, TH) {
   const nearPath = (s, x, r) => Y.path.some(p => Math.hypot(p[0] - s, p[1] - x) < r + 14);
   const PG = [0, 1, 2, 3].map(ngPillarGeo), pil = [[], [], [], []], pilNS = [[], [], [], []], caps = [], capsNS = [];   /* (pilNS: casting no shadow) */
   const footMin = (s, x, r) => { let m = at(s, x); for (let a = 0; a < 8; a++) m = Math.min(m, at(s + Math.cos(a * PI / 4) * r * .95, x + Math.sin(a * PI / 4) * r * .95)); return m; };
-  const pillar = (s, x, base, top, r, o = {}) => { if (!o.perch) base = Math.min(base, footMin(s, x, r) - 1.5); const h = top - base; if (h < 1.5) return;   /* (its foot below the lowest ground under it, so it never stands out over a slope; perch: it stands where it's put, on the cave's arch) */ const v = Math.random() * 4 | 0, q = tw(s, x, base), rz = r * rand(.85, 1.15), ch = PG[v].userData.cap * h, rot = rand(0, TAU); (o.shadow === false ? pilNS : pil)[v].push([q.x, q.y, q.z, r, h, rz, rot]);
+  const pillar = (s, x, base, top, r, o = {}) => { if (!o.perch) { const fm_ = footMin(s, x, r); base = Math.min(base, fm_ - 1.5); if (fm_ < NG.WATER - .3) NGT.wet.push([s, x, r]); } const h = top - base; if (h < 1.5) return;   /* (its foot below the lowest ground under it, so it never stands out over a slope; perch: it stands where it's put, on the cave's arch) */ const v = Math.random() * 4 | 0, q = tw(s, x, base), rz = r * rand(.85, 1.15), ch = PG[v].userData.cap * h, rot = rand(0, TAU); (o.shadow === false ? pilNS : pil)[v].push([q.x, q.y, q.z, r, h, rz, rot]);
     if (o.moss !== false) { const my = Math.min(ch * .9, 2 + r * .3), qc = tw(s, x, top - my * .75); (o.shadow === false ? capsNS : caps).push([qc.x, qc.y, qc.z, r * .9, my, rz * .9, rot]);
       if (Math.random() < .6) for (let k = 0, m = 1 + (r / 3.5 | 0); k < m; k++) { const a = rand(0, TAU); ivy.push([s + Math.cos(a) * r * 1.08, x + Math.sin(a) * r * 1.08, top - ch + .4, rand(3, Math.min(10, h * .55)), a, .9]); } }
     if (o.solid !== false && nearPath(s, x, r)) B.push([s - r * .7, s + r * .7, x - r * .7, x + r * .7, top, "wall", base]); };
@@ -427,20 +461,27 @@ function buildNargothrond(L, TH) {
     mat.onBeforeCompile = sh => { ps1Compile(sh); sh.uniforms.uT = uT; sh.vertexShader = 'uniform float uT;\nattribute float aSw;\nattribute float aPh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x += sin(uT * 1.3 + aPh) * aSw * aSw * .35; transformed.z += cos(uT * 1.1 + aPh) * aSw * aSw * .28;'); };
     mat.customProgramCacheKey = () => 'ngivy'; const m = new THREE.Mesh(geo, mat); m.userData.keep = true; scene.add(m); NGT.ivy = uT; }
   // --- the Narog: foam where it breaks round the piers and the pillars' feet, a fall off the lower west cliff into it with its mist
-  { const fm = bas(0xdff4f0, { op: .6 }), fl = [], g = T_.g;
-    for (let j = 1; j + 1 < W; j++) for (let i = 1; i + 1 < W; i++) { const k = j * W + i; if (g[k] !== 'w' || ![k + 1, k - 1, k + W, k - W].some(q => g[q] !== 'w') || Math.random() < .5) continue; const q = tw(C - j + rand(-.5, .5), C - i + rand(-.5, .5), NG.WATER + .04); fl.push([q.x, q.y, q.z, rand(.5, 1.3), 1, rand(.3, .8), rand(0, 3)]); }
+  { const fm = ps1(new THREE.MeshBasicMaterial({ map: TX.ngFoam, color: 0xf4ffff, transparent: true, opacity: .8, depthWrite: false })), fl = [];   /* (the banks' foam is the river's own: see above) */
+    for (const [s, x, r] of NGT.wet) for (let k = 0, n = Math.round(r * 4); k < n; k++) { const a = k / n * TAU + rand(-.1, .1), d = r * rand(1, 1.25), q = tw(s + Math.cos(a) * d, x + Math.sin(a) * d, NG.WATER + .05); fl.push([q.x, q.y, q.z, rand(1.2, 2.2), 1, rand(1, 1.8), rand(0, 3)]); }   // (round the pillars standing in the river)
     for (const [s, x, r] of NGT.sprays) for (let k = 0; k < 90; k++) { const a = rand(0, TAU), d = r + rand(0, 3), q = tw(s + Math.cos(a) * d * .7, x + Math.sin(a) * d * 1.6, NG.WATER + .05); fl.push([q.x, q.y, q.z, rand(.4, 1.1), 1, rand(.3, .7), rand(0, 3)]); }
-    instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), fm, fl);
-    const fx0 = FALL[1], rim = FALL[0] - 6, top = FALL[2] + 1.3, drop = top - NG.WATER, ft = TX.falls.clone(); ft.needsUpdate = true; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(1, Math.max(1, drop / 6));
-    if (drop > 3) { const fall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, drop + .6), new THREE.MeshBasicMaterial({ map: ft, color: 0xeefcff, transparent: true, opacity: .88, side: THREE.DoubleSide, depthWrite: false })); tw(rim - .5, fx0, NG.WATER + drop / 2, fall.position); fall.userData.keep = true; scene.add(fall); NGT.falls = ft;
+    instanced(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), fm, fl);
+    const fx0 = FALL[1], rim = FALL[0] - 6, top = FALL[2] + 1.3, drop = top - NG.WATER, ft = TX.ngFall.clone(); ft.needsUpdate = true; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(1, Math.max(1, drop / 9));
+    if (drop > 3) { const fall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, drop + .6), new THREE.MeshBasicMaterial({ map: ft, color: 0xffffff, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false })); tw(rim - .5, fx0, NG.WATER + drop / 2, fall.position); fall.userData.keep = true; scene.add(fall); NGT.falls = ft;
       NGT.sprays.push([rim - 1.5, fx0, 2.2]); NGT.mists.push([rim - 1.8, fx0]); glow(rim - 1.5, fx0, NG.WATER + 1.2, 0xffffff, 7, .35); } }
   // (what hangs on a wall goes into the scene itself first: baking merges the wall away, and a piece alone in its looks would go with it)
   for (const o of scene.children.slice(first)) if (o.isMesh && o.children.length) { o.updateMatrixWorld(true); [...o.children].forEach(c => scene.attach(c)); }
   UT_SKY = sky0; bakeScenery(scene.children.slice(first));
+  // everything built where it stands in the world (the ground, the merged scenery, the batches of trees) is moved to be drawn from the level's middle:
+  // 155 km out, the graphics card's numbers only keep a centimetre or two, and the ground shook as the camera moved
+  { const c = tw(0, 0, 0), done = new Set();
+    for (const o of scene.children.slice(first)) { if (!o.isMesh || o.position.lengthSq() > 1e-6 || o.rotation.x || o.rotation.y || o.rotation.z || o.scale.x !== 1) continue;
+      if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _m4); _m4.elements[12] -= c.x; _m4.elements[13] -= c.y; _m4.elements[14] -= c.z; o.setMatrixAt(i, _m4); } o.instanceMatrix.needsUpdate = true; }
+      else { if (done.has(o.geometry)) continue; done.add(o.geometry); o.geometry.translate(-c.x, -c.y, -c.z); }
+      o.position.copy(c); o.updateMatrixWorld(true); } }
 }
 function updateNargothrond(dt, TH) {
   const N_ = TH.ng; if (!N_) return;
-  if (N_.ivy) N_.ivy.value = T;
+  if (N_.ivy) N_.ivy.value = T; if (N_.river) N_.river.value = T;
   if (N_.falls) N_.falls.offset.y += dt * 1.8;
   for (const [s, x, r] of N_.sprays) if (Math.random() < dt * 9) { const a = rand(0, TAU), p = tw(s + Math.cos(a) * r * .6, x + Math.sin(a) * r * 1.3, NG.WATER + .1); fx.spawn(p.x, p.y, p.z, rand(-1, 1), rand(1.2, 2.6), rand(-1, 1), rand(.6, 1.1), .3, .1, [.95, 1, 1], [.75, .9, .95], 6, .3); }
   for (const [s, x] of N_.mists) if (Math.random() < dt * 4) smoke.spawn(...tw(s + rand(-1.5, 1.5), x + rand(-2, 2), NG.WATER + rand(.2, 1.5)).toArray(), rand(-.3, .3), rand(.4, 1), rand(-.3, .3), rand(3, 5), 2.2, 6, [.9, .95, .96], [.85, .9, .92], -.05, .12);
