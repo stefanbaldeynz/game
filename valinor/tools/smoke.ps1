@@ -98,4 +98,4 @@ try {
   }
   Write-Host ''; Write-Host $result
   if ($Out) { [IO.File]::WriteAllText([IO.Path]::GetFullPath($Out), $result + "`r`n", (New-Object Text.UTF8Encoding($false))); Write-Host "`nSaved to $Out" }
-} finally { Stop-Run }
+} finally { Stop-Run; Start-Sleep 1; try { [IO.Directory]::Delete($work, $true) } catch { } }   # (Edge's profiles run to hundreds of MB a run)

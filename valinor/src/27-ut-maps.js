@@ -228,7 +228,7 @@ let UTP_READY = false;
 async function loadUTPlaces() {   // (each built when you first go there: see utLazyFirst; here, only whether its file is there)
   if (!LOCAL_ASSETS || new URLSearchParams(location.search).get('layout') === 'classic') { UTP_READY = true; return; }
   setTimeout(() => { UTP_READY = true; }, 20000);   // (whatever happens)
-  await Promise.all(UT_PLACES.map(async ([loc, file, name, more]) => { const r = await fetch(`levels/ut/${file}.json`, { method: 'HEAD' }).catch(() => null); if (!r || !r.ok) return; const L = LEVELS.find(L => L.loc === loc && (!more || !more.theme || L.theme === more.theme)); if (L) L.utLazy = { file, name, more: more || {} }; }));
+  await Promise.all(UT_PLACES.map(async ([loc, file, name, more]) => { if (loc === 'nargo' && !NG_ADARA) return;   /* (Nargothrond has its own climb now, and DM-Adara only with ?layout=adara) */ const r = await fetch(`levels/ut/${file}.json`, { method: 'HEAD' }).catch(() => null); if (!r || !r.ok) return; const L = LEVELS.find(L => L.loc === loc && (!more || !more.theme || L.theme === more.theme)); if (L) L.utLazy = { file, name, more: more || {} }; }));
   UTP_READY = true;
 }
 // while you're on the map, the map of the Beleriand place you're standing by is read ahead, so going in is quick
