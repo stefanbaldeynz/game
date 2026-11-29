@@ -28,6 +28,7 @@ const LOAD = (() => {   // (times from when the page began to load)
     if (!active) return; active = false;
     if (q.get('prof')) { let prev = 0; console.log('Valinor loading took ' + Math.round(performance.now() - t0) + ' ms: ' + LOAD_STAGES.map(([s]) => { if (skipped.has(s)) return s + ' skipped'; if (took[s] == null) return s + ' unfinished'; const d = Math.max(0, took[s] - prev); prev = Math.max(prev, took[s]); return s + ' ' + Math.round(d) + ' ms (done at ' + Math.round(took[s]) + ')'; }).join(', ')); }
     el.classList.add('gone'); setTimeout(() => el.remove(), 700);
+    if (q.get('prof')) { const sec = (performance.now() / 1000).toFixed(1); setTimeout(() => { try { banner('LOADED IN ' + sec + ' S', 4); } catch (e) { } }, 800); }   // (&prof=1: how long it took, on the screen too, for timing Valinor.exe)
   }
   // the stars and the leaves (a few dozen, CSS only)
   if (!off) { const fx = el.querySelector('#ldFx'), R = Math.random;

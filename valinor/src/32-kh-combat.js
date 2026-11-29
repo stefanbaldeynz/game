@@ -420,7 +420,7 @@ const khPage = () => KH_PMENU.page === 'magic' ? KH_POWERS : KH_TECHS;
 const khCol = c => khPage().filter(p => p.game === KH_GAMES[c][0]);
 const KH_KEYS = [['MOVING', [['W A S D', 'Move'], ['W W', 'Battle Charge (a technique)'], ['L', 'Jump'], ['L L', 'Force Jump, in the air (a technique)'], ['J', 'Dodge roll'], ['Left Shift', 'Turn the camera left'], ['/', 'Turn the camera right']]],
   ['FIGHTING', [['K', 'Attack, or use what the menu is on'], ['Space', 'Guard'], ['I', 'Reaction command (the green prompt)'], ['F', 'First shortcut power'], ['H', 'Second shortcut power'], ['U', 'The bow: take aim (W A S D the sight, K looses), U again to put it away'], ['K', 'Loose an arrow, where you have a bow']]],
-  ['MENUS', [['Q / E', 'Up and down the command menu'], ['L', 'Back out of a list'], ['Tab', 'This menu'], ['Esc', 'Pause'], ['M', 'Music on or off']]]];
+  ['MENUS', [['Q / E', 'Up and down the command menu'], ['L', 'Back out of a list'], ['Tab', 'This menu'], ['Esc', 'Pause'], ['M', 'Sound on or off (music and effects)']]]];
 function khKeysHtml() { return `<div class="cols">${KH_KEYS.map(([g, list]) => `<div><div class="g">${g}</div>${list.map(([k, d]) => `<div class="p kb"><span><kbd>${k}</kbd></span><small>${d}</small></div>`).join('')}</div>`).join('')}</div>`; }
 function khPowersMenu(on) {
   KH_PMENU.open = on; const el = document.getElementById('khpow'); el.style.display = on ? 'block' : 'none';

@@ -192,7 +192,7 @@ The game only reports to the test page when its address has `smoke=1`. Without t
 | J / Shift / □ | Spin: smash crates and orcs |
 | L / F / click / ○ | Firework from Gandalf's staff |
 | Esc / P / Start | Pause (the pause menu has buttons for everything) |
-| M | Music on/off |
+| M | All sound on/off (music and effects) |
 | Z / X / 1 2 3 | QA: invincible / unlimited rockets / jump to a level |
 
 ## Play on a phone

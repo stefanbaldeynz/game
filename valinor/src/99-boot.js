@@ -6,7 +6,8 @@ setTimeout(syncPauseBtns);   // (the hero's buttons, once LOCAL_ASSETS is known)
 
 // boot: Oakvale, Rivendell's gorge, Mirkwood and the scenery models first if they're there (they change how levels are built), then everything else
 (async () => {
-await LOAD.all('files', [loadOakvale(), loadRivendell(), loadMirkwood(), loadProps(), loadUTKit('gondolin'), loadUTKit('rivendell'), loadUTPics('shireground', ['ArboreaTerrain.ground.moss01ar', 'ArboreaTerrain.ground.flr10ar', 'AbaddonTerrain.ground.dirt01GO', 'FarEast.Rockage.Rock_Moss2']), loadUTPics('mdground', ['ArboreaTerrain.ground.flr10ar', 'FarEast.Rockage.Rock_Moss2']), loadMoriaUT(), loadUTPlaces(), ...BEL_KITS.map(loadUTKit)]);   // (each changes how its level is built)
+const filesP = LOAD.all('files', [loadOakvale(), loadRivendell(), loadMirkwood(), loadProps(), loadUTKit('gondolin'), loadUTKit('rivendell'), loadUTPics('shireground', ['ArboreaTerrain.ground.moss01ar', 'ArboreaTerrain.ground.flr10ar', 'AbaddonTerrain.ground.dirt01GO', 'FarEast.Rockage.Rock_Moss2']), loadUTPics('mdground', ['ArboreaTerrain.ground.flr10ar', 'FarEast.Rockage.Rock_Moss2']), loadMoriaUT(), loadUTPlaces(), ...BEL_KITS.map(loadUTKit)]);   // (each changes how its level is built)
+preloadLocal(); await filesP;   // (your own board and models start downloading now, behind the level files, while they're read and built)
 LOAD.end('files'); await LOAD.frame();   // (the loading screen says it's building before the long build holds everything up)
 { const before = new Set(scene.children); buildStatic(); for (const o of scene.children) if (!before.has(o)) o.userData.stat = true; }   // (the levels' scenery, not Gandalf or anything shared: see sceneryFor)
 renderer.shadowMap.enabled = !RETRO; moon.castShadow = !RETRO; softTex();

@@ -3,11 +3,13 @@
 //  AUDIO (all synthesised)
 // =====================================================================
 let AC = null, master, musicGain, sfxGain, NB, musicOn = true;
+// all sound on or off (M, or SOUND in the pause menu): the music and every effect (sabers, magic, voices), which all go through master
+function setSound(on) { musicOn = on; if (master) master.gain.setTargetAtTime(on ? .85 : 0, AC.currentTime, .04); }
 function initAudio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-  master = AC.createGain(); master.gain.value = .85; master.connect(comp).connect(AC.destination);
+  master = AC.createGain(); master.gain.value = musicOn ? .85 : 0; master.connect(comp).connect(AC.destination);   // (musicOn: all sound, see setSound)
   musicGain = AC.createGain(); musicGain.gain.value = .3; musicGain.connect(master);
   sfxGain = AC.createGain(); sfxGain.gain.value = .9; sfxGain.connect(master);
   NB = AC.createBuffer(1, AC.sampleRate * 4, AC.sampleRate);
