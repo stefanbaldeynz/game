@@ -471,13 +471,17 @@ function buildNargothrond(L, TH) {
   // (what hangs on a wall goes into the scene itself first: baking merges the wall away, and a piece alone in its looks would go with it)
   for (const o of scene.children.slice(first)) if (o.isMesh && o.children.length) { o.updateMatrixWorld(true); [...o.children].forEach(c => scene.attach(c)); }
   UT_SKY = sky0; bakeScenery(scene.children.slice(first));
-  // everything built where it stands in the world (the ground, the merged scenery, the batches of trees) is moved to be drawn from the level's middle:
-  // 155 km out, the graphics card's numbers only keep a centimetre or two, and the ground shook as the camera moved
-  { const c = tw(0, 0, 0), done = new Set();
-    for (const o of scene.children.slice(first)) { if (!o.isMesh || o.position.lengthSq() > 1e-6 || o.rotation.x || o.rotation.y || o.rotation.z || o.scale.x !== 1) continue;
-      if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _m4); _m4.elements[12] -= c.x; _m4.elements[13] -= c.y; _m4.elements[14] -= c.z; o.setMatrixAt(i, _m4); } o.instanceMatrix.needsUpdate = true; }
-      else { if (done.has(o.geometry)) continue; done.add(o.geometry); o.geometry.translate(-c.x, -c.y, -c.z); }
-      o.position.copy(c); o.updateMatrixWorld(true); } }
+  recentreLevel(first);   // (drawn from the level's middle: see recentreLevel)
+}
+// everything a level built where it stands in the world (its ground, its merged scenery, its batches) moved to be drawn from the level's middle (tw(0, 0, 0)):
+// the Beleriand levels are 150 km out, where the graphics card's numbers keep only a centimetre or two, and the ground shook as the camera moved.
+// first: where the level's own things begin in scene.children. Anything placed with its own position, turn or size is left as it is
+function recentreLevel(first) {
+  const c = tw(0, 0, 0), done = new Set();
+  for (const o of scene.children.slice(first)) { if (!o.isMesh || o.position.lengthSq() > 1e-6 || o.rotation.x || o.rotation.y || o.rotation.z || o.scale.x !== 1) continue;
+    if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, _m4); _m4.elements[12] -= c.x; _m4.elements[13] -= c.y; _m4.elements[14] -= c.z; o.setMatrixAt(i, _m4); } o.instanceMatrix.needsUpdate = true; }
+    else { if (done.has(o.geometry)) continue; done.add(o.geometry); o.geometry.translate(-c.x, -c.y, -c.z); }
+    o.position.copy(c); o.updateMatrixWorld(true); }
 }
 function updateNargothrond(dt, TH) {
   const N_ = TH.ng; if (!N_) return;
