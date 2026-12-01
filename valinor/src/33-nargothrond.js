@@ -24,7 +24,7 @@ const NG = { N: 201, C: 100, BED: -9, WATER: -3, BANK: 6, RW: 9, EW: 10, START: 
 // steps where it's steep), hw its half width: the west rampart's wall-walk, the east rampart's stair (the high path joins it on its landing at 25.4),
 // the high path behind the courtyard, the broad stair from tier 1 to tier 2, and the two stairs sweeping up from tier 2's ends to tier 3
 const NG_WALKS = [
-  { id: 'west', hw: 1.6, pts: [[-21, 3, 9], [-22.5, -1, 10.8], [-21.2, -4.8, 12.8], [-18.4, -6.9, 14.6], [-15, -7.6, 15], [-11, -7.8, 15.2], [-8, -8.1, 16.8], [-5.5, -9, 17], [-3.6, -10.6, 18.6], [-2.2, -12.3, 19], [-.8, -14.2, 21.3], [.5, -16, 21.5]] },
+  { id: 'west', hw: 1.7, pts: [[-21.4, 4.6, 9], [-22.2, .5, 10.6], [-21.6, -3.6, 12.4], [-19.6, -6.6, 14.2], [-16, -7.9, 15], [-11, -7.8, 15.2], [-8, -8.1, 16.8], [-5.5, -9, 17], [-3.6, -10.6, 18.6], [-2.2, -12.3, 19], [-.8, -14.2, 21.3], [.5, -16, 21.5]] },
   { id: 'east', hw: 1.75, pts: [[-16, 26, 9], [-15, 30.3, 10.8], [-12.6, 33.6, 12.6], [-9, 35.5, 14.4], [-6.5, 36.2, 14.6], [-2, 36.6, 17], [2.5, 36.3, 19.4], [5.5, 35.8, 20.2], [8.8, 35.1, 22.8], [12, 34.4, 25.4], [15.5, 34.3, 25.4], [19.5, 34.4, 27.6], [23.5, 34.8, 29.8], [27.5, 34.6, 32.6], [31, 33.4, 35.4], [33.8, 30.8, 38.2], [35.4, 28.4, 40], [36.4, 25.4, 40]] },
   { id: 'high', hw: 1.6, pts: [[7.6, -11.6, 21.5], [4.2, -6.2, 21.6], [1.6, -1.5, 21.9], [3.4, 3.8, 22.3], [4.8, 10, 22.8], [4.6, 16, 23.3], [3.8, 21, 23.8], [5.2, 26, 24.4], [8.6, 30.2, 25], [12.6, 33.6, 25.4]] },
   { id: 'mid', hw: 5, pts: [[30.5, 0, 40], [34.5, 0, 42.5], [38.6, 0, 45]] },
@@ -105,7 +105,7 @@ function ngFar(s, x) {
 function nargoLayout(c) {
   const N = NG.N, C = NG.C, hs = new Float32Array(N * N), g = new Array(N * N), cap = new Float32Array(N * N).fill(1e9), spire = new Uint8Array(N * N);
   { const n = C * 4 + 1; NG_PADG = new Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) NG_PADG[j * n + i] = ngPadExact(j / 2 - C, i / 2 - C); }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const s = C - j, x = C - i, k = j * N + i, q = ngPad(s, x); if (q) { hs[k] = q[0]; g[k] = q[1]; cap[k] = q[0] - 2.7; } else { const [y, kd, sp] = ngNatural(s, x); hs[k] = y; g[k] = kd; spire[k] = sp ? 1 : 0; } }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const s = C - j, x = C - i, k = j * N + i, q = ngPad(s, x); if (q) { hs[k] = q[0]; g[k] = q[1]; cap[k] = q[0] - (q[2] === 'yard' ? .25 : 2.7); }   /* (beside the lawn the rock stays level with it: no hollows to fall into) */ else { const [y, kd, sp] = ngNatural(s, x); hs[k] = y; g[k] = kd; spire[k] = sp ? 1 : 0; } }
   // the rock never stands over the way up beside it: it falls away from every court, wall-walk and stair (their walls and the boulders hide where), rising
   // again steeply away from them, so the walls stand clear and the ledges between hold trees
   { const o = 2.5, dg = 3.54; for (let pass = 0; pass < 2; pass++) for (let jj = 0; jj < N; jj++) for (let ii = 0; ii < N; ii++) { const j = pass ? N - 1 - jj : jj, i = pass ? N - 1 - ii : ii, k = j * N + i; let v = cap[k];
@@ -120,12 +120,12 @@ function nargoLayout(c) {
     P(NG.P2, 10, 1, [14, -26]),
     P(NG.P3, NG.P3[3], 2, [64, 0], { waves: [...last, c.boss], title: c.bossT, names: [...last.map(() => 'MORE ARE COMING!'), c.bossT], boss: true, last: true, bossTo: [53, 0] }),
   ];
-  // the way through, a point every metre or so [s, x, y, half width] (for the QA scan, &qa=1, and &autofight=1's walk from court to court):
+  // the way through, a point every .4 m [s, x, y, half width] (close, so &autofight=1 follows the curving stairs, not cutting across them; for the QA scan, &qa=1, and &autofight=1's walk from court to court):
   // over the bridge, through the gate, across the courtyard, up the west wall-walk to the round court, along the high path to the east stair and up it,
   // across tier 1 to the broad stair, along tier 2 to the east side stair, up it to the doors court
-  const W_ = id => NG_WALKS.find(q => q.id === id).pts.map(p => [p[0], p[1]]), E_ = W_('east'), way = [NG.START, [-70, 24], [-64, NG.BR[2]], [NG.BR[0] + 1, NG.BR[2]], [NG.BR[1], NG.BR[2]], [-26, 14], [-22.6, 13.4], [-22.8, 8],
-    ...W_('west'), [4, -19], [8, -16], ...W_('high'), ...E_.slice(E_.findIndex(p => p[0] === 15.5)), [36, 18], [32, 6], ...W_('mid'), [41.5, 8], [42.5, 15], ...W_('sideE'), NG.P3, [64, 0]], path = [];
-  for (let i = 0; i + 1 < way.length; i++) { const [s0, x0] = way[i], [s1, x1] = way[i + 1], m = Math.max(1, Math.ceil(Math.hypot(s1 - s0, x1 - x0))); for (let k = 0; k < m; k++) { const s = lerp(s0, s1, k / m), x = lerp(x0, x1, k / m), [y, kd] = nargoGround(s, x), onBr = s >= NG.BR[0] && s <= NG.BR[1] && Math.abs(x - NG.BR[2]) < NG.BR[3]; path.push([s, x, onBr ? NG.BR[4] : y, kd === 's' || kd === 'w' ? 1.4 : 3]); } }
+  const W_ = id => NG_RIB.find(q => q.id === id).pts.filter((p, i, a) => i % 4 === 0 || i === a.length - 1).map(p => [p[0], p[1]]), E_ = W_('east'), way = [NG.START, [-70, 24], [-64, NG.BR[2]], [NG.BR[0] + 1, NG.BR[2]], [NG.BR[1], NG.BR[2]], [-26, 14], [-22.6, 13.4], [-22.8, 8],
+    ...W_('west'), [4, -19], [8, -16], ...W_('high'), ...E_.slice(E_.findIndex(p => p[0] > 15)), [36, 18], [32, 6], ...W_('mid'), [41.5, 8], [42.5, 15], ...W_('sideE'), NG.P3, [64, 0]], path = [];
+  for (let i = 0; i + 1 < way.length; i++) { const [s0, x0] = way[i], [s1, x1] = way[i + 1], m = Math.max(1, Math.ceil(Math.hypot(s1 - s0, x1 - x0) / .4)); for (let k = 0; k < m; k++) { const s = lerp(s0, s1, k / m), x = lerp(x0, x1, k / m), [y, kd] = nargoGround(s, x), onBr = s >= NG.BR[0] && s <= NG.BR[1] && Math.abs(x - NG.BR[2]) < NG.BR[3]; path.push([s, x, onBr ? NG.BR[4] : y, kd === 's' || kd === 'w' ? 1.4 : 3]); } }
   for (const p of plazas) p.pi = path.reduce((b, q, i) => Math.hypot(q[0] - p.s, q[1] - p.x) + Math.abs(q[2] - p.y) * 3 < Math.hypot(path[b][0] - p.s, path[b][1] - p.x) + Math.abs(path[b][2] - p.y) * 3 ? i : b, 0);
   return { camWalls: true, camBlocks: true, field: [-100, 100, -100, 100], start: NG.START, terrain: { w: N, h: N, hs, cx: C, cy: C, sea: -99, g }, layout: { blocks: [], plazas, path, bel: c, nargo: true } };
 }
@@ -288,7 +288,7 @@ function buildNargothrond(L, TH) {
   for (const T of NG.TIERS) paveOval(T[0], T[1], T[2], T[3], T[4], T[5]);
   // the courtyard: lawn, with paths curving from the gate to the two stairs' feet and to the fountain, a ring round it, a path on to the north wall
   { const yy = () => NG.YARD[2];
-    paveStrip([[-24.5, 14], [-22.8, 9.5], [-21.8, 5.5], [-21, 3]], 1.5, yy); paveStrip([[-24.5, 14], [-22, 19.5], [-19, 23.6], [-16, 26]], 1.5, yy);
+    paveStrip([[-24.5, 14], [-23, 10], [-21.9, 6.6], [-21.4, 4.6]], 1.5, yy); paveStrip([[-24.5, 14], [-22, 19.5], [-19, 23.6], [-16, 26]], 1.5, yy);
     paveStrip([[-24.5, 14], [-20.5, 13.2], [-16.4, 12.4]], 1.4, yy); paveStrip([[-7.7, 12], [-2.5, 12.3], [2.4, 12]], 1.3, yy);
     paveOval(NG.YARD[0], NG.YARD[1], NG.YARD[2], 4.3, 4.3, 2, .55, .6); }
   // the bridge's deck and the way through the gatehouse
@@ -456,8 +456,8 @@ function buildNargothrond(L, TH) {
     const runs = []; let cur = null; ok.forEach((e, i) => { if (!e) { cur = null; return; } if (!cur) runs.push(cur = []); const p = pts[i]; cur.push([p[0], p[1], p[2], p[3], e[0], e[1], e[2]]); });
     for (const run of runs) { if (run.length < 3) continue; sweep(run, P_FACE, stoneW); sweep(run, P_BAND, stoneWH); blindRun(run, 0);
       for (const kind of ['plain', 'low', 'cren', 'bal']) { const sub = []; let c2 = null; run.forEach(r => { if (r[6] === kind && r[5] - r[4] > 1.1) { if (!c2) sub.push(c2 = []); c2.push(r); } else c2 = null; }); for (const r2 of sub) { if (r2.length < 2) continue;
-        if (kind === 'bal') { sweep(r2, P_PLINTH, stoneWH); sweep(r2, P_RAIL, stoneWH); let L_ = 0; for (let i = 1; i < r2.length; i++) { L_ += Math.hypot(r2[i][0] - r2[i - 1][0], r2[i][1] - r2[i - 1][1]); if (L_ < .34) continue; L_ = 0; const r = r2[i]; balu.push([r[0] - r[2] * .27, r[1] - r[3] * .27, r[5] + .16]); } blockRun(r2, -.27, r => r[5] + 1, r => r[5] - 2); }
-        else { const h = kind === 'low' ? .75 : kind === 'cren' ? .95 : 1.05; sweep(r2, P_PARA(h), stoneWH); blockRun(r2, -.27, r => r[5] + h + (kind === 'cren' ? .7 : 0), r => r[5] - 2);
+        if (kind === 'bal') { sweep(r2, P_PLINTH, stoneWH); sweep(r2, P_RAIL, stoneWH); let L_ = 0; for (let i = 1; i < r2.length; i++) { L_ += Math.hypot(r2[i][0] - r2[i - 1][0], r2[i][1] - r2[i - 1][1]); if (L_ < .34) continue; L_ = 0; const r = r2[i]; balu.push([r[0] - r[2] * .27, r[1] - r[3] * .27, r[5] + .16]); } blockRun(r2, -.22, r => r[5] + 1, r => r[5] - 2, .28); }
+        else { const h = kind === 'low' ? .75 : kind === 'cren' ? .95 : 1.05; sweep(r2, P_PARA(h), stoneWH); blockRun(r2, -.22, r => r[5] + h + (kind === 'cren' ? .7 : 0), r => r[5] - 2, .28);
           if (kind === 'cren') { let L_ = 0; for (let i = 1; i < r2.length; i++) { L_ += Math.hypot(r2[i][0] - r2[i - 1][0], r2[i][1] - r2[i - 1][1]); if (L_ < 1.7) continue; L_ = 0; const r = r2[i]; merl.push([r[0] - r[2] * .27, r[1] - r[3] * .27, r[5] + h - .05, Math.atan2(r[3], r[2]), 1]); } } } } }
       if (Math.random() < .7) { const r = run[(run.length * rand(.2, .8)) | 0]; if (r[5] - r[4] > 3) ivy.push([r[0] + r[2] * .35, r[1] + r[3] * .35, r[5] + .6, rand(3, Math.min(10, r[5] - r[4] - .5)), Math.atan2(r[3], r[2]), rand(1.6, 3)]); } }
     return runs; };

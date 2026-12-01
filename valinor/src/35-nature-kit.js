@@ -79,13 +79,14 @@ function nkInst(geo, mat, list) {
 }
 // a formation of rock from its foot (q, in the world) h high and r round: a stack of 2-4 boulders, each smaller than the one under it, set off and
 // tilted a little, so its outline is lumpy and rounded. Pushes [shape, x, y, z, sx, sy, sz, turn, tilt, tilt] onto out
+// o.mass: a cliff's mass instead, as many wide bulging boulders as its height needs, hardly smaller as they go up, overlapping with no gaps
 function nkStack(out, q, r, h, o = {}) {
-  const n = clamp(Math.round(h / (r * 1.25)), 1, 4), wide = o.wide || 1; let y = q.y, ox = 0, oz = 0, rr = r;
-  const fr = n === 1 ? [1] : n === 2 ? [.6, .5] : n === 3 ? [.44, .36, .32] : [.34, .28, .24, .22];
-  for (let k = 0; k < n; k++) { const hk = h * fr[k] * 1.12, v = o.shapes ? o.shapes[(Math.random() * o.shapes.length) | 0] : k === n - 1 ? [0, 5, 2][(Math.random() * 3) | 0] : [0, 2, 3, 4, 5][(Math.random() * 5) | 0], [sx, sy] = NK_SHAPES[v];
+  const n = o.mass ? Math.max(1, Math.round(h / (r * 1.05))) : clamp(Math.round(h / (r * 1.25)), 1, 4), wide = o.wide || 1; let y = q.y, ox = 0, oz = 0, rr = r;
+  const fr = o.mass ? Array(n).fill(1.3 / n) : n === 1 ? [1] : n === 2 ? [.6, .5] : n === 3 ? [.44, .36, .32] : [.34, .28, .24, .22];
+  for (let k = 0; k < n; k++) { const hk = h * fr[k] * (o.mass ? 1 : 1.12), v = o.shapes ? o.shapes[(Math.random() * o.shapes.length) | 0] : o.mass ? [0, 1, 4, 5, 4][(Math.random() * 5) | 0] : k === n - 1 ? [0, 5, 2][(Math.random() * 3) | 0] : [0, 2, 3, 4, 5][(Math.random() * 5) | 0], [sx, sy] = NK_SHAPES[v];
     const syK = hk / (2 * sy), rx = rr * wide / sx, rz = rr / NK_SHAPES[v][2];
     out.push([v, q.x + ox, y + hk * .5, q.z + oz, rx, syK, rz * rand(.85, 1.1), rand(0, TAU), rand(-.12, .12), rand(-.12, .12)]);
-    y += hk * .8; ox += rand(-.22, .22) * rr; oz += rand(-.22, .22) * rr; rr *= rand(.72, .86); }
+    y += hk * (o.mass ? .72 : .8); ox += rand(-.22, .22) * rr * (o.mass ? 1.4 : 1); oz += rand(-.22, .22) * rr * (o.mass ? 1.4 : 1); rr *= o.mass ? rand(.9, 1.02) : rand(.72, .86); }
   return y;
 }
 // the rock's paint: the picture laid on from three sides by where it is in the world, moss over every face turned up (normal.y above about .55)
