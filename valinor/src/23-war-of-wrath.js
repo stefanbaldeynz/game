@@ -581,7 +581,12 @@ function belBuild(L, TH) {
   const wallRing = (s0, x0, R, h, mat, gaps = [0]) => { for (let k = 0; k < 40; k++) { const a = k / 40 * TAU; if (gaps.some(g => Math.abs(angDiff(a, g)) < .2)) continue; const s = s0 + Math.cos(a) * R, x = x0 + Math.sin(a) * R, y0 = at(s, x), q = tw(s, x, y0 + h / 2), m = part(GEO_BOX, mat, scene, q.x, q.y, q.z, 1.6, h, TAU * R / 40 + .2); m.rotation.y = -(a) - trackAng(0); solid(s, x, 2, 2, h, y0); } };
   const trees = (n, kind, avoid) => { if (utLand) return; const tr = [], cr = [], ut = belTreeUT(c);   /* (on a map's land, its own trees stand where it put them) */
     if (ut) { for (let k = 0, m = 0; k < n * 4 && m < n; k++) { const s = rand(-76, 76), x = rand(-76, 76); if (T_.g[(BEL_C - Math.round(s)) * BEL_N + BEL_C - Math.round(x)] !== 'g' || at(s, x) < -.5 || (avoid && avoid(s, x)) || way(s, x)) continue; const [kt, nm, sc] = ut[m % ut.length]; belPiece(kt, nm, s, x, -.2, rand(0, TAU), sc * rand(.85, 1.2), at, { tone: [1.45, .72], rough: .9, bump: 1.2, env: .05 }); B.push([s - .5, s + .5, x - .5, x + .5, at(s, x) + 8, 'wall', at(s, x) - 2]); m++; } return; }   /* (the map's own trees: see BEL_UT) */ for (let k = 0; k < n * 4 && tr.length < n; k++) { const s = rand(-76, 76), x = rand(-76, 76); if (T_.g[(BEL_C - Math.round(s)) * BEL_N + BEL_C - Math.round(x)] !== 'g' || at(s, x) < -.5 || (avoid && avoid(s, x)) || way(s, x)) continue; const q = tw(s, x, at(s, x)), h = rand(6, 14); tr.push([q.x, q.y + h * .35, q.z, .35, h * .7, .35]); cr.push(kind === 'beech' ? [q.x, q.y + h * .8, q.z, h * .38, h * .3, h * .38] : [q.x, q.y + h * .7, q.z, h * .25, h * .7, h * .25]); }
-    instanced(GEO.cyl, lam(0x5a4430), tr); instanced(kind === 'beech' ? GEO.sph : GEO.cone, lam(kind === 'beech' ? 0x5a8a3a : kind === 'dead' ? 0x3a3230 : 0x2e5a2c), cr); };
+    if (kind === 'dead') { instanced(GEO.cyl, lam(0x5a4430), tr); instanced(GEO.cone, lam(0x3a3230), cr); return; }   // (bare dead trees, as they were)
+    // round cloud-crowned beeches or tiered pines from the nature kit (35-nature-kit.js), swaying slightly, a bush or two at their feet
+    const bush = []; for (const t of tr) if (Math.random() < .3) { const a = rand(0, TAU), d = rand(1.6, 3); bush.push([t[0] + Math.cos(a) * d, t[1] - t[4] / 2, t[2] + Math.sin(a) * d, rand(1, 1.8), 0xffffff]); }
+    if (kind === 'beech') nkTrees(tr.map(t => { const h = t[4] / .7; return [t[0], t[1] - t[4] / 2, t[2], h * rand(.45, .6), h, [0xffffff, 0xe8f4d0, 0xfff4d4][(Math.random() * 3) | 0]]; }), { seed: 7 });
+    else { const im = instanced(ngPineGeo(4, 9), nkFoliageMat({ vc: true, sway: .015, rim: .12 }), tr.map(t => { const h = t[4] / .7; return [t[0], t[1] - t[4] / 2 - .3, t[2], h * .62, h, h * .62, rand(0, TAU)]; })), C3 = new THREE.Color(); for (let i = 0; i < im.count; i++) im.setColorAt(i, C3.set([0xffffff, 0xd8ecd8, 0xc8dcc0][(Math.random() * 3) | 0])); im.instanceColor.needsUpdate = true; im.castShadow = true; }
+    nkBushes(bush, { seed: 9 }); };
   const water = y => { const t = TX.sea.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40); const m = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshPhongMaterial({ map: t, color: c.land === 'fire' ? 0xff5010 : 0x4a8aa8, emissive: c.land === 'fire' ? 0x802000 : 0x000000, specular: 0xfff0d0, shininess: 60, transparent: true, opacity: .85 })); m.rotation.x = -Math.PI / 2; tw(0, 0, y, m.position); scene.add(m); TH.flow = t; };
   const end = L.layout.plazas[L.layout.plazas.length - 1], stops = [L.start, ...L.layout.plazas.map(p => [p.s, p.x])], way = (s, x) => stops.some((q, i) => { if (Math.hypot(s - q[0], x - q[1]) < (i ? 18 : 10)) return true; const n = stops[i + 1]; if (!n) return false; const ds = n[0] - q[0], dx = n[1] - q[1], L2 = ds * ds + dx * dx, k = clamp(((s - q[0]) * ds + (x - q[1]) * dx) / L2, 0, 1); return Math.hypot(s - q[0] - ds * k, x - q[1] - dx * k) < 6; });   // (the way through, kept clear of trees)
   if (c.land !== 'fire' && c.land !== 'vale' && c.land !== 'hill' && c.land !== 'mount') water(-1.25); else if (c.land === 'fire') water(-1.25);
@@ -652,6 +657,16 @@ function belBuild(L, TH) {
       trees(40, 'pine', (s, x) => s > 22); break;
     }
   }
+  // --- the land's own rock and green (not on a map's own land, which brings its own): rounded boulders piled on the steep ground, moss over their tops
+  //     (none in the fire, little in the snow); grass in tufts over the meadows. From the nature kit (35-nature-kit.js)
+  if (!utLand) { const fire = c.land === 'fire', kind = (s, x) => T_.g[(BEL_C - Math.round(s)) * BEL_N + BEL_C - Math.round(x)], slope = (s, x) => Math.abs(at(s + 1, x) - at(s - 1, x)) + Math.abs(at(s, x + 1) - at(s, x - 1));
+    const rT = TX['nkRock_' + (fire ? 'fire' : 'grey')] || (TX['nkRock_' + (fire ? 'fire' : 'grey')] = fire ? nkRockTex('#5a5054', '#3e383a', '#262224') : nkRockTex('#c4bcac', '#989082', '#68625a'));
+    const rM = nkRockMat(rT, TX.ngMoss || (TX.ngMoss = nkMossTex('#7a9a48', '#5e7a44', '#3e5a34')), { size: 10, moss: fire ? 0 : c.snow ? .3 : 1 }), BG = [0, 1, 2, 3, 4, 5].map(v => nkBoulderGeo(v, 2)), bl = BG.map(() => []), tuft = [];
+    for (let k = 0, n = 0; k < 2500 && n < 60; k++) { const s = rand(-76, 76), x = rand(-76, 76), g = kind(s, x); if (g === 'w' || way(s, x) || at(s, x) < -1) continue; if (g !== 'c' && slope(s, x) < 1.4 && Math.random() < .85) continue; n++;
+      const r = rand(1.6, 4), h = r * rand(.8, 1.5), y = at(s, x), p = []; nkStack(p, tw(s, x, y - .6), r, h, { shapes: [0, 1, 4, 5] }); if (Math.random() < .6) { const a = rand(0, TAU), r2 = r * rand(.45, .7); nkStack(p, tw(s + Math.cos(a) * r, x + Math.sin(a) * r, at(s + Math.cos(a) * r, x + Math.sin(a) * r) - .4), r2, r2 * rand(.8, 1.3), { shapes: [0, 1, 5] }); } for (const e of p) bl[e[0]].push(e.slice(1));   /* (low clusters, a big boulder and a smaller one leaning on it) */ B.push([s - r * .7, s + r * .7, x - r * .7, x + r * .7, y + h, 'wall', y - 2]); }
+    BG.forEach((g, v) => { if (bl[v].length) { const m = nkInst(g, rM, bl[v]); m.castShadow = m.receiveShadow = true; } });
+    if (!fire) { for (let k = 0, n = 0; k < 4000 && n < 500; k++) { const s = rand(-76, 76), x = rand(-76, 76); if (kind(s, x) !== 'g' || at(s, x) < -.3 || slope(s, x) > 1.2) continue; n++; const q = tw(s, x, at(s, x)); tuft.push([q.x, q.y, q.z, rand(.5, .9)]); }
+      nkTufts(tuft, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: c.snow ? 0xc8d4c0 : 0xb8d098 }); } }
   belDress(L, c, at, way, B, utLand);   // (the UT2004 maps' trees, rocks and set pieces: BEL_UT)
   bakeScenery(scene.children.slice(first));
 }
@@ -699,7 +714,7 @@ function belDress(L, c, at, way, B, landOnly) {   // (landOnly: on a map's own l
   for (const [k, n, s, x, up, h, sc] of D.deco || []) belPiece(k, n, s, x, up, h, sc, at, BEL_LOOK, /tower|Castle/i.test(n) ? B : null);
 }
 function updateBel(dt) {
-  if (!LV || !LV.layout || !LV.layout.bel || state === 'map' || state === 'title') return; const c = LV.layout.bel, TH = THEMES[LV.theme];
+  if (!LV || !LV.layout || !LV.layout.bel || state === 'map' || state === 'title') return; const c = LV.layout.bel, TH = THEMES[LV.theme]; NK.uT.value = T;   /* (the nature kit's trees and grass swaying) */
   if (TH.flow) { TH.flow.offset.x += dt * .01; TH.flow.offset.y += dt * .006; }
   if (LV.layout.gondolin) updateGondolin(dt, TH); if (LV.layout.angband) updateAngband(dt, TH); if (LV.layout.nargo) updateNargothrond(dt, TH);
   if (c.land === 'fire' && Math.random() < dt * 14) bfire(tw(P.s + rand(-30, 30), P.x + rand(-30, 30), landAt(P.s, P.x) + rand(0, 1)), rand(1, 2), 2);
