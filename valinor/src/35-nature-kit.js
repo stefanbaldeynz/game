@@ -81,12 +81,12 @@ function nkInst(geo, mat, list) {
 // tilted a little, so its outline is lumpy and rounded. Pushes [shape, x, y, z, sx, sy, sz, turn, tilt, tilt] onto out
 // o.mass: a cliff's mass instead, as many wide bulging boulders as its height needs, hardly smaller as they go up, overlapping with no gaps
 function nkStack(out, q, r, h, o = {}) {
-  const n = o.mass ? Math.max(1, Math.round(h / (r * 1.05))) : clamp(Math.round(h / (r * 1.25)), 1, 4), wide = o.wide || 1; let y = q.y, ox = 0, oz = 0, rr = r;
-  const fr = o.mass ? Array(n).fill(1.3 / n) : n === 1 ? [1] : n === 2 ? [.6, .5] : n === 3 ? [.44, .36, .32] : [.34, .28, .24, .22];
-  for (let k = 0; k < n; k++) { const hk = h * fr[k] * (o.mass ? 1 : 1.12), v = o.shapes ? o.shapes[(Math.random() * o.shapes.length) | 0] : o.mass ? [0, 1, 4, 5, 4][(Math.random() * 5) | 0] : k === n - 1 ? [0, 5, 2][(Math.random() * 3) | 0] : [0, 2, 3, 4, 5][(Math.random() * 5) | 0], [sx, sy] = NK_SHAPES[v];
+  const n = o.mass ? Math.max(1, Math.round(h / (r * 1.6))) : clamp(Math.round(h / (r * 1.25)), 1, 4), wide = o.wide || 1; let y = q.y, ox = 0, oz = 0, rr = r;
+  const fr = o.mass ? Array(n).fill(1.45 / n) : n === 1 ? [1] : n === 2 ? [.6, .5] : n === 3 ? [.44, .36, .32] : [.34, .28, .24, .22];
+  for (let k = 0; k < n; k++) { const hk = h * fr[k] * (o.mass ? 1 : 1.12), v = o.shapes ? o.shapes[(Math.random() * o.shapes.length) | 0] : o.mass ? [0, 2, 3, 5, 2][(Math.random() * 5) | 0] : k === n - 1 ? [0, 5, 2][(Math.random() * 3) | 0] : [0, 2, 3, 4, 5][(Math.random() * 5) | 0], [sx, sy] = NK_SHAPES[v];
     const syK = hk / (2 * sy), rx = rr * wide / sx, rz = rr / NK_SHAPES[v][2];
     out.push([v, q.x + ox, y + hk * .5, q.z + oz, rx, syK, rz * rand(.85, 1.1), rand(0, TAU), rand(-.12, .12), rand(-.12, .12)]);
-    y += hk * (o.mass ? .72 : .8); ox += rand(-.22, .22) * rr * (o.mass ? 1.4 : 1); oz += rand(-.22, .22) * rr * (o.mass ? 1.4 : 1); rr *= o.mass ? rand(.9, 1.02) : rand(.72, .86); }
+    y += hk * (o.mass ? .64 : .8); ox += rand(-.22, .22) * rr * (o.mass ? 1.4 : 1); oz += rand(-.22, .22) * rr * (o.mass ? 1.4 : 1); rr *= o.mass ? rand(.9, 1.02) : rand(.72, .86); }
   return y;
 }
 // the rock's paint: the picture laid on from three sides by where it is in the world, moss over every face turned up (normal.y above about .55)
@@ -109,8 +109,8 @@ function nkRockMat(rockT, mossT, o = {}) {
       vec4 tx = texture2D(map, vRW.zy / ${S_}) * bl.x + texture2D(map, vRW.xz / ${S_}) * bl.y + texture2D(map, vRW.xy / ${S_}) * bl.z;
       vec4 ms = texture2D(nkMoss, vRW.zy / ${MS}) * bl.x + texture2D(nkMoss, vRW.xz / ${MS}) * bl.y + texture2D(nkMoss, vRW.xy / ${MS}) * bl.z;
       float nz = nkN(vRW * .3) * .55 + nkN(vRW * 1.1) * .3 + nkN(vRW * 3.7) * .15;
-      float mk = smoothstep(.5, .7, nN.y + (nz - .5) * .8);
-      mk = max(mk, smoothstep(.66, .82, nz) * smoothstep(-.25, .3, nN.y) * .95) * ${MO};
+      float mk = smoothstep(.6, .8, nN.y + (nz - .5) * .7);
+      mk = max(mk, smoothstep(.72, .86, nz) * smoothstep(-.1, .4, nN.y) * .8) * ${MO};
       tx.rgb *= .9 + .2 * nkN(vRW * .08);
       diffuseColor *= mapTexelToLinear(mix(tx, ms, mk));`);
   };
@@ -119,10 +119,10 @@ function nkRockMat(rockT, mossT, o = {}) {
 // --- trees: a crown of 10-14 soft lumps in a cloud, a little flattened, shaded in three bands by its corners' colour (dark inside and below, mid,
 //     lit on top towards the sun), a unit across about its middle; a trunk that curves up into it; leaf cards round its edge
 function nkCrownGeo(seed, o = {}) {
-  const s0 = _seed; _seed = 7919 + seed * 104729; const gs = [], dark = new THREE.Color(o.dark ?? 0x2e4a2a), mid = new THREE.Color(o.mid ?? 0x56763a), lit = new THREE.Color(o.lit ?? 0x9ab65a), sun = (o.sun || new V3(45, 90, -80)).clone().normalize();
+  const s0 = _seed; _seed = 7919 + seed * 104729; const gs = [], dark = new THREE.Color(o.dark ?? 0x22402a), mid = new THREE.Color(o.mid ?? 0x436c34), lit = new THREE.Color(o.lit ?? 0x86aa4c), sun = (o.sun || new V3(45, 90, -80)).clone().normalize();
   const n = o.lumps || 10 + (sr() * 5 | 0), lumps = [[0, .02, 0, .44]], fl = o.flat ?? .78;
   for (let k = 1; k < n; k++) { const a = k / (n - 1) * TAU * 1.618 + sr(), d = .2 + sr() * .2, up = sr() * .5 - .15; lumps.push([Math.cos(a) * d, up * .5, Math.sin(a) * d, .2 + sr() * .14]); }
-  for (const [lx, ly, lz, r] of lumps) { const g = new THREE.IcosahedronGeometry(1, r > .3 ? 2 : 1), p = g.attributes.position, nn = new Float32Array(p.count * 3), col = new Float32Array(p.count * 3);
+  for (const [lx, ly, lz, r] of lumps) { const g = new THREE.IcosahedronGeometry(1, r === lumps[0][3] && !o.small ? 2 : 1), p = g.attributes.position, nn = new Float32Array(p.count * 3), col = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) { _a.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); const w = 1 + .08 * Math.sin(_a.x * 7 + seed) * Math.sin(_a.z * 6 - _a.y * 5), y = _a.y * fl; p.setXYZ(i, lx + _a.x * r * w, ly + y * r * w, lz + _a.z * r * w);
       _b.set(lx + _a.x * r, (ly + y * r) / fl, lz + _a.z * r).normalize(); _a.lerp(_b, .45).normalize(); _a.toArray(nn, i * 3);   /* (normals leaning out from the whole crown, so it shades as one soft cloud) */
       const L = clamp(.42 + .5 * _a.y, 0, 1) * .55 + clamp(_a.dot(sun), 0, 1) * .45 + (ly + y * r) * .5, c = L < .45 ? dark.clone().lerp(mid, ngSS(.2, .45, L)) : mid.clone().lerp(lit, ngSS(.5, .85, L)); c.toArray(col, i * 3); }
@@ -165,9 +165,9 @@ function nkFoliageMat(o = {}) {
 function nkTrees(list, o = {}) {
   if (!list.length) return []; const K = o.kinds || 3, crowns = Array.from({ length: K }, (_, v) => nkCrownGeo(v + (o.seed || 0), o.crown || {})), trunks = [nkTrunkGeo(.18), nkTrunkGeo(-.22), nkTrunkGeo(.3)];
   const cl = crowns.map(() => []), tl = trunks.map(() => []), fr = [], tints = o.tints || [0xffffff, 0xe8f4d0, 0xfff4d4, 0xdcecd4], c = new THREE.Color();
-  for (const [x, y, z, cw, h, tint] of list) { const v = (Math.random() * K) | 0, tv = (Math.random() * 3) | 0, ry = rand(0, TAU), th = h - cw * .3, top = trunks[tv].userData.top, cs = Math.cos(ry), sn = Math.sin(ry);
+  for (const [x, y, z, cw, h, tint] of list) { const v = (Math.random() * K) | 0, tv = (Math.random() * 3) | 0, ry = rand(0, TAU), th = Math.max(cw * .35, h - cw * .55), top = trunks[tv].userData.top, cs = Math.cos(ry), sn = Math.sin(ry);
     const tx = x + (top.x * cs + top.z * sn) * th, tz = z + (-top.x * sn + top.z * cs) * th, cy = y + th + cw * .12;
-    tl[tv].push([x, y - .3, z, cw * .07, th + .3, cw * .07, ry]); cl[v].push([tx, cy, tz, cw, cw, cw, ry, tint]);
+    tl[tv].push([x, y - .3, z, cw * .1, th + .3, cw * .1, ry]); cl[v].push([tx, cy, tz, cw, cw, cw, ry, tint]);
     for (const [lx, ly, lz, r] of crowns[v].userData.lumps) { if (Math.hypot(lx, lz) < .18 && ly < .2) continue; const n = 2; for (let k = 0; k < n; k++) { _a.set(lx + rand(-.5, .5) * r, ly + rand(-.2, .6) * r, lz + rand(-.5, .5) * r); const L = Math.hypot(_a.x, _a.z) || 1, out = r * .85;
       _a.x += _a.x / L * out; _a.z += _a.z / L * out; const wx = _a.x * cs + _a.z * sn, wz = -_a.x * sn + _a.z * cs, sz = cw * rand(.22, .34); fr.push([tx + wx * cw, cy + _a.y * cw * .8, tz + wz * cw, sz, sz, sz, rand(0, TAU), tint]); } } }
   const out = [], fol = nkFoliageMat({ vc: true, sway: o.sway ?? .05, rimC: o.rimC }), bark = nkFoliageMat({ vc: true, sway: .01, rim: .05, emissive: 0x050302 });
@@ -177,14 +177,14 @@ function nkTrees(list, o = {}) {
   if (fr.length && o.leaf !== false) { const m = tinted(instanced(nkCardGeo({ n: 2 }), nkFoliageMat({ map: o.leaf || NK.leafT(), color: o.leafC ?? 0xffffff, sway: (o.sway ?? .05) * 1.4, rim: .1, emissive: 0x0a140a }), fr), fr); m.userData.noCast = true; out.push(m); }
   return out;
 }
-NK.leafT = () => TX.nkLeaf || (TX.nkLeaf = nkLeafTex('#2e4a2a', '#9ab65a'));
+NK.leafT = () => TX.nkLeaf || (TX.nkLeaf = nkLeafTex('#22402a', '#86aa4c'));
 // little round bushes (mini crowns, 1-2 m), on the ground: list of [x, y, z, across, tint]
 function nkBushes(list, o = {}) {
-  if (!list.length) return []; const geos = [0, 1].map(v => nkCrownGeo(40 + v + (o.seed || 0), { lumps: 7, flat: .7, ...(o.crown || {}) })), L2 = [[], []], fr = [], c = new THREE.Color();
+  if (!list.length) return []; const geos = [0, 1].map(v => nkCrownGeo(40 + v + (o.seed || 0), { lumps: 7, flat: .7, small: true, ...(o.crown || {}) })), L2 = [[], []], fr = [], c = new THREE.Color();
   for (const [x, y, z, w, tint] of list) { const v = (Math.random() * 2) | 0, ry = rand(0, TAU); L2[v].push([x, y + w * .3, z, w, w * .85, w, ry, tint]); for (let k = 0; k < 5; k++) { const a = rand(0, TAU), sz = w * rand(.35, .5); fr.push([x + Math.cos(a) * w * .42, y + w * rand(.2, .55), z + Math.sin(a) * w * .42, sz, sz, sz, rand(0, TAU), tint]); } }
   const out = [], fol = nkFoliageMat({ vc: true, sway: .03 });
   const tinted = (im, l) => { l.forEach((e, i) => im.setColorAt(i, c.set(e[7] ?? 0xffffff))); im.instanceColor.needsUpdate = true; return im; };
-  geos.forEach((g, v) => { if (L2[v].length) { const m = tinted(instanced(g, fol, L2[v]), L2[v]); m.castShadow = m.receiveShadow = true; out.push(m); } });
+  geos.forEach((g, v) => { if (L2[v].length) { const m = tinted(instanced(g, fol, L2[v]), L2[v]); m.receiveShadow = true; m.userData.noCast = true; out.push(m); } });
   if (o.leaf !== false) { const m = tinted(instanced(nkCardGeo({ n: 2 }), nkFoliageMat({ map: NK.leafT(), sway: .05, rim: .1, emissive: 0x0a140a }), fr), fr); m.userData.noCast = true; out.push(m); }
   return out;
 }
@@ -215,8 +215,8 @@ function nkMossStrip(runs, mossT, o = {}) {
   const pos = [], uv = [], col = [], idx = []; let n = 0; const cL = new THREE.Color(0x7a9a48), cD = new THREE.Color(0x3e5a34), c = new THREE.Color();
   for (const { pts, w } of runs) { if (pts.length < 2) continue; const prof = [[-1, -1], [-1, 0], [-.75, .09], [-.35, .14], [0, .15], [.35, .14], [.75, .09], [1, 0], [1, -1]], P = prof.length;   /* (across the top: [-1..1 of its half width (and out past it), up]) */
     for (let i = 0; i < pts.length; i++) { const A = pts[Math.max(0, i - 1)], Bq = pts[Math.min(pts.length - 1, i + 1)], tx = Bq[0] - A[0], tz = Bq[2] - A[2], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l, [x, y, z] = pts[i];
-      const tongue = [o.tongue ?? .9, o.tongue ?? .9].map((t, sd) => t * Math.max(0, .25 + nkNoise(x * .9 + sd * 7, z * .7, i * .37, 1.3) * 1.1 + (Math.random() - .5) * .5));
-      prof.forEach(([u, v], k) => { const sd = u < 0 ? 0 : 1, hw = w / 2 + .06, dy = v < 0 ? -tongue[sd] : v * (o.puff ?? .5), out = v < 0 ? .1 : 0, uu = u * hw + Math.sign(u) * out;
+      const tongue = [o.tongue ?? .55, o.tongue ?? .55].map((t, sd) => t * Math.max(0, .25 + nkNoise(x * .9 + sd * 7, z * .7, i * .37, 1.3) * 1.1 + (Math.random() - .5) * .5));
+      prof.forEach(([u, v], k) => { const sd = u < 0 ? 0 : 1, hw = w / 2 + .06, dy = v < 0 ? -tongue[sd] : v * (o.puff ?? .22), out = v < 0 ? .1 : 0, uu = u * hw + Math.sign(u) * out;
         pos.push(x + nx * uu, y + dy, z + nz * uu); uv.push(k / (P - 1) * w / 2, i * .5); c.copy(cD).lerp(cL, v < 0 ? .25 : .55 + v * 3); col.push(c.r, c.g, c.b); });
       if (i) for (let k = 0; k + 1 < P; k++) { const a = n + (i - 1) * P + k, b = a + P; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
     n += pts.length * P; }
