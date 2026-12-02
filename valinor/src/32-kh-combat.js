@@ -521,6 +521,19 @@ function setHero(h) {
   if (h === 'gandalf') { if (SORA.list && KH_SORA_IDS.every(i => SORA.clips[i])) soraActs(); else if (khOn()) loadSora(KH_SORA_IDS).then(ok => { if (ok) { soraActs(); if (hob.skin) hob.skin.cur = ''; } }); }
   syncPauseBtns(); banner(h === 'sora' ? 'SORA' : 'GANDALF', 1.2); S.click();
 }
+// Valinor's own Gandalf (no model of yours, as on a phone): each blow of the combo is a real cut of the blade, with the duel's sword poses:
+// right to left, back left to right, down from overhead, up from below; the finisher a whole turn with the blade out
+const KH_CUTS = ['A', 'B', 'C', 'U'];
+function khPoseBuiltIn(dt) {
+  const H = hob; if (!khOn() || !KH.sword || HERO === 'sora' || (H.skin && H.skin.obj) || state === 'title' || state === 'map' || state === 'dying') return;
+  const A = KH.atk;
+  if (!A) { KH.sword.g.rotation.x = damp(KH.sword.g.rotation.x, 0, 14, dt); return; }
+  const u = clamp(A.t / A.dur, 0, 1), k = A.fin ? (A.air ? 'C' : 'A') : KH_CUTS[(A.air ? A.n % 2 : A.n) % 4], a = SP[k + '0'], b = SP[k + '1'], g = SP.guard;
+  const p = u < .25 ? lerpPose(g, a, smooth(u / .25)) : u < .65 ? lerpPose(a, b, smooth((u - .25) / .4)) : lerpPose(b, g, smooth((u - .65) / .35));
+  applyPose(H.armR, H.body, KH.sword.g, p, dt, 1e9);
+  if (A.fin && !A.air) H.body.rotation.y = p[2] - smooth(clamp((u - .2) / .55, 0, 1)) * TAU;   // (the finisher: round he goes, the blade sweeping all about him)
+  H.armL.rotation.z = .5 + (u > .25 && u < .65 ? .5 : 0); H.legL.rotation.x = -.35; H.legR.rotation.x = .25;   // (the other arm out for balance, a lunging stance)
+}
 function khAfterSkins() {
   soraBlade();
   const kh = khOn();

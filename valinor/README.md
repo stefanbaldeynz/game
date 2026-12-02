@@ -202,6 +202,8 @@ Open the game in the phone's browser. It plays sideways or upright, and goes ful
 - **Left thumb:** touch anywhere on the left side and drag to move. The stick appears where you put your thumb.
 - **Right thumb:** **JUMP** (green; hold for a higher jump, tap again in mid-air to double jump), **SPIN** (purple) and **FIRE** (red, with your rocket count).
 - **Pause** is the button at the top left. The pause screen has Resume, Restart, Quit, Music and the cheat buttons.
+- **The map:** on GitHub Pages your own BFME files aren't there, so the map is Valinor's own little diorama of Middle-earth. Beleriand is painted on in the same look (green land, grey and white mountains, cone-tree woods) west of the Blue Mountains: walk Gandalf over the west coast into it, or tap a place there.
+- **Fighting:** without your own models, Gandalf is Valinor's own figure, and every blow of the combo is a sweep of his blade.
 
 To get it onto your phone, the folder has to be on a web address, for example by turning on GitHub Pages for this repository. `serve.cmd` only answers your own computer.
 

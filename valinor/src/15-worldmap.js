@@ -118,7 +118,7 @@ function belH(x, z) {
   for (const [lx, ly, r] of BEL.lakes) if (Math.hypot(px - lx, py - ly) < r) h = Math.min(h, sea + .05);
   return BOARD && belCovers(x, z) && boardLand(x, z) ? Math.max(h, boardY(x, z) + .1) : h;   // (over the board's own land, never under it)
 }
-const meLand = (x, z) => BOARD ? boardLand(x, z) : coastAt(x, z) > 0;
+const meLand = (x, z) => BOARD ? boardLand(x, z) : coastAt(x, z) > .8;   // (on the diorama, where Gandalf may walk on it: Beleriand takes over from there, with no strip of shore between that's neither's)
 // the board's land west of its Ered Luin is what was left of Ossiriand: Beleriand is drawn over it, Ered Luin and all
 function belCovers(x, z) { if (!BELG || !BELG.luin) return false; const [px, py] = belAt(x, z); return px < BEL.luin + 95 && py < 645; }   // (all of it, and the whole of Ered Luin: one unbroken range)
 const belLand = (x, z) => { if (!BELG || (meLand(x, z) && !belCovers(x, z))) return false; const [px, py] = belAt(x, z); return belIn(px, py) && !BEL.lakes.some(([lx, ly, r]) => Math.hypot(px - lx, py - ly) < r); };
@@ -188,10 +188,11 @@ function belMountains(X0, Y0, W, H) {
 }
 const belM = (px, py, A = 'E') => { const G = BELG && BELG.mg; if (!G) return 0; const x = clamp(px - G.X0, 0, G.W - 1.001), y = clamp(py - G.Y0, 0, G.H - 1.001), i = x | 0, j = y | 0, u = x - i, v = y - j, D = G[A], W = G.W; return (D[j * W + i] * (1 - u) + D[j * W + i + 1] * u) * (1 - v) + (D[(j + 1) * W + i] * (1 - u) + D[(j + 1) * W + i + 1] * u) * v; };
 // the mountains painted over the ground: blue-grey rock, dark on the shadowed side, snow white on the heights; Thangorodrim black and burnt
-function belPaintMountains(g, c, K) {
+function belPaintMountains(g, c, K, dio) {
   const G = BELG.mg, id = g.getImageData(0, 0, c.width, c.height), D = id.data, f = belHS() / BELG.s * .45, Lx = -.55, Ly = -.6, Lz = .58;
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  const RS = [34, 36, 60], RM = [92, 96, 124], RL = [176, 180, 204], SS = [118, 128, 172], SL = [244, 247, 255], TD = [40, 30, 30], TL = [120, 78, 56];
+  const [RS, RM, RL, SS, SL, TD, TL] = dio ? [[70, 66, 58], [126, 120, 108], [176, 170, 156], [196, 200, 214], [246, 246, 252], [44, 34, 34], [110, 72, 54]]   /* (on the diorama: its own grey-brown rock and white snow) */
+    : [[34, 36, 60], [92, 96, 124], [176, 180, 204], [118, 128, 172], [244, 247, 255], [40, 30, 30], [120, 78, 56]];
   for (let j = 1; j < G.H - 1; j++) for (let i = 1; i < G.W - 1; i++) {
     const k = j * G.W + i, e = G.E[k]; if (e < .03) continue;
     const a = smooth(clamp((e - .02) / .4, 0, 1)), nx = -(G.E[k + 1] - G.E[k - 1]) * .5 * f, ny = -(G.E[k + G.W] - G.E[k - G.W]) * .5 * f, sh = clamp((nx * Lx + ny * Ly + Lz) / Math.hypot(nx, ny, 1) * 1.15, 0, 1);
@@ -268,8 +269,13 @@ function buildBeleriand(guide) {
   const rnd = (() => { let q = 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
   const lands = [BELG.coast, ...BELG.isles], landPath = () => { g.beginPath(); for (const P of lands) { P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); } };
   // the shallows round the coast (as the board has them), then the land
-  if (!boardLook) { landPath(); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = 'rgba(150,140,70,.35)'; g.stroke(); }   // (on the board, the coast is painted afterwards: see belCoast)
-  landPath(); g.fillStyle = boardLook ? '#4a6a32' : '#cfc58c'; g.fill();
+  // with no board (a phone, or anyone without the BFME files): painted as the little diorama of Middle-earth is, green land, grey and white mountains,
+  // dark woods of cone trees, a sand shore, so the two read as one map
+  const dio = !boardLook && !BEL_IMG && !guide;
+  if (dio) { landPath(); g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(164,208,240,.45)'; g.stroke(); }
+  else if (!boardLook) { landPath(); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = 'rgba(150,140,70,.35)'; g.stroke(); }   // (on the board, the coast is painted afterwards: see belCoast)
+  landPath(); g.fillStyle = boardLook ? '#4a6a32' : dio ? '#5f9440' : '#cfc58c'; g.fill();
+  if (dio) { landPath(); g.lineWidth = 3.2; g.strokeStyle = '#d8c890'; g.stroke(); }
   const what = (px, py) => {   // (grass, forest, rock or snow, here)
     const m = 0;   // (the mountains are painted afterwards, over everything)
     const north = BELG.top < 30 ? clamp((70 + 22 * Math.sin(px * .035) + 12 * Math.sin(px * .09 + 1) - py) / 45, 0, 1) : 0;   // (the far north: snow and bare rock, as the board's own north)
@@ -287,6 +293,11 @@ function buildBeleriand(guide) {
       g.drawImage(tmp, px - S / 2, py - S / 2, S, S);
     }
     g.restore(); belPaintMountains(g, c, K); belCoast(g, c, lands);
+  } else if (dio) {
+    g.save(); landPath(); g.clip();
+    for (let i = 0; i < 14000; i++) { const x = PX0 + rnd() * PW, y = PY0 + rnd() * PH; g.fillStyle = rnd() < .5 ? 'rgba(40,80,24,.22)' : 'rgba(150,200,100,.2)'; g.fillRect(x, y, 2.2, 2.2); }   // (the grass, mottled as the diorama's facets are)
+    for (const P of BEL.woods) { path(P); g.closePath(); g.fillStyle = '#3e6030'; g.fill(); }
+    g.restore(); belPaintMountains(g, c, K, true);
   } else {
     for (let i = 0; i < 9000; i++) { const x = PX0 + rnd() * PW, y = PY0 + rnd() * PH; g.fillStyle = rnd() < .5 ? 'rgba(120,110,40,.12)' : 'rgba(255,250,200,.18)'; g.fillRect(x, y, 1.2, 1.2); }
     { const gr = g.createLinearGradient(0, 66, 0, 120); gr.addColorStop(0, 'rgba(225,232,220,.9)'); gr.addColorStop(1, 'rgba(225,232,220,0)'); g.fillStyle = gr; g.fillRect(0, 60, 840, 60); }
@@ -305,10 +316,11 @@ function buildBeleriand(guide) {
     for (const R of BEL.rivers) if (boardLook) belRiver(g, R); else { path(R); g.lineWidth = 1.6; g.strokeStyle = '#3a6ab8'; g.stroke(); }
     for (const [x, y, r] of BEL.lakes) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = boardLook ? '#2a5a90' : '#3a6ab8'; g.fill(); g.lineWidth = 1; g.strokeStyle = boardLook ? '#8ac0d8' : '#24467e'; g.stroke(); }
     for (const R of BEL.lava) { path(R); g.lineWidth = 2.4; g.strokeStyle = '#f0a020'; g.stroke(); g.lineWidth = .8; g.strokeStyle = '#ffe070'; g.stroke(); }
-    for (const R of BEL.borders) { path(R); g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.3)'; g.stroke(); g.lineWidth = 2.4; g.strokeStyle = 'rgba(6,6,4,.9)'; g.stroke(); }   // (the land's borders, thick and black as the board's)
+    if (!dio) for (const R of BEL.borders) { path(R); g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.3)'; g.stroke(); g.lineWidth = 2.4; g.strokeStyle = 'rgba(6,6,4,.9)'; g.stroke(); }   // (the land's borders, thick and black as the board's)
     // the names: dark lettering, as the board's own region names are
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const [t, x, y, sz, rot] of BEL.names) { if (BELG.luin && t === 'ERED LUIN') continue; g.save(); g.translate(x, y); g.rotate(rot); g.font = `bold ${boardLook ? sz * 1.2 : sz}px Georgia, 'Times New Roman', serif`; const sp = t.split('').join(sz > 16 ? String.fromCharCode(8202, 8202) : String.fromCharCode(8202));
+      if (dio) { g.lineWidth = 3; g.strokeStyle = 'rgba(20,34,12,.75)'; g.strokeText(sp, 0, 0); g.fillStyle = '#fff6d8'; g.fillText(sp, 0, 0); g.restore(); continue; }   /* (on the diorama's green: pale letters edged dark) */
       if (!boardLook) { g.lineWidth = 3; g.strokeStyle = 'rgba(240,232,180,.7)'; g.strokeText(sp, 0, 0); } g.fillStyle = boardLook ? 'rgba(6,7,4,.9)' : '#20301a'; g.fillText(sp, 0, 0); g.restore(); }   // (on the board: plain black letters, as its own names are)
     for (const [t, x, y] of BEL.places) { g.beginPath(); if (!BEL_STOPS.some(q => q[1] === t.toUpperCase())) g.arc(x, y, 1.6, 0, TAU);   /* (the great places have their gold discs) */ g.fillStyle = boardLook ? 'rgba(6,7,4,.9)' : '#20301a'; g.fill(); g.font = `italic bold ${boardLook ? 9 : 7}px Georgia, serif`; if (!boardLook) { g.lineWidth = 2; g.strokeStyle = 'rgba(240,232,180,.7)'; g.strokeText(t, x, y + 7); } g.fillStyle = boardLook ? 'rgba(6,7,4,.88)' : '#20301a'; g.fillText(t, x, y + 7); }
   }
@@ -319,16 +331,17 @@ function buildBeleriand(guide) {
   { const id = g.getImageData(0, 0, c.width, c.height), D = id.data;
     for (let j = 0; j < c.height; j += 2) for (let i = 0; i < c.width; i += 2) { const px = PX0 + i / K, py = PY0 + j / K, x = BELG.x0 + (px - BEL.luin) * s, z = BELG.z0 + (py - 370) * s; const ml = meLand(x, z), cov = ml && belCovers(x, z), al = !ml ? 1 : !cov ? 0 : clamp((BEL.luin + 95 - px) / 28, 0, 1); if (al < 1) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const o = ((j + b) * c.width + i + a) * 4 + 3; D[o] = D[o] * al; } }   // (over the board's own land it fades out towards its east edge: no seam)
     g.putImageData(id, 0, 0); }
-  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = Math.min(8, MAX_ANI);
+  const tex = new THREE.CanvasTexture(c); tex.encoding = dio ? THREE.LinearEncoding : THREE.sRGBEncoding; tex.anisotropy = Math.min(8, MAX_ANI);   // (the diorama's colours are taken as they are, as its own vertex colours are)
   // the ground, raised into its mountains
   BELG.ranges = ranges;
   const wx0 = BELG.x0 + (PX0 - BEL.luin) * s, wz0 = BELG.z0 + (PY0 - 370) * s, W = PW * s, H = PH * s, geo = new THREE.PlaneGeometry(W, H, 210, 165); geo.rotateX(-Math.PI / 2); geo.translate(wx0 + W / 2, 0, wz0 + H / 2);
   const P_ = geo.attributes.position; for (let i = 0; i < P_.count; i++) P_.setY(i, belH(P_.getX(i), P_.getZ(i))); geo.computeVertexNormals();
-  const land = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: .02, transparent: true, side: THREE.DoubleSide, color: boardLook || BEL_IMG ? 0xffffff : 0xd4ccb4 })); BELG.g.add(land);
-  // (on the parchment, the woods' trees)
+  const land = new THREE.Mesh(geo, dio ? ps1(new THREE.MeshPhongMaterial({ map: tex, alphaTest: .02, transparent: true, side: THREE.DoubleSide, flatShading: true, shininess: 0, specular: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }))   /* (faceted as the diorama is, and drawn over its shore where they meet) */
+    : new THREE.MeshLambertMaterial({ map: tex, alphaTest: .02, transparent: true, side: THREE.DoubleSide, color: boardLook || BEL_IMG ? 0xffffff : 0xd4ccb4 })); BELG.g.add(land);
+  // (on the parchment, and the diorama's green, the woods' trees: on the diorama, its own cone trees, as thick as its own woods)
   const trees = [], m4 = new THREE.Matrix4();
-  if (!boardLook && !BEL_IMG) for (const P of BEL.woods) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); for (let i = 0; i < 70; i++) { const px = lerp(Math.min(...xs), Math.max(...xs), rnd()), py = lerp(Math.min(...ys), Math.max(...ys), rnd()); if (!polyIn(px, py, P)) continue; const x = BELG.x0 + (px - BEL.luin) * s, z = BELG.z0 + (py - 370) * s; if (!belLand(x, z)) continue; const k = (.5 + rnd() * .5) * s / .09; trees.push(m4.clone().makeScale(k, k, k).setPosition(x, belH(x, z) + .55 * k, z)); } }
-  if (trees.length) { const im = new THREE.InstancedMesh(new THREE.ConeGeometry(.45, 1.3, 6), lam(0x2e6a2c), trees.length); trees.forEach((m, i) => im.setMatrixAt(i, m)); BELG.g.add(im); }
+  if (!boardLook && !BEL_IMG) for (const P of BEL.woods) { const xs = P.map(p => p[0]), ys = P.map(p => p[1]), n = dio ? Math.min(900, (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) * s * s * .45) : 70; for (let i = 0; i < n; i++) { const px = lerp(Math.min(...xs), Math.max(...xs), rnd()), py = lerp(Math.min(...ys), Math.max(...ys), rnd()); if (!polyIn(px, py, P)) continue; const x = BELG.x0 + (px - BEL.luin) * s, z = BELG.z0 + (py - 370) * s; if (!belLand(x, z) || dio && belM(px, py) > .3) continue; const k = dio ? .7 + rnd() * .6 : (.5 + rnd() * .5) * s / .09; trees.push(m4.clone().makeScale(k, k, k).setPosition(x, belH(x, z) + (dio ? .8 : .55) * k, z)); } }
+  if (trees.length) { const im = new THREE.InstancedMesh(dio ? new THREE.ConeGeometry(.6, 1.7, 6) : new THREE.ConeGeometry(.45, 1.3, 6), lam(0x2e6a2c), trees.length); trees.forEach((m, i) => im.setMatrixAt(i, m)); BELG.g.add(im); }
   for (const [px, py] of BEL.thango) { const x = BELG.x0 + (px - BEL.luin) * s, z = BELG.z0 + (py - 370) * s, gl = glowSprite(0xff6a10, 4 * s / .09, .7); gl.position.set(x, belH(x, z) + .6, z); BELG.g.add(gl); }
   // the sea's names, out on the water
   for (const [t, px, py, rot] of BEL.sea) { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const q = cv.getContext('2d'); q.font = `italic bold ${t.length > 14 ? 40 : 32}px Georgia, serif`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = 'rgba(200,220,255,.75)'; q.fillText(t, 256, 32);
@@ -841,7 +854,7 @@ function useWorldPic(img, info) {
     if (water) { g.fillStyle = 'rgba(190,210,235,.5)'; g.fillText(sp, 0, 0); } else { g.lineJoin = 'round'; g.lineWidth = K * 1.6 * sx; g.strokeStyle = 'rgba(225,215,170,.42)'; g.strokeText(sp, 0, 0); g.fillStyle = 'rgba(10,10,6,.88)'; g.fillText(sp, 0, 0); } g.restore(); };   // (dark letters with a faint light edge, set into the land)
   for (const [t, x, y, sz, rot] of WP.names) write(t, x, y, sz, rot, false);
   for (const [t, x, y, sz, rot] of WP.sea) write(t, x, y, sz, rot, true);
-  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = Math.min(8, MAX_ANI);
+  const tex = new THREE.CanvasTexture(c); tex.encoding = dio ? THREE.LinearEncoding : THREE.sRGBEncoding; tex.anisotropy = Math.min(8, MAX_ANI);   // (the diorama's colours are taken as they are, as its own vertex colours are)
   // the ground, one sheet over the height grid
   const W = (GW - 1) * step, H = (GH - 1) * step, x0 = -W / 2, z0 = -H / 2, geo = new THREE.PlaneGeometry(W, H, GW - 1, GH - 1); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 0);
   const P_ = geo.attributes.position; for (let i = 0; i < P_.count; i++) P_.setY(i, h[i]); geo.computeVertexNormals();
