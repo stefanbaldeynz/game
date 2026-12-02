@@ -96,14 +96,14 @@ function buildMenegrothIn(L, TH) {
   // repeated pieces, instanced: IB(geometry, material, shadow?) gathers [s, x, y, sx, sy, sz, turn] and draws them all at once at the end
   const IBS = [], IB = (geo, mat, shadow = false) => { const b = { geo, mat, shadow, list: [] }; IBS.push(b); return (s, x, y, sx = 1, sy = sx, sz = sx, r = 0) => { const q = tw(s, x, y); b.list.push([q.x, q.y, q.z, sx, sy, sz, r]); }; };
   const face = sd => sd > 0 ? PI / 2 : -PI / 2;   // (a thing on the cave's wall turned to face the river)
-  const GV = [], FL = [], ELF = [];   // (ivy [s, x, top, length, turn]; glowing flowers [s, x, y, colour]; elves [s, x, y, turn, robe colour, hooded])
-  const box = (s, x, y, w, h, d, m = stone, a = 0) => { const q = tw(s, x, y), b = part(GEO_BOX, m, scene, q.x, q.y + h / 2, q.z, w, h, d); b.rotation.y = a; return b; };   // (w across x, d along s, its foot at y)
+  const GV = [], FL = [], ELF = [], MR = [];   // (ivy [s, x, top, length, turn]; glowing flowers [s, x, y, colour]; elves [s, x, y, turn, robe colour, hooded]; moss along the rails (nkMossStrip))
+  const box = (s, x, y, w, h, d, m = stone, a = 0) => { const q = tw(s, x, y), b = part(nkRBox(w, h, d), m, scene, q.x, q.y + h / 2, q.z); b.rotation.y = a; return b; };   /* (its edges rounded off) */   // (w across x, d along s, its foot at y)
   const solid = (s0, s1, x0, x1, top, bot) => B.push([Math.min(s0, s1), Math.max(s0, s1), Math.min(x0, x1), Math.max(x0, x1), top, 'wall', bot]);
   const tierY = s => 10 * (ngSS(-29, -17, s) + ngSS(14, 26, s) + ngSS(35, 47, s));   // (the banks' height, smoothed: the roof rises with it)
   const roofY = (s, x) => tierY(s) + 16 + 26 * Math.sqrt(Math.max(0, 1 - (x / (mgHW(s) + 2)) ** 2));
   const inPlaza = (s, x, m = 2) => [MG.P1, MG.P2, MG.P3].some(p => Math.hypot(s - p[0], x - p[1]) < p[3] + m);
   // the pieces: balustrades (a plinth, little columns, a rail), lamp posts, lanterns, the homes' arches, the elves
-  const BAL = new THREE.CylinderGeometry(.08, .1, 1, 6).translate(0, .5, 0), baluster = IB(BAL, stone), rail = IB(GEO_BOX, stoneL, true), plinth = IB(GEO_BOX, stoneS), moss = IB(GEO_BOX, lam(0x4a6430, { emissive: 0x0a1004 }));
+  const BAL = new THREE.CylinderGeometry(.08, .1, 1, 6).translate(0, .5, 0), baluster = IB(BAL, stone), rail = IB(nkRBox(1, 1, 1), stoneL, true), plinth = IB(nkRBox(1, 1, 1), stoneS), moss = IB(GEO_BOX, lam(0x4a6430, { emissive: 0x0a1004 }));
   const post = IB(new THREE.CylinderGeometry(.07, .1, 1, 6).translate(0, .5, 0), iron), lantern = IB(new THREE.CylinderGeometry(.2, .16, .46, 6), lampM), lcap = IB(new THREE.ConeGeometry(.26, .28, 6), iron);
   const lampPost = (s, x, y, h = 2.4) => { post(s, x, y, 1, h, 1); lantern(s, x, y + h + .25); lcap(s, x, y + h + .62); glow(s, x, y + h + .25, 2.4, 0xffc870, .75); glow(s, x, y + h + .25, 5.5, 0xc78536, .12); };
   const wallLamp = (s, x, y, sd) => { post(s, x - sd * .25, y, 1, .5, 1); lantern(s, x - sd * .5, y + .2); lcap(s, x - sd * .5, y + .58); glow(s, x - sd * .5, y + .2, 2.6, 0xffc870, .85); };
@@ -111,9 +111,9 @@ function buildMenegrothIn(L, TH) {
   const balRun = (s0, x0, s1, x1, y, h = 1.1) => { const l = Math.hypot(s1 - s0, x1 - x0), n = Math.max(1, Math.round(l / .45)), alongS = Math.abs(s1 - s0) >= Math.abs(x1 - x0), sm = (s0 + s1) / 2, xm = (x0 + x1) / 2;
     plinth(sm, xm, y + .12, alongS ? .5 : l, .24, alongS ? l : .5); rail(sm, xm, y + h - .1, alongS ? .44 : l + .02, .18, alongS ? l + .02 : .44);
     for (let k = 0; k < n; k++) { const u = (k + .5) / n; baluster(lerp(s0, s1, u), lerp(x0, x1, u), y + .24, 1, h - .42, 1); }
-    if (Math.random() < .15) moss(sm + rand(-l, l) * .2, xm, y + h - .02, alongS ? .48 : l * .4, .05, alongS ? l * .4 : .48); };
+    if (Math.random() < .3) MR.push({ w: .46, pts: [0, .25, .5, .75, 1].map(u => tw(lerp(s0, s1, u), lerp(x0, x1, u), y + h).toArray()) }); };   // (moss draped on the rail here and there)
   // --- the ground: the banks' warm stone and paving, the walls' rock warm brown low down near the homes' lamps, going cool blue-grey up into the dark
-  groundMesh(T_, TX.hdStone || TX.marble, (k, sl, y) => { if (k === 'w') return [.3, .34, .36]; if (k === 'p') return [1.12, 1, .8]; if (k === 's') return [1.05, .95, .76]; if (k === 'g') return [.96, .86, .66];
+  groundMesh(T_, TX.mgFlags || (TX.mgFlags = nkFlagTex('#c6bca6', '#9e927a', '#524634')), (k, sl, y) => { if (k === 'w') return [.3, .34, .36]; if (k === 'p') return [1.12, 1, .8]; if (k === 's') return [1.05, .95, .76]; if (k === 'g') return [.96, .86, .66];
     const t = clamp((y - 6) / 34, 0, 1); return [lerp(.92, .52, t), lerp(.76, .6, t), lerp(.6, .7, t)]; }, 4, t => slopeGround(t, TX.hdRock || TX.rock, 1 / 8));
   // --- the roof: a rough vault over the whole cavern, rising with the tiers; warm over the lamps low down, cool blue-grey up in the dark; stone icicles
   { const n1 = 28, n2 = 90, pos = [], col = [], idx = [];
@@ -169,13 +169,15 @@ function buildMenegrothIn(L, TH) {
   //     half-open oak; balconies with balustrades, hanging ivy and pots of flowers; the odd curtain; lanterns by doors, benches and planters at their feet
 
   { const DF = mgArchFill(1.2, 3.9), DR = mgArchRing(1.2, 3.9, .26, .32), DR2 = mgArchRing(1.02, 3.66, .1, .22), WF = mgArchFill(.55, 2.2), WR = mgArchRing(.55, 2.2, .16, .24);
-    const fac = IB(GEO_BOX, stone, true), doorFill = [IB(DF, dark), ...glowD.map(m => IB(DF, m))], winFill = [IB(WF, dark), ...glowD.map(m => IB(WF, m))], frame = IB(DR, stoneL), frame2 = IB(DR2, stoneL), wframe = IB(WR, stoneL);
+    const facG = (() => { const sh = new THREE.Shape(), w = 3.3, h = 16.2; sh.moveTo(-w, 0); sh.lineTo(w, 0); sh.lineTo(w, h); sh.quadraticCurveTo(w * .9, h + 2.4, 0, h + 3.4); sh.quadraticCurveTo(-w * .9, h + 2.4, -w, h); sh.lineTo(-w, 0);   /* (a house's front: its top rising to a point, every edge rounded) */
+      const g = new THREE.ExtrudeGeometry(sh, { depth: .36, bevelEnabled: true, bevelThickness: .12, bevelSize: .12, bevelSegments: 2, curveSegments: 8 }); g.translate(0, 0, -.18); g.rotateY(-PI / 2); return g; })();
+    const fac = IB(facG, stone, true), doorFill = [IB(DF, dark), ...glowD.map(m => IB(DF, m))], winFill = [IB(WF, dark), ...glowD.map(m => IB(WF, m))], frame = IB(DR, stoneL), frame2 = IB(DR2, stoneL), wframe = IB(WR, stoneL);
     const col = IB(new THREE.CylinderGeometry(.09, .11, 1, 8).translate(0, .5, 0), stoneL), capB = IB(GEO_BOX, stoneL), fin = IB(new THREE.OctahedronGeometry(1, 0), gold), leaf = IB(GEO_BOX, wood), curtain = IB(new THREE.PlaneGeometry(1, 1), lam(0x3a1810, { emissive: 0x1a0804 }));
     const slab = IB(GEO_BOX, stone, true), pot = IB(new THREE.CylinderGeometry(.22, .16, .34, 8), stoneS), bench = IB(GEO_BOX, stoneS);
     const robes = [0xf4f2ee, 0xa8c4e0, 0xb8b8c4, 0xe8eef8];
     for (const sd of [-1, 1]) { const side = sd < 0 ? 'L' : 'R', r = face(sd);
       for (let s = -72; s < MG.HALL[0] - 2; s += rand(7, 9)) { if (MG.ST.some(([sdd, a, b]) => sdd === side && s > a - 3 && s < b + 3)) continue; const y = mgBank(side, s), wx = sd * (mgHW(s) + .1), fx = wx - sd * .32, floors = Math.random() < .5 ? 3 : 2;
-        fac(s, wx, y + 9, .6, 18, 6.6); box(s, wx - sd * .15, y + 17.4, .5, .5, 7, stoneL);   // (the house's front in the rock, a cornice)
+        fac(s, wx, y, 1, 1, 1, sd > 0 ? 0 : PI); box(s, wx - sd * .15, y + 16, .5, .4, 6.9, stoneL);   // (the house's front in the rock, pointed over its top storey, a carved band)
         const open = Math.random() < .35, lit = Math.random() < .8;
         doorFill[lit ? 1 : 0](s, fx, y, 1, 1, 1, r); frame(s, fx + sd * .02, y, 1, 1, 1, r); frame2(s, fx - sd * .02, y, 1, 1, 1, r);
         if (open) { const hx = fx - sd * .1, a = r + sd * .9; leaf(s - 1.05 * Math.cos(.9), hx - sd * .55 * Math.sin(.9), y + 1.6, .12, 3.2, 1.15, a); }   // (an oak door swung half open)
@@ -234,9 +236,24 @@ function buildMenegrothIn(L, TH) {
     for (const [s, y] of [[96, y0 + 8], [122, y0 + 14], [150, y0 + 20]]) { box(s, 0, y, 26, .8, 3, farM); glow(s - 1.6, -12, y + 1.2, 3, 0xffc870, .7); glow(s - 1.6, 12, y + 1.2, 3, 0xffc870, .7); }
     const wins = []; for (let k = 0; k < 200; k++) { const sd = Math.random() < .5 ? -1 : 1, cs = rand(80, 165), cy = y0 + rand(2, 40); for (let j = 0; j < 3; j++) { const q = tw(cs + rand(-2, 2), sd * 30.9, cy + rand(-1.5, 1.5)); wins.push([q.x, q.y, q.z, .4, .55, .4, 0]); } } instanced(GEO_BOX, winF, wins);
     glow(110, 0, y0 + 20, 60, 0x6990a9, .25); }
+  // --- the rock where the banks step up and the river falls: rounded boulders piled along every step's face so none is a straight cut, moss over
+  //     their tops (in their own paint); ivy hanging down each face from the tier above, moss and ferns along its edge; boulders either side of each fall
+  { TX.mgRock = TX.mgRock || nkRockTex('#c8b698', '#9c8a6c', '#665846'); const rkM = nkRockMat(TX.mgRock, TX.ngMoss, { size: 9, mossSize: 5 }), BG = [0, 1, 2, 3, 4, 5].map(v => nkBoulderGeo(v)), bl = BG.map(() => []), IVY = [], tufts = [];
+    const pile = (s, x, y, r, h, block) => { const q = tw(s, x, y - .8), p = []; nkStack(p, q, r, h + .8); for (const e of p) bl[e[0]].push(e.slice(1)); if (block) solid(s - r * .7, s + r * .7, x - r * .7, x + r * .7, y + h, y - 2); };
+    const south = (() => { const a = tw(0, 0, 0), b = tw(-1, 0, 0); return Math.atan2(b.z - a.z, b.x - a.x); })();   /* (the way the faces look: down the river) */
+    for (const sd of [-1, 1]) { const side = sd < 0 ? 'L' : 'R';
+      for (const [s0] of MG.BANK[side]) { if (s0 < -900) continue; const lo = mgBank(side, s0 - 3), hi = mgBank(side, s0 + 3), rx = mgRiver(s0);
+        for (let ax = MG.RW + 2.4; ax < mgHW(s0) - 5.6; ax += rand(1.8, 2.8)) { const x = rx + sd * ax; if (mgStair(s0 - 2, x) || mgStair(s0 + 2, x) || MG.BR.some(([bs]) => Math.abs(bs - s0) < 4)) continue;
+          const r = rand(1.1, 2.1); pile(s0 - rand(.4, 1.2), x, lo, r, hi - lo + rand(-2, .6), true); if (Math.random() < .5) pile(s0 + rand(.6, 1.6), x + rand(-1, 1), hi, rand(.7, 1.3), rand(.8, 1.8), false);   // (in front of the face, and small ones along its top)
+          if (Math.random() < .7) { const q = tw(s0 + .2, x + rand(-1, 1), hi + .1); IVY.push([q.x, q.y, q.z, rand(3, hi - lo - 1), south, rand(1.4, 2.8)]); }
+          for (let k = 0; k < 2; k++) { const q = tw(s0 + rand(.4, 2), x + rand(-1.4, 1.4), hi); tufts.push([q.x, q.y, q.z, rand(.6, 1)]); } } } }
+    for (let i = 1; i < MG.WAT.length; i++) { const [s0, h] = MG.WAT[i], lo = MG.WAT[i - 1][1], rx = mgRiver(s0); for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) pile(s0 + rand(-2.5, 1.5), rx + sd * (MG.RW + rand(-.4, .8)), lo - .5, rand(.9, 1.7), h - lo + rand(-.5, 1.2), false); }
+    BG.forEach((g, v) => { if (bl[v].length) { const m = nkInst(g, rkM, bl[v]); m.castShadow = m.receiveShadow = true; } });
+    nkIvy([...IVY, ...GV.map(([s, x, top, len, r]) => { const q = tw(s, x, top); return [q.x, q.y, q.z, len * 1.3, Math.atan2(Math.cos(r), Math.sin(r)), rand(1, 1.8)]; })]);
+    nkMossStrip(MR, TX.ngMoss); nkTufts(tufts, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: 0xc8e0a0 }); }
   // --- ivy hanging off the balconies and the bridges' sides; glowing flowers, blue and pink, by the homes
-  { const iv = IB(new THREE.PlaneGeometry(1, 1).translate(0, -.5, 0), ps1(new THREE.MeshLambertMaterial({ map: TX.mgIvy, color: 0xa8c888, emissive: 0x0e1a08, alphaTest: .45, side: THREE.DoubleSide })));
-    for (const [s, x, top, len, r] of GV) iv(s, x, top, rand(.8, 1.4), len, 1, r);
+  {
+
     const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.11, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), FL.length * 3), C3 = new THREE.Color(); let i = 0;
     for (const [s, x, y, col] of FL) for (let k = 0; k < 3; k++) { const q = tw(s + rand(-.3, .3), x + rand(-.3, .3), y + rand(0, .25)); fl.setMatrixAt(i, _m4.makeTranslation(q.x, q.y, q.z)); fl.setColorAt(i++, C3.set(col)); }
     fl.instanceColor.needsUpdate = true; fl.frustumCulled = false; scene.add(fl); for (const [s, x, y, col] of FL.filter((_, k) => k % 3 === 0)) glow(s, x, y + .2, 1.6, col, .5); }
@@ -247,6 +264,7 @@ function buildMenegrothIn(L, TH) {
 }
 // what moves: the river's water and falls running, foam and mist at the foot of each fall, the hanging lanterns swaying; falling into the river puts you back on the bank
 function updateMenegrothIn(dt, TH) {
+  NK.uT.value = T;   // (the ivy and ferns swaying)
   if (TH.flow) TH.flow.offset.y -= dt * .25; if (TH.mgFall) TH.mgFall.offset.y += dt * 1.4;
   for (const [s, x] of TH.mgFoam || []) { if (Math.random() < dt * 10) { const p = tw(s + rand(-1, 1), x + rand(-MG.RW, MG.RW), mgWater(s) + .1); fx.spawn(p.x, p.y, p.z, rand(-1, 1), rand(1, 2.4), rand(-1, 1), rand(.6, 1.1), .3, .1, [.9, .96, 1], [.75, .9, .95], 6, .3); }
     if (Math.random() < dt * 1.2) smoke.spawn(...tw(s + rand(-1.5, 1.5), x + rand(-MG.RW, MG.RW), mgWater(s) + rand(.2, 1)).toArray(), rand(-.3, .3), rand(.3, .6), rand(-.3, .3), rand(2.5, 4), 1.2, 3.5, [.86, .94, 1], [.8, .9, .96], -.05, .07); }   // (mist)

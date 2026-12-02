@@ -223,3 +223,16 @@ function nkMossStrip(runs, mossT, o = {}) {
   if (!n) return null; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const t = mossT.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; const m = new THREE.Mesh(geo, ps1(new THREE.MeshLambertMaterial({ map: t, vertexColors: true, side: THREE.DoubleSide, emissive: 0x0a1406 }))); m.receiveShadow = true; m.userData.keep = true; scene.add(m); return m;
 }
+// a block with its edges rounded off (about .15-.3 m, less on small ones), centred, w across, h up, d deep; made once per size
+const NK_RBG = new Map();
+function nkRBox(w, h, d) { const k = [w, h, d].map(v => v.toFixed(2)).join(); if (NK_RBG.has(k)) return NK_RBG.get(k); const r = Math.min(.28, Math.min(w, h, d) * .22), q = r * .4, sh = new THREE.Shape(), hw = Math.max(.005, w / 2 - r - q), hh = Math.max(.005, h / 2 - r - q), w2 = hw + q, h2 = hh + q;
+  sh.moveTo(-hw, -h2); sh.lineTo(hw, -h2); sh.absarc(hw, -hh, q, -Math.PI / 2, 0); sh.lineTo(w2, hh); sh.absarc(hw, hh, q, 0, Math.PI / 2); sh.lineTo(-hw, h2); sh.absarc(-hw, hh, q, Math.PI / 2, Math.PI); sh.lineTo(-w2, -hh); sh.absarc(-hw, -hh, q, Math.PI, Math.PI * 1.5);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(.01, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 2, curveSegments: 3 }); g.translate(0, 0, -(d - 2 * r) / 2); NK_RBG.set(k, g); return g; }
+// flagstones laid every which way: irregular rounded stones of a few sizes, mortar and moss between (a picture with no grid in it), in three tones
+function nkFlagTex(lit, mid, joint) {
+  return hdTex(256, 256, g => { g.fillStyle = joint; g.fillRect(0, 0, 256, 256); const P_ = []; for (let i = 0; i < 46; i++) P_.push([sr() * 256, sr() * 256]);
+    const near = (x, y) => { let a = 1e9, b = 1e9, k = 0; for (let i = 0; i < P_.length; i++) for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const d = Math.hypot(x - P_[i][0] - ox, y - P_[i][1] - oy); if (d < a) { b = a; a = d; k = i; } else if (d < b) b = d; } return [b - a, k]; };
+    const img = g.getImageData(0, 0, 256, 256), L = new THREE.Color(lit), M = new THREE.Color(mid), J = new THREE.Color(joint), shade = P_.map(() => .82 + sr() * .3);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const [e, k] = near(x, y), t = clamp((e - 1.5) / 5, 0, 1), c = M.clone().lerp(L, t * .7).multiplyScalar(shade[k] * (.94 + Math.random() * .1)); if (e < 2.4) c.lerp(J, 1 - e / 2.4); const o = (y * 256 + x) * 4; img.data[o] = c.r * 255; img.data[o + 1] = c.g * 255; img.data[o + 2] = c.b * 255; img.data[o + 3] = 255; }
+    g.putImageData(img, 0, 0); grit(g, 256, 256, 2500, .05); });
+}
