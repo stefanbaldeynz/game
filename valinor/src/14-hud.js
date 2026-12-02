@@ -140,7 +140,7 @@ function animHobbit(dt) {
     else { H.armL.rotation.z = 2.6 + Math.sin(T * 25) * .4; H.armR.rotation.z = -2.6 - Math.sin(T * 25) * .4; H.legL.rotation.x = .5; H.legR.rotation.x = -.5; }
     H.shadow.visible = false; return;
   }
-  if (P.spinT > 0) {
+  if (P.spinT > 0 && !khOn()) {   // (in the Kingdom Hearts fighting he cuts with the blade instead: khPoseBuiltIn)
     H.body.rotation.y += dt * 32; H.armL.rotation.z = 1.4; H.armR.rotation.z = -1.4;
     H.swirl.visible = !khOn(); H.swirl.rotation.y += dt * 40; H.swirl.material.opacity = Math.min(1, P.spinT * 4);
   } else H.body.rotation.y = 0;
