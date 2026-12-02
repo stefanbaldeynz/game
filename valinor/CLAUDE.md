@@ -77,7 +77,8 @@ The file names follow the old sections, so many places live in a file named afte
 | The Bridge of Khazad-dum, the Fall; the KH-style Witch-king, Sauron and Saruman; wargs | `src/31-moria-bridge.js` |
 | KH fighting, its effects, the Uruk-hai | `src/32-kh-combat.js` |
 | Menegroth's inside, the Thousand Caves: the zig-zag climb up the Esgalduin to Thingol's hall, after `concept/menegroth-caves.png` | `src/34-menegroth.js` |
-| Nargothrond's climb from the bridge to the doors, after `concept/nargothrond-gate.png`; the doors themselves after `concept/nargothrond-doors.png` (`?layout=adara`: the old one on the UT2004 map) | `src/33-nargothrond.js` |
+| Nargothrond's climb from the bridge to the doors (the courtyard, the rampart walks, the high path, the three tiers in the cave mouth: `NG_WALKS`, `ngPadExact`), after `concept/nargothrond-gate.png`; the doors themselves after `concept/nargothrond-doors.png` (`?layout=adara`: the old one on the UT2004 map) | `src/33-nargothrond.js` |
+| The nature kit, shared by the outdoor places: rounded boulders (`nkBoulderGeo`, `nkStack`), rock with moss on its tops (`nkRockMat`), ivy curtains, cloud-crowned trees, bushes, grass, flowers, draped moss, rounded blocks | `src/35-nature-kit.js` |
 
 ## Before you say it's done
 1. No console errors on the map or in the level you changed (headless Edge `--log-file`).
@@ -94,4 +95,5 @@ The file names follow the old sections, so many places live in a file named afte
 - Headless Edge: run it from bash and wait for it, because from PowerShell it hands itself off and returns at once. Don't use `--virtual-time-budget` for long runs (a pending download freezes its clock). `smoke.ps1` passes `--disable-background-timer-throttling` and friends, or a headless page's timers crawl and timeouts never fire.
 - `serve.ps1` serves one request at a time and can hang on a half-closed connection under the smoke test's load. `smoke.ps1` restarts it. If it hangs in normal play, say so rather than working around it. It can also stop answering after the laptop sleeps: start it again.
 - PowerShell: `${...}` inside double-quoted strings is expanded, so write JS template literals with single-quoted here-strings or the Edit tool. Commit messages go through `git commit -F file`.
+- Outdoor places: Stefan wants curved, organic shapes. No rectangular terraces, straight cut faces of the heightfield or grid-aligned paving, and no fluted columns or vertical-streak rock. Round the edges, and let moss grow on surfaces facing upwards. Use the nature kit (`src/35-nature-kit.js`) for rock and foliage.
 - (Stefan: add anything else Claude Code keeps getting wrong here.)
