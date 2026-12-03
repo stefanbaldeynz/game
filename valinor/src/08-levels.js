@@ -251,6 +251,7 @@ function belGround(c, s, x) {
   return [n, 'g'];
 }
 function belLayout(c) {
+  if (bkOwn(c.loc)) return bkLayout(c, BK_PLACES[c.loc]);   // (rebuilt after Stefan's paintings with the Beleriand kit: see 36-bel-kit.js; ?layout=<old> for the old one)
   if (c.loc === 'angband') return angbandLayout(c);
   if (c.loc === 'gondolin') return gondolinLayout(c);
   if (c.loc === 'nargo' && !NG_ADARA) return nargoLayout(c);   // (the climb in Stefan's painting: see NARGOTHROND)
