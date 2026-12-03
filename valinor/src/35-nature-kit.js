@@ -80,6 +80,27 @@ function nkBoulderGeo(v, detail = 3) {
     const k = .72 + .28 * clamp(.5 + .6 * _a.y, 0, 1); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return nkSmooth(g);
 }
+// an outcrop of rock: one mass from its foot to a rounded top (not boulders piled up), a unit round at its foot and A high. It tapers as it rises,
+// bulges in lobes that wander round it, and is weathered into soft shelves along its height (where the moss settles), its top a lumpy dome; it flares
+// a little at its foot. Darker low down and in its hollows by its corners' colour. Made once for each look and height, then scaled near evenly
+const NK_OC = new Map();
+function nkOutcropGeo(v, A) {
+  const key = v + '/' + A; if (NK_OC.has(key)) return NK_OC.get(key);
+  const sd = v * 2.37 + .9, NA = 30, NB = Math.max(10, Math.round(A * 7)), NC = 7, pos = [], col = [], idx = [], ph = v * .37;
+  const rad = (a, t, y) => { const f = ((y / .95 + ph) % 1 + 1) % 1, shelf = .075 * ngSS(0, .2, f) * (1 - ngSS(.25, 1, f));   /* (a shelf every metre or so of a unit-round rock) */
+    return (1 - .3 * t + .12 * (1 - ngSS(0, .45, y))) * (1 + .15 * Math.sin(a * 3 + sd + t * 2.2) + .07 * Math.sin(a * 5 - sd * 1.3 + t * 4) + .04 * Math.sin(a * 9 + t * 7)) * (1 + shelf); };
+  const put = (a, r, y) => { const x = Math.cos(a) * r, z = Math.sin(a) * r, n = nkNoise(x * 1.4, y * 1.4, z * 1.4, sd) * .1 + nkNoise(x * 3.3, y * 3.3, z * 3.3, sd * 1.7) * .04, k = 1 + n;
+    pos.push(x * k, y + n * .3, z * k); const c = clamp(.68 + .22 * Math.min(1, y / 1.5) + n * 1.6, .5, 1); col.push(c, c, c); };
+  const body = A * .88, rt = j => rad(0, 1, body);
+  for (let j = 0; j <= NB; j++) { const t = j / NB, y = t * body; for (let i = 0; i <= NA; i++) { const a = i / NA * TAU; put(a, rad(a, t, y), y); } }
+  for (let j = 1; j <= NC; j++) { const u = j / NC * Math.PI / 2; for (let i = 0; i <= NA; i++) { const a = i / NA * TAU, r = rad(a, 1, body) * Math.cos(u); put(a, r, body + Math.sin(u) * (A - body + .3 * rt()) * (1 + .15 * Math.sin(a * 2 + sd))); } }
+  for (let j = 0; j < NB + NC; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + NA + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  const out = nkSmooth(g.toNonIndexed()); NK_OC.set(key, out); return out;
+}
+// an outcrop from its foot (q, in the world) h high and r round, in one of four looks: pushes [geometry, [x, y, z, sx, sy, sz, turn]] onto out
+const NK_OCA = [1, 1.8, 3, 5, 8];
+function nkOutcrop(out, q, r, h, v) { const want = h / r; let A = NK_OCA[0]; for (const a of NK_OCA) if (Math.abs(Math.log(a / want)) < Math.abs(Math.log(A / want))) A = a; out.push([nkOutcropGeo(v ?? (Math.random() * 4 | 0), A), [q.x, q.y, q.z, r, h / A, r, rand(0, TAU), rand(-.07, .07), rand(-.07, .07)]]); }   // (each leaning a little)
 // instances turned every way: [x, y, z, sx, sy, sz, turn, tilt about x, tilt about z]
 function nkInst(geo, mat, list) {
   const im = new THREE.InstancedMesh(geo, mat, list.length), Q = new THREE.Quaternion(), E = new THREE.Euler(), S3 = new V3(), P3 = new V3();
