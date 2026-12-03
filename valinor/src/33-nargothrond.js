@@ -179,9 +179,14 @@ function ngTextures() {
   TX.ngRipple = hdTex(128, 128, g => { g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 140; i++) { const x = sr() * 128, y = sr() * 128, rx = 6 + sr() * 22, ry = 2 + sr() * 5, v = sr() < .5 ? 'rgba(255,255,255,' : 'rgba(0,0,0,', a = .06 + sr() * .1;
       for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rx); gr.addColorStop(0, v + a + ')'); gr.addColorStop(1, v + '0)'); g.fillStyle = gr; g.save(); g.translate(x + ox, y + oy); g.scale(1, ry / rx); g.translate(-x - ox, -y - oy); g.beginPath(); g.arc(x + ox, y + oy, rx, 0, TAU); g.fill(); g.restore(); } } });
-  TX.ngFoam = hdTex(64, 64, g => { g.clearRect(0, 0, 64, 64); for (let i = 0; i < 26; i++) { const a = sr() * TAU, d = sr() * 18, x = 32 + Math.cos(a) * d, y = 32 + Math.sin(a) * d, r = 4 + sr() * 9, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } });
-  TX.ngFall = hdTex(64, 256, g => { const gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, 'rgba(200,236,240,0)'); gr.addColorStop(.2, 'rgba(225,246,248,.85)'); gr.addColorStop(.8, 'rgba(225,246,248,.85)'); gr.addColorStop(1, 'rgba(200,236,240,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
-    for (let i = 0; i < 60; i++) { const x = sr() * 64, w = 1 + sr() * 3, y = sr() * 256, h = 30 + sr() * 120; g.fillStyle = sr() < .6 ? 'rgba(255,255,255,.55)' : 'rgba(150,205,215,.35)'; for (const oy of [-256, 0]) g.fillRect(x, y + oy, w, h); } });
+  TX.ngFoam = hdTex(128, 128, g => { g.clearRect(0, 0, 128, 128); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 58); gr.addColorStop(0, 'rgba(255,255,255,.45)'); gr.addColorStop(.6, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(64, 64, 58, 0, TAU); g.fill();
+    for (let i = 0; i < 140; i++) { const a = sr() * TAU, d = Math.sqrt(sr()) * 52, r = 1 + sr() * 3.2 * (1 - d / 64); g.fillStyle = 'rgba(255,255,255,' + (.18 + .3 * (1 - d / 54)).toFixed(2) + ')'; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r, 0, TAU); g.fill(); } });   /* (a soft patch of it, flecked with bubbles) */
+  TX.ngFoamRing = hdTex(256, 256, g => { g.clearRect(0, 0, 256, 256); const gr = g.createRadialGradient(128, 128, 0, 128, 128, 126); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.35, 'rgba(255,255,255,.75)'); gr.addColorStop(.7, 'rgba(240,252,255,.3)'); gr.addColorStop(1, 'rgba(240,252,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    g.lineCap = 'round'; for (let i = 0; i < 240; i++) { const r = 24 + Math.pow(sr(), .7) * 98, a = sr() * TAU, l = .08 + sr() * .4; g.strokeStyle = 'rgba(255,255,255,' + (.25 + .5 * (1 - r / 126)).toFixed(2) + ')'; g.lineWidth = 1.5 + sr() * 4 * (1 - r / 130); g.beginPath(); g.arc(128, 128, r, a, a + l); g.stroke(); } });   /* (rings of white water spreading out, breaking up as they go) */
+  TX.ngFall = hdTex(128, 256, g => { const gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, 'rgba(190,232,240,0)'); gr.addColorStop(.16, 'rgba(214,242,246,.72)'); gr.addColorStop(.84, 'rgba(214,242,246,.72)'); gr.addColorStop(1, 'rgba(190,232,240,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+    g.filter = 'blur(1.4px)'; for (let i = 0; i < 110; i++) { const x = 6 + sr() * 116, w = 1.5 + sr() * 4.5, y = sr() * 256, h = 50 + sr() * 170, c = sr() < .65 ? 'rgba(255,255,255,' : 'rgba(120,190,210,', a = (.35 + sr() * .45).toFixed(2), e = Math.min(1, Math.min(x, 128 - x) / 22);
+      for (const oy of [-256, 0]) { const lg = g.createLinearGradient(0, y + oy, 0, y + oy + h); lg.addColorStop(0, c + '0)'); lg.addColorStop(.5, c + (a * e).toFixed(2) + ')'); lg.addColorStop(1, c + '0)'); g.fillStyle = lg; g.fillRect(x, y + oy, w, h); } }
+    g.filter = 'none'; });   /* (soft streaks of white and blue running down it, faded at its sides) */
   // the back of a blind arch: shadow deepening up into its head
   TX.ngNiche = hdTex(64, 128, g => { const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#2a2216'); gr.addColorStop(1, '#6a583a'); g.fillStyle = gr; g.fillRect(0, 0, 64, 128); const sd = g.createLinearGradient(0, 0, 64, 0); sd.addColorStop(0, 'rgba(20,14,6,.45)'); sd.addColorStop(.3, 'rgba(20,14,6,0)'); sd.addColorStop(.7, 'rgba(20,14,6,0)'); sd.addColorStop(1, 'rgba(20,14,6,.45)'); g.fillStyle = sd; g.fillRect(0, 0, 64, 128); grit(g, 64, 128, 400, .06); });
 }
@@ -195,7 +200,7 @@ function ngPineGeo(tiers, seg) {
   // and shaded as one round mass (its normals lean out from the tree's middle), so no flat facet or hard edge shows
   const rings = seg > 8 ? 4 : 2, nr = seg > 8 ? Math.max(14, seg + 5) : seg;
   for (let t = 0; t < tiers; t++) { const r = .3 * (1 - t / (tiers + .6)), h = .46 - t * .05, y0 = .14 + t * (.78 / tiers), pos = [], idx = [], nor = [], cy = y0 + h * .35;
-    for (let j = 0; j <= rings; j++) { const v = j / rings; for (let i = 0; i <= nr; i++) { const a = i / nr * TAU, k = 1 + .1 * Math.sin(a * 5 + t * 1.7) + .045 * Math.sin(a * 11 + t * 3.1), rr = r * k * Math.pow(1 - v, .8) * (1 + .12 * Math.sin(v * Math.PI)), y = y0 + h * v - (1 - v) * (1 - v) * .07 * k;   /* (the profile bows out; the rim droops) */
+    for (let j = 0; j <= rings; j++) { const v = j / rings; for (let i = 0; i <= nr; i++) { const a = i / nr * TAU, k = 1 + .13 * Math.sin(a * 6 + t * 1.7) + .06 * Math.sin(a * 13 + t * 3.1), rr = r * k * Math.pow(1 - v, .8) * (1 + .12 * Math.sin(v * Math.PI)), y = y0 + h * v - (1 - v) * (1 - v) * .07 * k;   /* (the profile bows out; the rim droops) */
       pos.push(Math.cos(a) * rr, y, Math.sin(a) * rr); _a.set(Math.cos(a) * (rr + .02), (y - cy) * 1.2 + .12, Math.sin(a) * (rr + .02)).normalize(); nor.push(_a.x, _a.y, _a.z); } }
     for (let j = 0; j < rings; j++) for (let i = 0; i < nr; i++) { const a = j * (nr + 1) + i, b = a + nr + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
@@ -245,9 +250,9 @@ function buildNargothrond(L, TH) {
   paveOval(NG.P2[0], NG.P2[1], NG.P2[2], NG.P2[3], NG.P2[3], 2);
   for (const T of NG.TIERS) paveOval(T[0], T[1], T[2], T[3], T[4], T[5]);
   // the courtyard: lawn, with paths curving from the gate to the two stairs' feet and to the fountain, a ring round it, a path on to the north wall
-  { const yy = () => NG.YARD[2];
-    paveStrip([[-24.5, 14], [-23, 10], [-21.9, 6.6], [-21.4, 4.6]], 1.5, yy); paveStrip([[-24.5, 14], [-22, 19.5], [-19, 23.6], [-16, 26]], 1.5, yy);
-    paveStrip([[-24.5, 14], [-20.5, 13.2], [-16.4, 12.4]], 1.4, yy); paveStrip([[-7.7, 12], [-2.5, 12.3], [2.4, 12]], 1.3, yy);
+  const yardPaths = [[[[-24.5, 14], [-23, 10], [-21.9, 6.6], [-21.4, 4.6]], 1.5], [[[-24.5, 14], [-22, 19.5], [-19, 23.6], [-16, 26]], 1.5], [[[-24.5, 14], [-20.5, 13.2], [-16.4, 12.4]], 1.4], [[[-7.7, 12], [-2.5, 12.3], [2.4, 12]], 1.3]];
+  const yardPaved = (s, x, m) => Math.hypot(s - NG.YARD[0], x - NG.YARD[1]) < 4.3 + m || yardPaths.some(([P, hw]) => P.some((a, i) => i && ngSeg(s, x, P[i - 1], a) < hw + m));   // (on a path or the fountain's ring, or within m of one)
+  { const yy = () => NG.YARD[2]; for (const [P, hw] of yardPaths) paveStrip(P, hw, yy);
     paveOval(NG.YARD[0], NG.YARD[1], NG.YARD[2], 4.3, 4.3, 2, .55, .6); }
   // the bridge's deck and the way through the gatehouse
   paveStrip([[NG.BR[0] - .4, NG.BR[2]], [NG.BR[1], NG.BR[2]], [NG.GATE[0], NG.BR[2]], [NG.GATE[1] - .2, NG.BR[2]]], NG.BR[3] - .05, (s, x) => s <= NG.BR[1] ? NG.BR[4] : ngPad(s, x) ? ngPad(s, x)[0] : NG.BR[4], 0);
@@ -275,18 +280,23 @@ function buildNargothrond(L, TH) {
     const dt_ = new THREE.DataTexture(dd, NW, NW, THREE.RGBAFormat); dt_.magFilter = dt_.minFilter = THREE.LinearFilter; dt_.needsUpdate = true;
     const rip = TX.ngRipple.clone(); rip.needsUpdate = true; rip.wrapS = rip.wrapT = THREE.RepeatWrapping;
     const U_ = { uT: { value: 0 }, uDepth: { value: dt_ }, uRip: { value: rip }, uO: { value: new THREE.Vector2(CX + R, CZ) }, uSpan: { value: SP_ } };
-    const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x0a2826, specular: 0xfff2d4, shininess: 70, transparent: true });
+    const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x0a2826, specular: 0xfff8e8, shininess: 110, transparent: true });
     mat.onBeforeCompile = sh => { ps1Compile(sh); Object.assign(sh.uniforms, U_);
       sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform float uT; uniform sampler2D uDepth; uniform sampler2D uRip; uniform vec2 uO; uniform float uSpan; varying vec3 vWP; float nR1, nR2;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform float uT; uniform sampler2D uDepth; uniform sampler2D uRip; uniform vec2 uO; uniform float uSpan; varying vec3 vWP; float nR1, nR2, nR3;\n' + sh.fragmentShader
         .replace('#include <map_fragment>', `
           float sN = vWP.z - uO.y, xN = uO.x - vWP.x, d = texture2D(uDepth, vec2((xN + uSpan) / (2.0 * uSpan), (sN + uSpan) / (2.0 * uSpan))).r * 10.0;
           nR1 = texture2D(uRip, vWP.xz * vec2(.03, .07) + vec2(uT * .045, uT * .012)).r; nR2 = texture2D(uRip, vWP.xz * vec2(.09, .05) + vec2(uT * .07, -uT * .02)).r;
-          vec3 wc = mix(vec3(.4, .84, .78), vec3(.07, .36, .42), smoothstep(.3, 4.5, d)) * (.8 + .45 * (nR1 * .6 + nR2 * .4));
-          wc += vec3(.85, 1.0, 1.0) * smoothstep(.36, .5, nR1 * nR2) * .3;   /* (bright streaks on the run of it) */
-          float foam = smoothstep(.8, .1, d + (nR2 - .5) * .6); wc = mix(wc, vec3(.94, 1.0, 1.0), foam * .85);
-          diffuseColor.rgb = wc; diffuseColor.a = mix(.82, .96, smoothstep(.2, 2.0, d)) + foam * .1;`)
-        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(normal + vec3(nR1 - .5, 0.0, nR2 - .5) * .5);'); };
+          nR3 = texture2D(uRip, vWP.xz * vec2(.2, .14) + vec2(uT * .15, uT * .05)).r; float brk = texture2D(uRip, vWP.xz * vec2(.38, .15) + vec2(uT * .24, uT * .03)).r;
+          vec3 wc = mix(vec3(.42, .86, .8), vec3(.04, .32, .42), smoothstep(.3, 4.5, d)) * (.86 + .3 * (nR1 * .6 + nR2 * .4));
+          wc += vec3(.6, 1.0, .95) * (1.0 - smoothstep(.0, .3, abs((nR1 - nR3) * 5.0))) * .3 * (1.0 - smoothstep(.6, 3.0, d));   /* (a net of light on the bed in the shallows) */
+          wc += vec3(.85, 1.0, 1.0) * smoothstep(.36, .5, nR1 * nR2) * .22;   /* (bright streaks on the run of it) */
+          vec3 vd = normalize(cameraPosition - vWP); wc = mix(wc, vec3(.8, .94, .98), pow(1.0 - clamp(vd.y, 0.0, 1.0), 4.0) * .4);   /* (the sky in it, at a low angle) */
+          wc += vec3(1.0) * smoothstep(.6, .66, nR3) * smoothstep(.54, .6, nR1) * (.5 + .5 * sin(uT * 5.0 + vWP.x * 3.1 + vWP.z * 2.3)) * .6;   /* (sparkles) */
+          float e_ = d + (nR2 - .5) * .45, foam = smoothstep(.55, .18, e_) * (.6 + .4 * smoothstep(.45, .6, brk)) + (1.0 - smoothstep(.0, .16, abs(e_ - .95))) * smoothstep(.5, .62, brk) * .55;
+          foam = clamp(foam, 0.0, 1.0); wc = mix(wc, vec3(.96, 1.0, 1.0), foam * .85);   /* (white at the edge, and a lacy line of it a little way out) */
+          diffuseColor.rgb = wc; diffuseColor.a = mix(.8, .95, smoothstep(.2, 2.0, d)) + foam * .1;`)
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(normal + vec3(nR1 - .5 + (nR3 - .5) * .7, 0.0, nR2 - .5 - (nR3 - .5) * .5) * .6);'); };
     mat.customProgramCacheKey = () => 'ngriver';
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), mat); m.rotation.x = -PI / 2; tw(0, 0, NG.WATER, m.position); m.userData.keep = true; scene.add(m); NGT.river = U_.uT; }
   // a wall from (s0, x0) to (s1, x1): its foot y0, height h, thickness th; ops: openings from the ground [along, half width, height, 'point' | 'round'];
@@ -454,11 +464,12 @@ function buildNargothrond(L, TH) {
         box(s, x, yt - .5, R_.hw * 2 - .3, .5, lb - la + .08, stoneHi, a); } } }
   // --- the courtyard's garden: a round fountain in its middle, the lawn either side with low curving hedges and round trees (dressed in the nature
   //     kit's foliage, below); and the plaza's foes come in round it
+  const yardTrees = [[-17.5, 3.6], [-17.5, 21], [-2.2, 3], [-1.4, 22.4], [3.2, 7.6]];
   { const [cs, cx, cy] = NG.YARD, wM = lam(0x6ad0c8, { emissive: 0x104a48 }); cyl(cs, cx, cy - .2, 2.4, 2.6, .85, stoneHi, 28); cyl(cs, cx, cy + .45, 2.1, 2.1, .08, wM, 28); cyl(cs, cx, cy, .5, .7, 2.4, stone, 14); cyl(cs, cx, cy + 2.4, 1.1, .5, .3, stoneHi, 16); cone(cs, cx, cy + 2.7, .4, .9, stoneHi);
     glow(cs, cx, cy + 2, 0xc8fff8, 3, .25); B.push([cs - 2.2, cs + 2.2, cx - 2.2, cx + 2.2, cy + .7, 'wall', cy - 1]); NGT.yardFx = [cs, cx, cy + 2.8];
     const hedge = []; for (const [a0, a1] of [[.5, 1.25], [1.9, 2.65], [-1.25, -.5], [-2.65, -1.9]]) for (let a = a0; a <= a1 + 1e-3; a += .14) { const q = tw(cs + Math.cos(a) * 6.6, cx + Math.sin(a) * 6.6, cy); hedge.push([q.x, q.y - .2, q.z, rand(1.1, 1.4), [0xffffff, 0xe8f4d4][(Math.random() * 2) | 0]]); }   // (low hedges in four arcs round the fountain, the paths between)
     nkBushes(hedge, { seed: 3 });
-    const tr = []; for (const [s, x] of [[-17.5, 3.6], [-17.5, 21], [-2.2, 3], [-1.4, 22.4], [3.2, 7.6]]) { const q = tw(s, x, cy); tr.push([q.x, q.y, q.z, rand(4.2, 5.4), rand(5.5, 7), 0xffffff]); B.push([s - .5, s + .5, x - .5, x + .5, cy + 3, 'wall', cy - 1]); }
+    const tr = []; for (const [s, x] of yardTrees) { const q = tw(s, x, cy); tr.push([q.x, q.y, q.z, rand(4.2, 5.4), rand(5.5, 7), 0xffffff]); B.push([s - .5, s + .5, x - .5, x + .5, cy + 3, 'wall', cy - 1]); }
     nkTrees(tr, { seed: 5 }); }
   // --- the round building on the round court's west side: a plinth of blind arches down its rock, a drum in two tiers with a ring of pointed
   //     arches round the lower, a stepped roof, ivy off both tiers
@@ -512,7 +523,7 @@ function buildNargothrond(L, TH) {
   const spire = (s, x) => s > ngRiver(x) + NG.RW + 1 && x < ngEast(s) - NG.EW - 1, slope = (s, x) => Math.abs(at(s + 1, x) - at(s - 1, x)) + Math.abs(at(s, x + 1) - at(s, x - 1));
   { const tr = [], pn = [], bush = [], tuft = [], flw = [], TINT = [0xffffff, 0xe8f4d0, 0xfff4d4, 0xdcecd4], tint = () => TINT[(Math.random() * TINT.length) | 0];
     const ledge = (s, x) => spire(s, x) && slope(s, x) < 1.8 && at(s, x) > 4 && clearOf(s, x, 2.4);
-    const tree = (s, x, cw) => { const q = tw(s, x, at(s, x)); tr.push([q.x, q.y, q.z, cw, cw * rand(1.15, 1.5), tint()]);
+    const feet = [], tree = (s, x, cw) => { const q = tw(s, x, at(s, x)); tr.push([q.x, q.y, q.z, cw, cw * rand(1.15, 1.5), tint()]); feet.push([s, x, cw]);
       for (let b = 0; b < 2; b++) if (Math.random() < .35) { const a = rand(0, TAU), d = cw * rand(.45, .75), bs = s + Math.cos(a) * d, bx = x + Math.sin(a) * d; if (!onWay(bs, bx)) { const qb = tw(bs, bx, at(bs, bx)); bush.push([qb.x, qb.y, qb.z, rand(1, 2), tint()]); } } };
     for (let k = 0, n = 0; k < 8000 && n < 60; k++) { const s = rand(-44, 70), x = rand(-56, 46); if (!ledge(s, x)) continue; n++; const m = 2 + (Math.random() * 3 | 0); for (let j = 0; j < m; j++) { const ts = s + rand(-3, 3), tx = x + rand(-3, 3); if (ledge(ts, tx)) tree(ts, tx, rand(3, 7)); } }
     { const R_ = NG_RIB.find(r => r.id === 'high'); for (let i = 6; i < R_.pts.length; i += 11) { const p = R_.pts[i], nb = R_.pts[Math.min(i + 1, R_.pts.length - 1)], ds = nb[0] - p[0], dx = nb[1] - p[1], l = Math.hypot(ds, dx) || 1; let os = -dx / l, ox = ds / l; if (os < 0) { os = -os; ox = -ox; }   /* (on its far side from the courtyard) */
@@ -524,12 +535,19 @@ function buildNargothrond(L, TH) {
     for (const [s, x, r, fm] of rockFeet) if (fm > NG.WATER + 1 && Math.random() < .4) for (let k = 0, m = 1 + (Math.random() * 2 | 0); k < m; k++) { const a = rand(0, TAU), bs = s + Math.cos(a) * r * rand(.95, 1.15), bx = x + Math.sin(a) * r * rand(.95, 1.15); if (!onWay(bs, bx)) { const q = tw(bs, bx, at(bs, bx)); bush.push([q.x, q.y, q.z, rand(1, 2), tint()]); } }
     for (const [s, x, y] of wallFeet) { const q = tw(s, x, y); bush.push([q.x, q.y, q.z, rand(1, 1.8), tint()]); }
     for (const [cs, cx] of [[-22.2, 9.2], [-20.6, 21], [-18.2, 13], [-4, 15.4], [-4, 8.6], [-15.4, 25], [-21, 6.2], [-6.5, 17.4], [-6.5, 6.6]]) { const q = tw(cs, cx, NG.YARD[2]); bush.push([q.x, q.y, q.z, rand(1.1, 1.6), tint()]); }
-    // grass in tufts over the lawn and the ledges; flowers, cream and soft pink, in the beds round the fountain and the trees
-    for (let k = 0, n = 0; k < 6000 && n < 520; k++) { const s = rand(-26, 6), x = rand(-8, 32), q_ = ngPad(s, x); if (!q_ || q_[2] !== 'yard') continue; n++; const q = tw(s, x, NG.YARD[2]); tuft.push([q.x, q.y, q.z, rand(.45, .8)]); }
-    for (let k = 0, n = 0; k < 9000 && n < 700; k++) { const s = rand(-40, 70), x = rand(-50, 46); if (!spire(s, x) || onWay(s, x) || slope(s, x) > 1.4 || at(s, x) < 3) continue; n++; const q = tw(s, x, at(s, x)); tuft.push([q.x, q.y, q.z, rand(.5, .9)]); }
-    for (let k = 0; k < 70; k++) { const a = rand(0, TAU), r = rand(4.6, 5.6), q = tw(NG.YARD[0] + Math.cos(a) * r, NG.YARD[1] + Math.sin(a) * r, NG.YARD[2]); flw.push([q.x, q.y, q.z, rand(.45, .7)]); }
+    // grass, kept neat: the lawns stay clean and open, the grass growing in soft clumps only where it would, along the hedges' feet, round the trees, the
+    // bushes and the rocks, and under the walls; never on or at the edge of a path. Flowers, cream and soft pink, in the beds round the fountain
+    const clump = (s, x, n, sz, ok, y) => { for (let k = 0; k < n; k++) { const a = rand(0, TAU), d = Math.sqrt(Math.random()) * (.3 + n * .08), ts = s + Math.cos(a) * d, tx = x + Math.sin(a) * d; if (!ok(ts, tx)) continue; const q = tw(ts, tx, y ?? at(ts, tx)); tuft.push([q.x, q.y, q.z, sz * rand(.8, 1.2)]); } };
+    const lawn = (s, x) => { const q_ = ngPad(s, x); return q_ && q_[2] === 'yard' && ngYardR(s, x) < .96 && !yardPaved(s, x, .55); }, YY = NG.YARD[2];
+    const wild = (s, x) => spire(s, x) && slope(s, x) < 1.4 && at(s, x) > 3 && ![[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].some(([a, b]) => onWay(s + a, x + b) || ngPad(s + a, x + b));
+    for (const [a0, a1] of [[.5, 1.25], [1.9, 2.65], [-1.25, -.5], [-2.65, -1.9]]) for (let a = a0; a <= a1 + 1e-3; a += .2) for (const r of [5.7, 7.5]) clump(NG.YARD[0] + Math.cos(a) * r, NG.YARD[1] + Math.sin(a) * r, 3, .42, lawn, YY);   // (either side of the hedges)
+    for (const [s, x] of yardTrees) for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + rand(-.3, .3), r = rand(1.1, 1.9); clump(s + Math.cos(a) * r, x + Math.sin(a) * r, 3, .45, lawn, YY); }
+    for (let k = 0, n = 0; k < 4000 && n < 70; k++) { const s = rand(-26, 6), x = rand(-8, 32); if (!lawn(s, x) || ngYardR(s, x) < .84) continue; n++; clump(s, x, 4, .5, lawn, YY); }   // (along the lawn's edge, under the walls)
+    for (const [s, x, cw] of feet) for (let k = 0; k < 4; k++) { const a = rand(0, TAU), r = cw * rand(.2, .45); clump(s + Math.cos(a) * r, x + Math.sin(a) * r, 4, .5, wild); }
+    for (const [s, x, r, fm] of rockFeet) if (fm > NG.WATER + 1 && Math.random() < .5) { const a = rand(0, TAU); clump(s + Math.cos(a) * r * 1.08, x + Math.sin(a) * r * 1.08, 5, .5, wild); }
+    for (let k = 0; k < 90; k++) { const a = rand(0, TAU), r = rand(4.8, 5.7), fs = NG.YARD[0] + Math.cos(a) * r, fx = NG.YARD[1] + Math.sin(a) * r; if (yardPaths.some(([P, hw]) => P.some((p, i) => i && ngSeg(fs, fx, P[i - 1], p) < hw + .45))) continue; const q = tw(fs, fx, NG.YARD[2]); flw.push([q.x, q.y, q.z, rand(.55, .8)]); }
     nkTrees(tr, { seed: 1 }); nkBushes(bush, { seed: 2 }); nkTufts(tuft, TX.nkGrass || (TX.nkGrass = nkGrassTex())); nkTufts(flw, TX.nkFlower || (TX.nkFlower = nkFlowerTex()), { sway: .08, emissive: 0x141010 });
-    const pm = nkFoliageMat({ vc: true, sway: .015, rim: .14 }), c = new THREE.Color(), im = instanced(ngPineGeo(4, 9), pm, pn); for (let i = 0; i < im.count; i++) im.setColorAt(i, c.set([0xffffff, 0xd8ecd8, 0xc8dcc0][(Math.random() * 3) | 0])); im.instanceColor.needsUpdate = true; im.castShadow = true; }
+    const pm = nkFoliageMat({ vc: true, sway: .015, rim: .14, leafy: 30 }), c = new THREE.Color(), im = instanced(ngPineGeo(6, 12), pm, pn); for (let i = 0; i < im.count; i++) im.setColorAt(i, c.set([0xffffff, 0xd8ecd8, 0xc8dcc0][(Math.random() * 3) | 0])); im.instanceColor.needsUpdate = true; im.castShadow = true; }
   // --- ivy: thick curtains hanging off the rocks' tops, the ramparts' outer faces, the tiers' fronts and the round building; swaying slowly
   nkIvy(ivy.map(([s, x, top, len, a, wid]) => { const q = tw(s, x, top), d = tw(s + Math.cos(a), x + Math.sin(a), top).sub(q); return [q.x, q.y, q.z, len, Math.atan2(d.z, d.x), wid > 1.2 ? wid : 1 + wid * 2.4]; }));
   // --- moss: soft along the tops of the ramparts, the parapets and the balustrades, tongues hanging over their edges; in cushions where walls meet the ground
@@ -538,18 +556,22 @@ function buildNargothrond(L, TH) {
   // the rock, all of it placed: one batch per boulder shape
   BG.forEach((g, v) => { if (bl[v].length) { const m = nkInst(g, rockM, bl[v]); m.castShadow = m.receiveShadow = true; } if (blNS[v].length) nkInst(g, rockM, blNS[v]).receiveShadow = true; if (bl2[v].length) { const m = nkInst(BG2[v], rockM, bl2[v]); m.castShadow = m.receiveShadow = true; } });
   // --- the Narog: foam where it breaks round the piers and the pillars' feet, a fall off the lower west cliff into it with its mist
-  { const fm = ps1(new THREE.MeshBasicMaterial({ map: TX.ngFoam, color: 0xf4ffff, transparent: true, opacity: .8, depthWrite: false })), fl = [];   /* (the banks' foam is the river's own: see above) */
-    for (const [s, x, r] of NGT.wet) for (let k = 0, n = Math.round(r * 4); k < n; k++) { const a = k / n * TAU + rand(-.1, .1), d = r * rand(1, 1.25), q = tw(s + Math.cos(a) * d, x + Math.sin(a) * d, NG.WATER + .05); fl.push([q.x, q.y, q.z, rand(1.2, 2.2), 1, rand(1, 1.8), rand(0, 3)]); }   // (round the pillars standing in the river)
-    for (const [s, x, r] of NGT.sprays) for (let k = 0; k < 90; k++) { const a = rand(0, TAU), d = r + rand(0, 3), q = tw(s + Math.cos(a) * d * .7, x + Math.sin(a) * d * 1.6, NG.WATER + .05); fl.push([q.x, q.y, q.z, rand(.4, 1.1), 1, rand(.3, .7), rand(0, 3)]); }
+  { const fm = ps1(new THREE.MeshBasicMaterial({ map: TX.ngFoam, color: 0xf4ffff, transparent: true, opacity: .6, depthWrite: false })), fl = [];   /* (the banks' foam is the river's own: see above) */
+    for (const [s, x, r] of NGT.wet) for (let k = 0, n = Math.round(r * 2.2); k < n; k++) { const a = k / n * TAU + rand(-.1, .1), d = r * rand(1, 1.25), q = tw(s + Math.cos(a) * d, x + Math.sin(a) * d, NG.WATER + .05); fl.push([q.x, q.y, q.z, rand(1.4, 2.2), 1, rand(1.2, 1.8), rand(0, 3)]); }   // (round the pillars standing in the river)
+    for (const [s, x, r] of NGT.sprays) for (let k = 0; k < 26; k++) { const a = rand(0, TAU), d = r + rand(0, 2.5), q = tw(s + Math.cos(a) * d * .7, x + Math.sin(a) * d * 1.6, NG.WATER + .05); fl.push([q.x, q.y, q.z, rand(.9, 1.6), 1, rand(.7, 1.2), rand(0, 3)]); }
     instanced(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), fm, fl);
     const fx0 = FALL[1], rim = FALL[0] - 6, top = FALL[2] + 1.3, drop = top - NG.WATER, ft = TX.ngFall.clone(); ft.needsUpdate = true; ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(1, Math.max(1, drop / 9));
     // the fall: a sheet of water that slides over the rock's lip, bows out as it pours and widens as it drops, fading at its sides (not a flat card)
-    if (drop > 3) { const NV = 28, NI = 8, pos = [], uv = [], idx = [];
-      for (let j = 0; j <= NV; j++) { const v = j / NV, w = 3.2 + 2.6 * v, out = 2.6 * Math.sqrt(v) + .4 * v, y = v < .08 ? top + .15 - v * 2 : top - (drop + .6) * Math.pow((v - .08) / .92, 1.25);   /* (a little run over the lip, then the drop) */
-        for (let i = 0; i <= NI; i++) { const c = i / NI * 2 - 1, q = tw(rim + .9 - out - .45 * (1 - c * c) * Math.min(1, v * 4), fx0 + c * w / 2 + Math.sin(v * 9 + c * 2) * .12, y); pos.push(q.x, q.y, q.z); uv.push(i / NI, 1 - v); } }
-      for (let j = 0; j < NV; j++) for (let i = 0; i < NI; i++) { const a = j * (NI + 1) + i, b = a + NI + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-      const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); fg.computeVertexNormals();
-      const fall = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: ft, color: 0xffffff, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false })); fall.userData.keep = true; scene.add(fall); NGT.falls = ft;
+    if (drop > 3) { const sheet = (back, wk, map, col, op) => { const NV = 28, NI = 12, pos = [], uv = [], idx = [];
+        for (let j = 0; j <= NV; j++) { const v = j / NV, w = (4.2 + 3.4 * v) * wk, out = 2.6 * Math.sqrt(v) + .4 * v - back, y = v < .08 ? top + .15 - v * 2 : top - (drop + .6) * Math.pow((v - .08) / .92, 1.25);   /* (a little run over the lip, then the drop) */
+          for (let i = 0; i <= NI; i++) { const c = i / NI * 2 - 1, q = tw(rim + .9 - out - .45 * (1 - c * c) * Math.min(1, v * 4), fx0 + c * w / 2 + Math.sin(v * 9 + c * 2) * .12, y); pos.push(q.x, q.y, q.z); uv.push(i / NI, 1 - v); } }
+        for (let j = 0; j < NV; j++) for (let i = 0; i < NI; i++) { const a = j * (NI + 1) + i, b = a + NI + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+        const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); fg.computeVertexNormals();
+        const m = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map, color: col, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false })); m.userData.keep = true; scene.add(m); return m; };
+      const ft2 = ft.clone(); ft2.needsUpdate = true; ft2.repeat.set(1.3, Math.max(1, drop / 13)); sheet(.45, 1.14, ft2, 0xc8ecf4, .6); sheet(0, 1, ft, 0xffffff, .95); NGT.falls = ft; NGT.falls2 = ft2;
+      // at its foot: white water churning out in rings (two, turning against each other), puffs of foam, spray and mist
+      const pool = (r, sp, op) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), ps1(new THREE.MeshBasicMaterial({ map: TX.ngFoamRing, color: 0xf8ffff, transparent: true, opacity: op, depthWrite: false }))); tw(rim - 2.2, fx0, NG.WATER + .07 + sp * .01, m.position); m.userData.keep = true; scene.add(m); return [m, sp]; };
+      NGT.pools = [pool(4.6, .12, .85), pool(6.4, -.07, .45)];
       NGT.sprays.push([rim - 1.5, fx0, 2.2]); NGT.mists.push([rim - 1.8, fx0]); glow(rim - 1.5, fx0, NG.WATER + 1.2, 0xffffff, 7, .35); } }
   // (what hangs on a wall goes into the scene itself first: baking merges the wall away, and a piece alone in its looks would go with it)
   for (const o of scene.children.slice(first)) if (o.isMesh && o.children.length) { o.updateMatrixWorld(true); [...o.children].forEach(c => scene.attach(c)); }
@@ -569,7 +591,8 @@ function recentreLevel(first) {
 function updateNargothrond(dt, TH) {
   const N_ = TH.ng; if (!N_) return;
   if (N_.ivy) N_.ivy.value = T; if (N_.river) N_.river.value = T;
-  if (N_.falls) N_.falls.offset.y += dt * 1.8;
+  if (N_.falls) N_.falls.offset.y += dt * 1.8; if (N_.falls2) N_.falls2.offset.y += dt * 1.15;
+  if (N_.pools) for (const [m, sp] of N_.pools) m.rotation.y += dt * sp;   // (the white water at the fall's foot, churning)
   for (const [s, x, r] of N_.sprays) if (Math.random() < dt * 9) { const a = rand(0, TAU), p = tw(s + Math.cos(a) * r * .6, x + Math.sin(a) * r * 1.3, NG.WATER + .1); fx.spawn(p.x, p.y, p.z, rand(-1, 1), rand(1.2, 2.6), rand(-1, 1), rand(.6, 1.1), .3, .1, [.95, 1, 1], [.75, .9, .95], 6, .3); }
   NK.uT.value = T;
   if (N_.yardFx && Math.random() < dt * 16) { const [s, x, y] = N_.yardFx, a = rand(0, TAU), p = tw(s, x, y); fx.spawn(p.x, p.y, p.z, Math.cos(a) * rand(.6, 1.1), rand(1.4, 2.2), Math.sin(a) * rand(.6, 1.1), rand(.5, .8), .14, .05, [.9, 1, 1], [.7, .9, .95], 6, .2); }   // (the fountain's spray)
