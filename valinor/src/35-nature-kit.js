@@ -43,13 +43,22 @@ function nkLeafTex(dark, light, tall) {
   t.magFilter = THREE.LinearFilter; return t;
 }
 // a tuft of grass blades, and a cluster of little flowers, see-through round them
+// (the grass: a neat clump of soft tapering blades fanning out from one root, deep green at its foot to bright at the tips, so it melts into the lawn)
 function nkGrassTex() {
-  const t = mkTex(64, 64, g => { g.clearRect(0, 0, 64, 64); for (let i = 0; i < 46; i++) { const x0 = 10 + sr() * 44, h = 20 + sr() * 40, b = (sr() - .5) * 18, c = ['#5e7a34', '#7a9a48', '#8aaa54', '#4a6a2e', '#9cbc5c'][i % 5]; g.strokeStyle = c; g.lineWidth = 1.6 + sr() * 1.6; g.beginPath(); g.moveTo(x0, 64); g.quadraticCurveTo(x0 + b * .3, 64 - h * .6, x0 + b, 64 - h); g.stroke(); } }, false);
+  const t = mkTex(128, 128, g => { g.clearRect(0, 0, 128, 128); const N = 34;
+    for (let i = 0; i < N; i++) { const f = (i + sr() * .6) / N - .5, x0 = 64 + f * 34, h = 66 + (1 - Math.abs(f) * 1.6) * 48 * (.7 + sr() * .3), b = f * 70 + (sr() - .5) * 10, w = 3.2 + sr() * 1.6, tx = x0 + b, ty = 128 - h;
+      const gr = g.createLinearGradient(0, 128, 0, ty); gr.addColorStop(0, '#2f5a22'); gr.addColorStop(.45, ['#5e8f36', '#679a3c', '#588a32'][i % 3]); gr.addColorStop(1, ['#98c45c', '#8ebc56', '#a2cc66'][i % 3]); g.fillStyle = gr;
+      g.beginPath(); g.moveTo(x0 - w, 128); g.quadraticCurveTo(x0 + b * .25 - w * .6, 128 - h * .55, tx, ty); g.quadraticCurveTo(x0 + b * .25 + w * .6, 128 - h * .55, x0 + w, 128); g.closePath(); g.fill(); } }, false);
   t.magFilter = THREE.LinearFilter; return t;
 }
+// (the flowers: a soft mound of leaves, light green, and blooms in cream, white and soft pink held over it on short stems)
 function nkFlowerTex() {
-  const t = mkTex(64, 64, g => { g.clearRect(0, 0, 64, 64); for (let i = 0; i < 16; i++) { const x0 = 8 + sr() * 48, h = 14 + sr() * 26; g.strokeStyle = '#5a7a34'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, 64); g.lineTo(x0 + (sr() - .5) * 6, 64 - h); g.stroke(); }
-    for (let i = 0; i < 26; i++) { const x = 6 + sr() * 52, y = 10 + sr() * 30, r = 2.5 + sr() * 2.5, c = ['#fff4dc', '#f8c8d4', '#ffe8f0', '#f4a8bc', '#fffbe8'][i % 5]; g.fillStyle = c; for (let p = 0; p < 5; p++) { const a = p / 5 * TAU; g.beginPath(); g.arc(x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6, r * .55, 0, TAU); g.fill(); } g.fillStyle = '#f0c040'; g.beginPath(); g.arc(x, y, r * .3, 0, TAU); g.fill(); } }, false);
+  const t = mkTex(128, 128, g => { g.clearRect(0, 0, 128, 128);
+    for (let i = 0; i < 22; i++) { const f = (i + sr() * .6) / 22 - .5, x0 = 64 + f * 50, h = 30 + (1 - Math.abs(f) * 1.5) * 26 * (.7 + sr() * .3), b = f * 46, w = 4 + sr() * 2, gr = g.createLinearGradient(0, 128, 0, 128 - h);
+      gr.addColorStop(0, '#3e6a2a'); gr.addColorStop(1, ['#8ec05a', '#9ccc64', '#86b852'][i % 3]); g.fillStyle = gr; g.beginPath(); g.moveTo(x0 - w, 128); g.quadraticCurveTo(x0 + b * .3 - w, 128 - h * .6, x0 + b, 128 - h); g.quadraticCurveTo(x0 + b * .3 + w, 128 - h * .6, x0 + w, 128); g.closePath(); g.fill(); }
+    for (let i = 0; i < 18; i++) { const x = 18 + sr() * 92, y = 34 + sr() * 46, r = 5 + sr() * 4, c = ['#fff8e8', '#ffd8e4', '#ffffff', '#f8b8cc', '#fff0c8'][i % 5];
+      g.strokeStyle = '#5a8a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (sr() - .5) * 6, 128 - 20); g.stroke();
+      g.fillStyle = c; for (let p = 0; p < 5; p++) { const a = p / 5 * TAU + i; g.beginPath(); g.arc(x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62, r * .55, 0, TAU); g.fill(); } g.fillStyle = '#f2c040'; g.beginPath(); g.arc(x, y, r * .32, 0, TAU); g.fill(); } }, false);
   t.magFilter = THREE.LinearFilter; return t;
 }
 // --- shapes
@@ -116,18 +125,31 @@ function nkRockMat(rockT, mossT, o = {}) {
   };
   m.customProgramCacheKey = () => 'nkRock' + S_ + MS + MO; return m;
 }
-// --- trees: a crown of 10-14 soft lumps in a cloud, a little flattened, shaded in three bands by its corners' colour (dark inside and below, mid,
-//     lit on top towards the sun), a unit across about its middle; a trunk that curves up into it; leaf cards round its edge
+// --- trees: a crown of soft lumps gathered in 4-6 puffy clusters round a middle one, with one on top, so its outline breaks up into puffs with gaps
+//     between (shape 0 round, 1 broad and spreading, 2 tall), a little flattened, a unit across about its middle. Shaded in three bands by its corners'
+//     colour (dark inside and below, mid, lit on top and outside: nkBand); limbs from the trunk's top out into its lower clusters, seen from under it.
+//     o.lumps: one cloud of that many lumps instead (the bushes)
+const nkBand = (C3, x, y, z) => { const l = Math.hypot(x, y, z) || 1, L = clamp(.42 + .5 * y / l, 0, 1) * .62 + clamp(Math.hypot(x, z) / .45, 0, 1) * .2 + y * .5; return L < .45 ? C3[0].clone().lerp(C3[1], ngSS(.2, .45, L)) : C3[1].clone().lerp(C3[2], ngSS(.5, .85, L)); };
 function nkCrownGeo(seed, o = {}) {
-  const s0 = _seed; _seed = 7919 + seed * 104729; const gs = [], dark = new THREE.Color(o.dark ?? 0x22402a), mid = new THREE.Color(o.mid ?? 0x436c34), lit = new THREE.Color(o.lit ?? 0x86aa4c), sun = (o.sun || new V3(45, 90, -80)).clone().normalize();
-  const n = o.lumps || 10 + (sr() * 5 | 0), lumps = [[0, .02, 0, .44]], fl = o.flat ?? .78;
-  for (let k = 1; k < n; k++) { const a = k / (n - 1) * TAU * 1.618 + sr(), d = .2 + sr() * .2, up = sr() * .5 - .15; lumps.push([Math.cos(a) * d, up * .5, Math.sin(a) * d, .2 + sr() * .14]); }
-  for (const [lx, ly, lz, r] of lumps) { const g = new THREE.IcosahedronGeometry(1, r === lumps[0][3] && !o.small ? 2 : 1), p = g.attributes.position, nn = new Float32Array(p.count * 3), col = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { _a.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); const w = 1 + .08 * Math.sin(_a.x * 7 + seed) * Math.sin(_a.z * 6 - _a.y * 5), y = _a.y * fl; p.setXYZ(i, lx + _a.x * r * w, ly + y * r * w, lz + _a.z * r * w);
+  const s0 = _seed; _seed = 7919 + seed * 104729; const gs = [], C3 = [new THREE.Color(o.dark ?? 0x22402a), new THREE.Color(o.mid ?? 0x436c34), new THREE.Color(o.lit ?? 0x86aa4c)];
+  const shape = o.shape ?? seed % 3, fl = o.flat ?? [.8, .68, .9][shape], spread = [1, 1.18, .82][shape], tall = [1, .72, 1.3][shape], lumps = [], limbs = [];
+  if (o.lumps) { lumps.push([0, .02, 0, .44]); for (let k = 1; k < o.lumps; k++) { const a = k / (o.lumps - 1) * TAU * 1.618 + sr(), d = .2 + sr() * .2, up = sr() * .5 - .15; lumps.push([Math.cos(a) * d, up * .5, Math.sin(a) * d, .2 + sr() * .14]); } }
+  else { lumps.push([0, .08 * tall, 0, .28]); const nc = 4 + (sr() * 3 | 0);
+    for (let c = 0; c <= nc; c++) { const top = c === nc, a = c / nc * TAU + sr() * .7, d = top ? sr() * .06 : (.25 + sr() * .1) * spread, cy = top ? .27 * tall : (sr() * .36 - .16) * tall, cx = Math.cos(a) * d, cz = Math.sin(a) * d, r = top ? .21 : .16 + sr() * .06;
+      lumps.push([cx, cy, cz, r]); if (!top && cy < .1) limbs.push([cx, cy, cz]);
+      for (let k = 0, m = 2 + (sr() * 2 | 0); k < m; k++) { const b = a + (sr() - .5) * 2.4, e = r * (.7 + sr() * .3); lumps.push([cx + Math.cos(b) * e, cy + (sr() * .9 - .25) * r, cz + Math.sin(b) * e, r * (.5 + sr() * .25)]); } } }
+  for (const [lx, ly, lz, r] of lumps) { const g = new THREE.IcosahedronGeometry(1, r > .25 && !o.small ? 2 : 1), p = g.attributes.position, nn = new Float32Array(p.count * 3), col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { _a.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); const w = 1 + .08 * Math.sin(_a.x * 7 + seed) * Math.sin(_a.z * 6 - _a.y * 5), y = _a.y * fl, px = lx + _a.x * r * w, py = ly + y * r * w, pz = lz + _a.z * r * w; p.setXYZ(i, px, py, pz);
       _b.set(lx + _a.x * r, (ly + y * r) / fl, lz + _a.z * r).normalize(); _a.lerp(_b, .45).normalize(); _a.toArray(nn, i * 3);   /* (normals leaning out from the whole crown, so it shades as one soft cloud) */
-      const L = clamp(.42 + .5 * _a.y, 0, 1) * .55 + clamp(_a.dot(sun), 0, 1) * .45 + (ly + y * r) * .5, c = L < .45 ? dark.clone().lerp(mid, ngSS(.2, .45, L)) : mid.clone().lerp(lit, ngSS(.5, .85, L)); c.toArray(col, i * 3); }
+      nkBand(C3, px, py, pz).toArray(col, i * 3); }
     g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); gs.push(g); }
-  _seed = s0; const out = mergeGeos(gs); out.userData.lumps = lumps; return out;
+  // the limbs: from the trunk just under the crown's middle, curving up and out into each low cluster, thinning as they go
+  const B0 = new THREE.Color(0x4a3420), B1 = new THREE.Color(0x7a5a3a);
+  for (const [cx, cy, cz] of limbs) { const crv = new THREE.QuadraticBezierCurve3(new V3(0, -.2, 0), new V3(cx * .3, cy - .14, cz * .3), new V3(cx * .9, cy - .02, cz * .9)), TS = 6, RS = 5, g = new THREE.TubeGeometry(crv, TS, .032, RS, false), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const t = Math.floor(i / (RS + 1)) / TS, c_ = crv.getPoint(t), k = 1 - .6 * t; p.setXYZ(i, c_.x + (p.getX(i) - c_.x) * k, c_.y + (p.getY(i) - c_.y) * k, c_.z + (p.getZ(i) - c_.z) * k); }
+    g.computeVertexNormals(); const ng = g.toNonIndexed(), col = new Float32Array(ng.attributes.position.count * 3); for (let i = 0; i < ng.attributes.position.count; i++) B0.clone().lerp(B1, .3 + .4 * clamp(ng.attributes.position.getY(i) + .2, 0, 1)).toArray(col, i * 3);
+    ng.setAttribute('color', new THREE.BufferAttribute(col, 3)); gs.push(ng); }
+  _seed = s0; const out = mergeGeos(gs); Object.assign(out.userData, { lumps, fl, C3 }); return out;
 }
 // a trunk a unit tall, curving as it goes up (bend: how far its top leans), thick at its foot; bark-brown, darker below
 function nkTrunkGeo(bend, seg = 6) {
@@ -143,12 +165,15 @@ function nkCardGeo(o = {}) {
   return g;
 }
 // the leaves' look: lit, coloured by their corners (and each one's own tint), a soft lighter rim towards the edges, swaying slightly.
-// sway: how far it moves, per metre over its foot (in its own terms); card: alpha-tested see-through leaves
+// sway: how far it moves, per metre over its foot (in its own terms); card: alpha-tested see-through leaves; leafy: cover the green with little clusters
+// of leaves, this many to a unit (each one a shade lighter on top, darker in the cracks between them: not on phones, where it costs too much)
 function nkFoliageMat(o = {}) {
   const m = new THREE.MeshLambertMaterial({ color: o.color ?? 0xffffff, map: o.map || null, vertexColors: !!o.vc, alphaTest: o.map ? .5 : 0, side: o.map ? THREE.DoubleSide : THREE.FrontSide, emissive: o.emissive ?? 0x081008 });
   const SW = (o.sway ?? .04).toFixed(3), RIM = (o.rim ?? .22).toFixed(2), RC = new THREE.Color(o.rimC ?? 0xd8f0a0);
+  const LF = o.leafy && o.vc && !COARSE ? (+o.leafy).toFixed(1) : '';
   m.onBeforeCompile = sh => { ps1Compile(sh); sh.uniforms.uT = NK.uT;
-    sh.vertexShader = 'uniform float uT;\nvarying float vRim;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = 'uniform float uT;\nvarying float vRim;\nvarying vec3 vLP;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vLP = position;
         { vec3 ip = vec3(0.0);
           #ifdef USE_INSTANCING
             ip = instanceMatrix[3].xyz;
@@ -156,36 +181,49 @@ function nkFoliageMat(o = {}) {
           float ph = ip.x * .37 + ip.z * .23, k = max(0.0, position.y + .5) * ${SW};
           transformed.x += sin(uT * 1.1 + ph) * k; transformed.z += cos(uT * .83 + ph * 1.3) * k * .8; }`)
       .replace('#include <project_vertex>', '#include <project_vertex>\n vRim = 1.0 - abs(dot(normalize(transformedNormal), normalize(-mvPosition.xyz)));');
-    sh.fragmentShader = 'varying float vRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(${RC.r.toFixed(3)}, ${RC.g.toFixed(3)}, ${RC.b.toFixed(3)}) * pow(vRim, 2.5) * ${RIM} * diffuseColor.rgb;`); };
-  m.customProgramCacheKey = () => 'nkFol' + SW + RIM + (o.map ? 'c' : '') + (o.vc ? 'v' : ''); return m;
+    sh.fragmentShader = 'varying float vRim;\nvarying vec3 vLP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3(${RC.r.toFixed(3)}, ${RC.g.toFixed(3)}, ${RC.b.toFixed(3)}) * pow(vRim, 2.5) * ${RIM} * diffuseColor.rgb;`);
+    if (o.map) sh.fragmentShader = sh.fragmentShader.replace('gl_FrontFacing ) ? vLightFront : vLightBack', 'gl_FrontFacing ) ? vLightFront : vLightFront').replace('gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'gl_FrontFacing ) ? vIndirectFront : vIndirectFront');   /* (a card lit the same from both its sides, as the crown or the ground under it is: not dark from behind) */
+    if (LF) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { vec3 p = vLP * ${LF}, ip = floor(p), fp = fract(p), best = vec3(0.0); float d1 = 9.0, d2 = 9.0, id = 0.0;
+          for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) { vec3 g = vec3(float(i), float(j), float(k)), c = ip + g;
+            vec3 h = fract(sin(vec3(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)))) * 43758.5453), r = g + h * .9 - fp; float d = dot(r, r);
+            if (d < d1) { d2 = d1; d1 = d; id = h.x; best = r; } else if (d < d2) d2 = d; }
+          float e = sqrt(d2) - sqrt(d1), lf = smoothstep(.0, .45, e), up = smoothstep(-.45, .45, -best.y), w = step(vColor.r * 1.04, vColor.g);
+          diffuseColor.rgb *= mix(1.0, mix(.86, 1.0, lf) * (.95 + .1 * id) * (.8 + .32 * up), w); }`); };
+  m.customProgramCacheKey = () => 'nkFol' + SW + RIM + (o.map ? 'c' : '') + (o.vc ? 'v' : '') + LF; return m;
 }
 // a whole wood of round trees in batches: list of [x, y, z (foot), crown across, height, tint]; o.kinds crown shapes; o.leaf the fringe's picture.
-// Returns the batches. Each crown sits on its own curving trunk, with a fringe of leaf cards round its outline so its edge is soft, not faceted
+// Returns the batches. Each crown sits on its own curving trunk; leaf cards stand out of every cluster, each coloured as the crown is where it sits
+// (darker below and inside, lighter on top), so its outline is soft and leafy, not faceted
 function nkTrees(list, o = {}) {
   if (!list.length) return []; const K = o.kinds || 3, crowns = Array.from({ length: K }, (_, v) => nkCrownGeo(v + (o.seed || 0), o.crown || {})), trunks = [nkTrunkGeo(.18), nkTrunkGeo(-.22), nkTrunkGeo(.3)];
   const cl = crowns.map(() => []), tl = trunks.map(() => []), fr = [], tints = o.tints || [0xffffff, 0xe8f4d0, 0xfff4d4, 0xdcecd4], c = new THREE.Color();
   for (const [x, y, z, cw, h, tint] of list) { const v = (Math.random() * K) | 0, tv = (Math.random() * 3) | 0, ry = rand(0, TAU), th = Math.max(cw * .35, h - cw * .55), top = trunks[tv].userData.top, cs = Math.cos(ry), sn = Math.sin(ry);
     const tx = x + (top.x * cs + top.z * sn) * th, tz = z + (-top.x * sn + top.z * cs) * th, cy = y + th + cw * .12;
     tl[tv].push([x, y - .3, z, cw * .1, th + .3, cw * .1, ry]); cl[v].push([tx, cy, tz, cw, cw, cw, ry, tint]);
-    for (const [lx, ly, lz, r] of crowns[v].userData.lumps) { if (Math.hypot(lx, lz) < .18 && ly < .2) continue; const n = 2; for (let k = 0; k < n; k++) { _a.set(lx + rand(-.5, .5) * r, ly + rand(-.2, .6) * r, lz + rand(-.5, .5) * r); const L = Math.hypot(_a.x, _a.z) || 1, out = r * .85;
-      _a.x += _a.x / L * out; _a.z += _a.z / L * out; const wx = _a.x * cs + _a.z * sn, wz = -_a.x * sn + _a.z * cs, sz = cw * rand(.22, .34); fr.push([tx + wx * cw, cy + _a.y * cw * .8, tz + wz * cw, sz, sz, sz, rand(0, TAU), tint]); } } }
-  const out = [], fol = nkFoliageMat({ vc: true, sway: o.sway ?? .05, rimC: o.rimC }), bark = nkFoliageMat({ vc: true, sway: .01, rim: .05, emissive: 0x050302 });
+    const U = crowns[v].userData, tc = c.set(tint ?? 0xffffff).clone();
+    for (const [lx, ly, lz, r] of U.lumps) { if (Math.hypot(lx, lz) < .12 && ly < .15) continue; for (let k = 0; k < 3; k++) { _a.set(rand(-1, 1), rand(.05, 1), rand(-1, 1)).normalize(); const px = lx + _a.x * r * .95, py = ly + _a.y * r * U.fl * .95, pz = lz + _a.z * r * .95;
+      const wx = px * cs + pz * sn, wz = -px * sn + pz * cs, sz = cw * rand(.13, .2), col = nkBand(U.C3, px, py, pz).multiply(tc).multiplyScalar(.82 + .3 * clamp(_a.y + .3, 0, 1));
+      fr.push([tx + wx * cw, cy + py * cw - sz * .3, tz + wz * cw, sz, sz, sz, rand(0, TAU), col]); } } }
+  const out = [], fol = nkFoliageMat({ vc: true, sway: o.sway ?? .05, rimC: o.rimC, leafy: 24 }), bark = nkFoliageMat({ vc: true, sway: .01, rim: .05, emissive: 0x050302 });
   const tinted = (im, l) => { if (l[0] && l[0][7] !== undefined) { l.forEach((e, i) => im.setColorAt(i, c.set(e[7] ?? 0xffffff))); im.instanceColor.needsUpdate = true; } return im; };
   trunks.forEach((g, v) => { if (tl[v].length) { const m = instanced(g, bark, tl[v]); m.castShadow = true; out.push(m); } });
   crowns.forEach((g, v) => { if (cl[v].length) { const m = tinted(instanced(g, fol, cl[v]), cl[v]); m.castShadow = m.receiveShadow = true; out.push(m); } });
-  if (fr.length && o.leaf !== false) { const m = tinted(instanced(nkCardGeo({ n: 2 }), nkFoliageMat({ map: o.leaf || NK.leafT(), color: o.leafC ?? 0xffffff, sway: (o.sway ?? .05) * 1.4, rim: .1, emissive: 0x0a140a }), fr), fr); m.userData.noCast = true; out.push(m); }
+  if (fr.length && o.leaf !== false) { const m = tinted(instanced(nkCardGeo({ n: 2 }), nkFoliageMat({ map: o.leaf || NK.leafG(), color: o.leafC ?? 0xffffff, sway: (o.sway ?? .05) * 1.4, rim: .06, emissive: 0x060a04 }), fr), fr); m.userData.noCast = true; out.push(m); }
   return out;
 }
 NK.leafT = () => TX.nkLeaf || (TX.nkLeaf = nkLeafTex('#22402a', '#86aa4c'));
+NK.leafG = () => TX.nkLeafG || (TX.nkLeafG = nkLeafTex('#b0b0a6', '#ffffff'));   // (pale leaves, for cards that take their colour from the crown)
 // little round bushes (mini crowns, 1-2 m), on the ground: list of [x, y, z, across, tint]
 function nkBushes(list, o = {}) {
   if (!list.length) return []; const geos = [0, 1].map(v => nkCrownGeo(40 + v + (o.seed || 0), { lumps: 7, flat: .7, small: true, ...(o.crown || {}) })), L2 = [[], []], fr = [], c = new THREE.Color();
-  for (const [x, y, z, w, tint] of list) { const v = (Math.random() * 2) | 0, ry = rand(0, TAU); L2[v].push([x, y + w * .3, z, w, w * .85, w, ry, tint]); for (let k = 0; k < 5; k++) { const a = rand(0, TAU), sz = w * rand(.35, .5); fr.push([x + Math.cos(a) * w * .42, y + w * rand(.2, .55), z + Math.sin(a) * w * .42, sz, sz, sz, rand(0, TAU), tint]); } }
-  const out = [], fol = nkFoliageMat({ vc: true, sway: .03 });
+  for (const [x, y, z, w, tint] of list) { const v = (Math.random() * 2) | 0, ry = rand(0, TAU), tc = c.set(tint ?? 0xffffff).clone(); L2[v].push([x, y + w * .3, z, w, w * .85, w, ry, tint]);
+    for (let k = 0; k < 7; k++) { const a = rand(0, TAU), h = rand(-.1, .45), sz = w * rand(.26, .38), col = nkBand(geos[v].userData.C3, Math.cos(a) * .42, h, Math.sin(a) * .42).multiply(tc).multiplyScalar(.7 + .5 * h); fr.push([x + Math.cos(a) * w * .42, y + w * (.3 + h * .85) - sz * .3, z + Math.sin(a) * w * .42, sz, sz, sz, rand(0, TAU), col]); } }
+  const out = [], fol = nkFoliageMat({ vc: true, sway: .03, leafy: 12 });
   const tinted = (im, l) => { l.forEach((e, i) => im.setColorAt(i, c.set(e[7] ?? 0xffffff))); im.instanceColor.needsUpdate = true; return im; };
   geos.forEach((g, v) => { if (L2[v].length) { const m = tinted(instanced(g, fol, L2[v]), L2[v]); m.receiveShadow = true; m.userData.noCast = true; out.push(m); } });
-  if (o.leaf !== false) { const m = tinted(instanced(nkCardGeo({ n: 2 }), nkFoliageMat({ map: NK.leafT(), sway: .05, rim: .1, emissive: 0x0a140a }), fr), fr); m.userData.noCast = true; out.push(m); }
+  if (o.leaf !== false) { const m = tinted(instanced(nkCardGeo({ n: 2 }), nkFoliageMat({ map: NK.leafG(), sway: .05, rim: .06, emissive: 0x060a04 }), fr), fr); m.userData.noCast = true; out.push(m); }
   return out;
 }
 // tufts of grass and clusters of flowers: [x, y, z, size]
