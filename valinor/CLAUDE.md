@@ -77,8 +77,8 @@ The file names follow the old sections, so many places live in a file named afte
 | The Bridge of Khazad-dum, the Fall; the KH-style Witch-king, Sauron and Saruman; wargs | `src/31-moria-bridge.js` |
 | KH fighting, its effects, the Uruk-hai | `src/32-kh-combat.js` |
 | Menegroth's inside, the Thousand Caves: one level of winding banks either side of the Esgalduin's gorge, zig-zagging over its bridges to Thingol's hall (each bank pinched off by the cave wall: `MG.PINCH`), after `concept/menegroth-caves.png` | `src/34-menegroth.js` |
-| Nargothrond's climb from the bridge to the doors (the courtyard, the rampart walks, the high path, the three tiers in the cave mouth: `NG_WALKS`, `ngPadExact`), after `concept/nargothrond-gate.png`; the doors themselves after `concept/nargothrond-doors.png` (`?layout=adara`: the old one on the UT2004 map) | `src/33-nargothrond.js` |
-| The nature kit, shared by the outdoor places: rounded boulders (`nkBoulderGeo`, `nkStack`), rock with moss on its tops (`nkRockMat`), ivy curtains, cloud-crowned trees, bushes, grass, flowers, draped moss, rounded blocks | `src/35-nature-kit.js` |
+| Nargothrond's climb from the bridge to the doors (the courtyard, the rampart walks, the high path, the three tiers in the cave mouth: `NG_WALKS`, `ngPadExact`), after `concept/nargothrond-gate.png`; the doors themselves after `concept/nargothrond-doors.png` (`?layout=adara`: the old one on the UT2004 map). Its trees are UT2004's (the Antalus firs; the nature kit's own online), no bushes: flat lawn, a tuft or two | `src/33-nargothrond.js` |
+| The nature kit, shared by the outdoor places: rounded boulders (`nkBoulderGeo`, `nkStack`), rock outcrops in one mass each (`nkOutcrop`: Nargothrond's rock, as Stefan doesn't like boulders stacked up), rock with moss on its tops (`nkRockMat`), ivy curtains, cloud-crowned trees, bushes, grass, flowers, draped moss, rounded blocks | `src/35-nature-kit.js` |
 
 ## Before you say it's done
 1. No console errors on the map or in the level you changed (headless Edge `--log-file`).

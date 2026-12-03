@@ -161,11 +161,13 @@ function buildMenegrothIn(L, TH) {
       if (Math.round(s) % 6 === 0) lampPost(s + 1, (xa + xb) / 2, 1.1, 1.3); if (Math.random() < .45) fern(s + rand(0, 2), (xa + xb) / 2 + sd * .7, 0, rand(.6, 1), rand(.6, 1), rand(.6, 1), rand(0, 3)); } }
   // --- the bridges: one pointed arch each over the gorge, a carved band under the deck, balustrades with moss, a lamp on a post at each end; ivy off their sides;
   //     the water's cool glow under them. A span to walk on, its balustrades only along its sides (nothing across its ends)
-  for (const bs of MG.BR) { const rx = mgRiver(bs), n = 16, hwB = 2, lo = mgWater(bs) - MG.BED, BW = mgBW(bs), dk = 0;
-    { const w = BW + .4, h = dk - lo, sh = mgShape([[-w, 0], ...mgArchPts(mgRW(bs) + .3, h - .9), [w, 0], [w, h], [-w, h]]);   /* (its outline, the arch's opening cut up into it from below) */
+  for (const bs of MG.BR) { const rx = mgRiver(bs), n = 24, hwB = 2, lo = mgWater(bs) - MG.BED, BW = mgBW(bs), dk = 0;
+    { const w = BW + .4, h = dk - lo, ap = mgArchPts(mgRW(bs) + .3, h - .9), f = Math.min(1, (h - .9) / Math.max(...ap.map(p => p[1])));   /* (the pointed arch squashed to fit under the deck: taller, it broke out through the deck as a slab) */
+      const sh = mgShape([[-w, 0], ...ap.map(([x, y]) => [x, y * f]), [w, 0], [w, h], [-w, h]]);   /* (its outline, the arch's opening cut up into it from below) */
       const g = new THREE.ExtrudeGeometry(sh, { depth: 2 * hwB - .2, bevelEnabled: false }); const m = new THREE.Mesh(g, stone); tw(bs - hwB + .1, rx, lo, m.position); scene.add(m); }   // (the arch under the deck)
+    { const top = []; for (let k = 0; k <= 40; k++) { const x = lerp(-BW, BW, k / 40); top.push([x, dk + mgArch(x, bs)]); }   /* (the deck: one smooth span following the arch's rise, not steps) */
+      const g = new THREE.ExtrudeGeometry(mgShape([...top, ...top.slice().reverse().map(([x, y]) => [x, y - .6])]), { depth: 2 * hwB, bevelEnabled: false }), m = new THREE.Mesh(g, stone); tw(bs - hwB, rx, 0, m.position); scene.add(m); }
     for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, xa = lerp(-BW, BW, t0), xb = lerp(-BW, BW, t1), xm = (xa + xb) / 2, y = dk + mgArch(xm, bs);
-      box(bs, rx + xm, y - .6, xb - xa + .05, .6, 2 * hwB, stone);
       for (const sd of [-1, 1]) { box(bs + sd * (hwB + .05), rx + xm, y - 1, xb - xa + .05, .45, .4, stoneL); balRun(bs + sd * (hwB + .2), rx + xa, bs + sd * (hwB + .2), rx + xb, y, 1); solid(bs + sd * (hwB + .05) - .25, bs + sd * (hwB + .05) + .25, rx + xa, rx + xb, y + 1, y - 2); } }   /* (the carved band, the balustrade) */
     for (const ex of [-1, 1]) for (const sd of [-1, 1]) lampPost(bs + sd * (hwB + .3), rx + ex * (BW + .2), dk, 2.2);
     for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) GV.push([bs + sd * (hwB + .45), rx + rand(-BW + 1, BW - 1), dk - .9, rand(1.5, 3.5), sd > 0 ? 0 : PI]);   // (ivy off the sides)
