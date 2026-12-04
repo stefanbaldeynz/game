@@ -285,7 +285,7 @@ function bkBuild(L, TH) {
 // beyond the level (S.far), meeting the level's own ground at its edge
 function bkFar(S, s, x) { const C = S.C, d = Math.max(Math.abs(s) - C, Math.abs(x) - C, 0); if (d <= 0) { const e = bkGround(S, clamp(s, -C, C), clamp(x, -C, C))[0]; return [Math.abs(s) >= C || Math.abs(x) >= C ? e : e - 1.5, [.8, .9, .8]]; }
   const edge = bkGround(S, clamp(s, -C, C), clamp(x, -C, C))[0], [y, c] = S.far(s, x, d); return [lerp(edge, y, ngSS(0, 50, d)), c]; }
-function bkUpdate(dt, TH) {
+function belkUpdate(dt, TH) {
   const B_ = TH.bk, S = LV.layout.bk; if (!B_) return; if (!B_.dbg) { B_.dbg = 1; bkDebug(); }
   if (B_.water) B_.water.value = T; NK.uT.value = T; for (const t of B_.falls) t.offset.y += dt * 1.8;
   for (const [s, x, r] of B_.sprays) if (Math.hypot(s - P.s, x - P.x) < 60 && Math.random() < dt * 3) { const a = rand(0, TAU), p = tw(s + Math.cos(a) * r * 1.05, x + Math.sin(a) * r * 1.05, S.water.y + .1); fx.spawn(p.x, p.y, p.z, rand(-1, 1), rand(1, 2.2), rand(-1, 1), rand(.5, .9), .3, .1, [.95, 1, 1], [.75, .9, .95], 6, .3); }
