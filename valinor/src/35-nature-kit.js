@@ -271,7 +271,7 @@ function nkIvy(list, o = {}) {
 // moss draped along a wall's top: pts [[x, y, z]] in the world along its top's middle, w the top's width. A soft cushion over the top and tongues hanging
 // over both edges, ragged; drawn in the moss's own look
 function nkMossStrip(runs, mossT, o = {}) {
-  const pos = [], uv = [], col = [], idx = []; let n = 0; const cL = new THREE.Color(0x7a9a48), cD = new THREE.Color(0x3e5a34), c = new THREE.Color();
+  const pos = [], uv = [], col = [], idx = []; let n = 0; const cL = new THREE.Color(o.lit ?? 0x7a9a48), cD = new THREE.Color(o.dark ?? 0x3e5a34), c = new THREE.Color();   // (o.lit, o.dark: its colours, snow instead of moss)
   for (const { pts, w } of runs) { if (pts.length < 2) continue; const prof = [[-1, -1], [-1, 0], [-.75, .09], [-.35, .14], [0, .15], [.35, .14], [.75, .09], [1, 0], [1, -1]], P = prof.length;   /* (across the top: [-1..1 of its half width (and out past it), up]) */
     for (let i = 0; i < pts.length; i++) { const A = pts[Math.max(0, i - 1)], Bq = pts[Math.min(pts.length - 1, i + 1)], tx = Bq[0] - A[0], tz = Bq[2] - A[2], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l, [x, y, z] = pts[i];
       const tongue = [o.tongue ?? .55, o.tongue ?? .55].map((t, sd) => t * Math.max(0, .25 + nkNoise(x * .9 + sd * 7, z * .7, i * .37, 1.3) * 1.1 + (Math.random() - .5) * .5));

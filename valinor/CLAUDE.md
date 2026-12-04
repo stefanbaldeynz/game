@@ -82,6 +82,7 @@ The file names follow the old sections, so many places live in a file named afte
 | The Beleriand kit: a place built the Nargothrond way from a table of its own (`BK_PLACES`: ways as curves, oval courts, the land falling away from them, the three fights; paving in courses, swept walls, round towers with conical caps, bridges, outcrops, firs, water, falls). `bkLayout` / `bkBuild` / `bkUpdate`; `?layout=<old>` (`BK_OLD`) gives a place as it was; `&bkdbg=s,x` logs the walls and ground at a spot (testing) | `src/36-bel-kit.js` |
 | Tol Sirion after `concept/tolsirion.jpg`: the cliff path, the long bridge, the S-bend up the isle's face to the gatehouse, the bailey under the white tower (`TS`; `?layout=goopgod`: the old one) | `src/37-tolsirion.js` |
 | Vinyamar after `concept/vinyamar.jpg`: the clifftop bastion, the cliff path and its bridge over the stream, the cove and quays, the quay stair to the tower square, the grand stair in two flights to Turgon's forecourt; spiral-wound towers, snail-shell scrolls (`VN`; `?layout=desertisle`: the old one) | `src/38-vinyamar.js` |
+| Hithlum as Eithel Sirion after `concept/hithlum.jpg`: the snowy cliff road, the causeway on two arches to the outer gate, the barbican yard, the wall road and its bend, the middle ward, the last ramp through the inner gate to the upper ward before the keep; snow instead of moss everywhere (`HL`; `?layout=grassyknoll`: the old one) | `src/39-hithlum.js` |
 
 ## Before you say it's done
 1. No console errors on the map or in the level you changed (headless Edge `--log-file`).

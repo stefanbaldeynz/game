@@ -242,7 +242,7 @@ function bkBuild(L, TH) {
     paveStrip([[b.s0, b.x0], [lerp(b.s0, b.s1, .5), lerp(b.x0, b.x1, .5)], [b.s1, b.x1]], b.hw - .05, () => b.y, 0);
     (L.spans = L.spans || []).push({ s0: b.s0, x0: b.x0, s1: b.s1, x1: b.x1, L: len, hw: b.hw - .1, ia: b.ia || 'the near side', ib: b.ib || 'the far side', yAt: () => b.y }); };
   // a straight run of curtain wall from point to point (pts [[s, x]]), its foot on the ground (min of foot and the ground), top at y, crenellated
-  const curtain = (pts, top, th = 2.2, o = {}) => { for (let i = 0; i + 1 < pts.length; i++) { const [s0, x0] = pts[i], [s1, x1] = pts[i + 1], fy = Math.min(at(s0, x0), at(s1, x1), at((s0 + s1) / 2, (x0 + x1) / 2)) - 2; wall(s0, x0, s1, x1, fy, top - fy, th, { cren: o.cren ?? 'both', bands: o.bands ?? [top - fy - 1.6], mat: o.mat || stone, ops: o.ops && o.ops[i] || [] }); } };
+  const curtain = (pts, top, th = 2.2, o = {}) => { for (let i = 0; i + 1 < pts.length; i++) { const [s0, x0] = pts[i], [s1, x1] = pts[i + 1]; let fy = 1e9; for (let u = 0; u <= 1.001; u += .1) for (const sd of [-1, 1]) fy = Math.min(fy, at(lerp(s0, s1, u) - (x1 - x0) * sd * .05, lerp(x0, x1, u) + (s1 - s0) * sd * .05)); fy -= 3;   /* (its foot under the lowest ground all along it) */ wall(s0, x0, s1, x1, fy, top - fy, th, { cren: o.cren ?? 'both', bands: o.bands ?? [top - fy - 1.6], mat: o.mat || stone, ops: o.ops && o.ops[i] || [] }); } };
   // --- trees: the UT2004 firs (only on your own computer: the Antalus firs from DM-DesertIsle's kit, re-toned bright as at Nargothrond), else the
   //     nature kit's pines (snowy where S.snow)
   const UK = UTK.bel_desertisle, UT_FIR = UK ? ['AntTreeb', 'AntTree', 'AntTwoTrees', 'AntTreeGroup', 'AntTreeb'].filter(n => UK.pieces[n]).map(n => [UK, n]) : [], UTL = new Map();
@@ -254,12 +254,14 @@ function bkBuild(L, TH) {
   const tuft = (s, x, y, sz = rand(.5, .75)) => { const q = tw(s, x, y ?? at(s, x)); tufts.push([q.x, q.y, q.z, sz]); };
   // --- a waterfall: a sheet sliding over its lip (s, x, top), bowing out as it pours (out: [ds, dx] the way it faces) and widening, fading at its sides; white water churning at its foot, mist
   const fallTex = TX.ngFall.clone(); fallTex.needsUpdate = true; fallTex.wrapS = fallTex.wrapT = THREE.RepeatWrapping; BKT.falls.push(fallTex);
-  const fall = (s, x, top, bottom, [ds, dx], w = 4) => { const drop = top - bottom, NV = 28, NI = 10, pos = [], uv = [], idx = [], ns = -dx, nx = ds, k = clamp(drop / 30, .4, 2.2);
+  const lavaFall = TX.lavaFlow.clone(); lavaFall.needsUpdate = true; lavaFall.wrapS = lavaFall.wrapT = THREE.RepeatWrapping; BKT.falls.push(lavaFall);
+  const fall = (s, x, top, bottom, [ds, dx], w = 4, lava = false) => { const drop = top - bottom, NV = 28, NI = 10, pos = [], uv = [], idx = [], ns = -dx, nx = ds, k = clamp(drop / 30, .4, 2.2);
     for (let j = 0; j <= NV; j++) { const v = j / NV, wd = w + w * .8 * v, out = (2.6 * Math.sqrt(v) + .4 * v) * k, y = v < .08 ? top + .15 - v * 2 : top - (drop + .6) * Math.pow((v - .08) / .92, 1.25);
       for (let i = 0; i <= NI; i++) { const c = i / NI * 2 - 1, q = tw(s + ds * out + ns * c * wd / 2, x + dx * out + nx * c * wd / 2 + Math.sin(v * 9 + c * 2) * .12, y); pos.push(q.x, q.y, q.z); uv.push(i / NI, (1 - v) * Math.max(1, drop / 9)); } }
     for (let j = 0; j < NV; j++) for (let i = 0; i < NI; i++) { const a = j * (NI + 1) + i, b = a + NI + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); fg.computeVertexNormals();
-    const m = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: fallTex, color: 0xffffff, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false })); m.userData.keep = true; scene.add(m);
+    const m = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: lava ? lavaFall : fallTex, color: lava ? 0xffc080 : 0xffffff, transparent: true, opacity: .95, side: THREE.DoubleSide, depthWrite: false })); m.userData.keep = true; scene.add(m);
+    if (lava) { glow(s + ds * 3 * k, x + dx * 3 * k, bottom + 2, 0xff6a20, w * 3, .6); return; }   /* (a fall of fire: glowing at its foot, no foam) */
     const fs = s + ds * 3 * k, fx_ = x + dx * 3 * k, pm = new THREE.Mesh(new THREE.CircleGeometry(w * 1.1, 32).rotateX(-PI / 2), ps1(new THREE.MeshBasicMaterial({ map: TX.ngFoamRing, color: 0xf8ffff, transparent: true, opacity: .8, depthWrite: false }))); tw(fs, fx_, bottom + .07, pm.position); pm.userData.keep = true; scene.add(pm);
     BKT.mists.push([fs, fx_, bottom, w]); glow(fs, fx_, bottom + 1.2, 0xffffff, w * 1.8, .3); };
   // --- the place's own landmarks
@@ -277,7 +279,7 @@ function bkBuild(L, TH) {
   if (firs.length) { const pm = nkFoliageMat({ vc: true, sway: .015, rim: .14, leafy: 30 }), c = new THREE.Color(), im = instanced(S.snow ? bkSnowPine(6, 12) : ngPineGeo(6, 12), pm, firs); for (let i = 0; i < im.count; i++) im.setColorAt(i, c.set([0xffffff, 0xd8ecd8, 0xc8dcc0][(Math.random() * 3) | 0])); im.instanceColor.needsUpdate = true; im.castShadow = true; }
   if (tufts.length) nkTufts(tufts, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: S.tuftC ?? 0xd4eca8 });
   if (ivy.length) BKT.ivy = nkIvy(ivy.map(([s, x, top, len, a, wid]) => { const q = tw(s, x, top), d = tw(s + Math.cos(a), x + Math.sin(a), top).sub(q); return [q.x, q.y, q.z, len, Math.atan2(d.z, d.x), wid > 1.2 ? wid : 1 + wid * 2.4]; }));
-  if (mossRuns.length) nkMossStrip(mossRuns, mossT);
+  if (mossRuns.length) nkMossStrip(mossRuns, mossT, S.snow ? { lit: 0xffffff, dark: 0xbccce0, tongue: .3 } : {});   // (snow cushions along the walls' tops where it's snowy)
   for (const o of scene.children.slice(first)) if (o.isMesh && o.children.length) { o.updateMatrixWorld(true); [...o.children].forEach(c => scene.attach(c)); }
   bakeScenery(scene.children.slice(first));
   recentreLevel(first);
