@@ -47,7 +47,7 @@ BK_PLACES.angband = {
   gcol(k) { return k === 'w' ? [1.2, .5, .2] : k === 'p' || k === 's' ? [.7, .64, .66] : k === 'c' ? [.34, .3, .33] : [.4, .36, .38]; },   // (charcoal, the paving a shade paler so the way reads)
   prep() { anTextures(); this.groundTex = TX.anGround; this.rockTex = TX.hdRock || TX.rock; this.stoneTex = TX.hdStone || TX.ngStone; },
   build: anBuild,
-  update: anUpdate,
+  update: angFireUpdate,
 };
 // the light: a dim cold key, the fire's red glow from below, embers drifting
 if (bkOwn('angband')) { const c = BELV.find(c => c.loc === 'angband'); c.env = THEMES.bel_angband.env = { sky: [0x2a2428, 0x3a2a2c, 0x8a3a2e, 0xff7a3a], fog: [80, 420], fogC: 0x30262a, amb: [0xb89098, .8], hemi: [0xffc0a0, 0x5a2414, .62], sun: [0xd8c8d0, .6], east: [0xff6a20, .55], cloud: 0x2a2024, bloom: .5, embers: true, sunDir: [-40, 70, -30] }; }
@@ -99,7 +99,7 @@ function anBuild(K) {
   for (let k = 0, n = 0; k < 3000 && n < 60; k++) { const s = rand(-90, 60), x = rand(-60, 60); if (anCrack(s, x) > .02 || Math.abs(x) < 7) continue; n++; glow(s, x, AN.LAVA + .8, 0xff5a14, rand(6, 10), .55); }
 }
 // in the fire: burned, and thrown back to where you last stood on rock
-function anUpdate(dt, B_) {
+function angFireUpdate(dt, B_) {
   if (state !== 'play') return; const y = terrainAt(P.s, P.x, true), inF = P.ground && y < AN.LAVA - .2 && P.y < AN.LAVA + .2;
   if (P.ground && !inF && y > AN.LAVA + 1) B_.safe = [P.s, P.x, P.y];
   if (inF) { for (let k = 0; k < 12; k++) bfire(tw(P.s + rand(-.6, .6), P.x + rand(-.6, .6), P.y + rand(0, 1)), 1.4, 3); hurt('burn'); if (state === 'play') { const q = B_.safe || [LV.start[0], LV.start[1], 0]; P.s = q[0]; P.x = q[1]; P.y = q[2] + .1; P.vs = P.vx = P.vy = 0; cam.snap = true; } }

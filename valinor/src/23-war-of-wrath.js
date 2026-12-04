@@ -717,7 +717,7 @@ function belDress(L, c, at, way, B, landOnly) {   // (landOnly: on a map's own l
 function updateBel(dt) {
   if (!LV || !LV.layout || !LV.layout.bel || state === 'map' || state === 'title') return; const c = LV.layout.bel, TH = THEMES[LV.theme]; NK.uT.value = T;   /* (the nature kit's trees and grass swaying) */
   if (TH.flow) { TH.flow.offset.x += dt * .01; TH.flow.offset.y += dt * .006; }
-  if (LV.layout.gondolin) updateGondolin(dt, TH); if (LV.layout.angband) updateAngband(dt, TH); if (LV.layout.nargo) updateNargothrond(dt, TH); if (LV.layout.bk) bkUpdate(dt, TH);
+  if (LV.layout.gondolin) updateGondolin(dt, TH); if (LV.layout.angband) updateAngband(dt, TH); if (LV.layout.nargo) updateNargothrond(dt, TH); if (LV.layout.bk) belkUpdate(dt, TH);
   if (c.land === 'fire' && Math.random() < dt * 14) bfire(tw(P.s + rand(-30, 30), P.x + rand(-30, 30), landAt(P.s, P.x) + rand(0, 1)), rand(1, 2), 2);
   if (c.snow && Math.random() < dt * 40) fx.spawn(...tw(P.s + rand(-26, 26), P.x + rand(-26, 26), P.y + rand(7, 15)).toArray(), rand(-.4, .4), -1.3, rand(-.4, .4), rand(6, 9), .13, .1, [1, 1, 1], [.9, .95, 1], 0, 0);   // (snow falling)
   else if (c.land !== 'fire' && Math.random() < dt * 9) fx.spawn(...tw(P.s + rand(-18, 18), P.x + rand(-18, 18), landAt(P.s, P.x) + rand(.6, 4)).toArray(), rand(-.25, .25), rand(.05, .2), rand(-.25, .25), rand(3, 5), .11, .02, [1, .96, .6], [.8, 1, .7], 0, 0);   // (motes of light drifting in the air, as the Elves' lands have)
