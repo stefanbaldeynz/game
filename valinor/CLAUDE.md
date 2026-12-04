@@ -81,6 +81,7 @@ The file names follow the old sections, so many places live in a file named afte
 | The nature kit, shared by the outdoor places: rounded boulders (`nkBoulderGeo`, `nkStack`), rock outcrops in one mass each (`nkOutcrop`: Nargothrond's rock, as Stefan doesn't like boulders stacked up), rock with moss on its tops (`nkRockMat`), ivy curtains, cloud-crowned trees, bushes, grass, flowers, draped moss, rounded blocks | `src/35-nature-kit.js` |
 | The Beleriand kit: a place built the Nargothrond way from a table of its own (`BK_PLACES`: ways as curves, oval courts, the land falling away from them, the three fights; paving in courses, swept walls, round towers with conical caps, bridges, outcrops, firs, water, falls). `bkLayout` / `bkBuild` / `belkUpdate`; `?layout=<old>` (`BK_OLD`) gives a place as it was; `&bkdbg=s,x` logs the walls and ground at a spot (testing) | `src/36-bel-kit.js` |
 | Tol Sirion after `concept/tolsirion.jpg`: the cliff path, the long bridge, the S-bend up the isle's face to the gatehouse, the bailey under the white tower (`TS`; `?layout=goopgod`: the old one) | `src/37-tolsirion.js` |
+| Vinyamar after `concept/vinyamar.jpg`: the clifftop bastion, the cliff path and its bridge over the stream, the cove and quays, the quay stair to the tower square, the grand stair in two flights to Turgon's forecourt; spiral-wound towers, snail-shell scrolls (`VN`; `?layout=desertisle`: the old one) | `src/38-vinyamar.js` |
 
 ## Before you say it's done
 1. No console errors on the map or in the level you changed (headless Edge `--log-file`).

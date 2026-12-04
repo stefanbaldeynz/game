@@ -42,7 +42,7 @@ function bkLayout(c, S) {
   // a way that runs into a court ends on the court's edge, at its height (so there's no step and no wall where it comes in)
   for (const w of S.walks) for (const end of [0, 1]) { const inC = p => S.courts.filter(c => bkOvalR(c, p[0], p[1]) < 1 && Math.abs(c.y - p[2]) < 6).sort((a, b) => Math.abs(a.y - p[2]) - Math.abs(b.y - p[2]))[0]; w.pts = [...w.pts]; if (!end) w.pts.reverse(); while (w.pts.length > 2 && inC(w.pts[w.pts.length - 1]) && inC(w.pts[w.pts.length - 2]) === inC(w.pts[w.pts.length - 1])) w.pts.splice(w.pts.length - 2, 1);   /* (the points inside it go) */
     const e = w.pts.length - 1, p = w.pts[e], q = w.pts[e - 1], c = inC(p); if (!end) w.pts.reverse(); if (!c) continue; const ei = end ? e : 0;
-    let lo = 0, hi = 1; for (let it = 0; it < 24; it++) { const m = (lo + hi) / 2; if (bkOvalR(c, lerp(q[0], p[0], m), lerp(q[1], p[1], m)) < .9) hi = m; else lo = m; } w.pts[ei] = [lerp(q[0], p[0], hi), lerp(q[1], p[1], hi), c.y]; }
+    let lo = 0, hi = 1; for (let it = 0; it < 24; it++) { const m = (lo + hi) / 2; if (bkOvalR(c, lerp(q[0], p[0], m), lerp(q[1], p[1], m)) < 1) hi = m; else lo = m; } w.pts[ei] = [lerp(q[0], p[0], hi), lerp(q[1], p[1], hi), c.y]; }
   S.RIB = bkRibs(S.walks);
   { const n = C * 4 + 1; S.PADG = new Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) S.PADG[j * n + i] = bkPadExact(S, j / 2 - C, i / 2 - C); }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const s = C - j, x = C - i, k = j * N + i, q = bkPad(S, s, x); if (q) { hs[k] = q[0]; g[k] = q[1]; cap[k] = q[0] - (q[1] === 'l' || q[1] === 'g' || q[1] === 'r' ? .25 : 2.7); } else { const [y, kd, rk] = S.natural(s, x); hs[k] = y; g[k] = kd; rocky[k] = rk ? 1 : 0; } }
@@ -58,7 +58,11 @@ function bkLayout(c, S) {
   const plazas = [P(S.plazas[0], 0), P(S.plazas[1], 1), P(S.plazas[2], 2, { waves: [...last, c.boss], title: c.bossT, names: [...last.map(() => 'MORE ARE COMING!'), c.bossT], boss: true, last: true })];
   // the way through, a point every .4 m [s, x, y, half width] (for &qa=1 and &autofight=1's walk from fight to fight)
   const way = S.way, path = [];
-  for (let i = 0; i + 1 < way.length; i++) { const [s0, x0] = way[i], [s1, x1] = way[i + 1], m = Math.max(1, Math.ceil(Math.hypot(s1 - s0, x1 - x0) / .4)); for (let k = 0; k < m; k++) { const s = lerp(s0, s1, k / m), x = lerp(x0, x1, k / m), br = bkOnBridge(S, s, x), [y, kd] = bkGround(S, s, x); path.push([s, x, br ? br.y : y, br ? Math.min(1.4, br.hw - .3) : kd === 's' || kd === 'w' ? 1.4 : 3]); } }
+  const put = (s, x) => { const br = bkOnBridge(S, s, x), [y, kd] = bkGround(S, s, x); path.push([s, x, br ? br.y : y, br ? Math.min(1.4, br.hw - .3) : kd === 's' || kd === 'w' ? 1.4 : 3]); };
+  for (let i = 0; i + 1 < way.length; i++) { const [s0, x0] = way[i], [s1, x1] = way[i + 1];
+    const R_ = S.RIB.find(R => ngOnRib(R, s0, x0)[0] < R.hw + .5 && ngOnRib(R, s1, x1)[0] < R.hw + .5);   // (both on one way: along its curve, not straight across)
+    if (R_) { const la = ngOnRib(R_, s0, x0)[2], lb = ngOnRib(R_, s1, x1)[2], pts = R_.pts.filter(p => p[3] > Math.min(la, lb) && p[3] < Math.max(la, lb)); if (la > lb) pts.reverse(); put(s0, x0); let ps = s0, px = x0; for (const p of pts) { if (Math.hypot(p[0] - ps, p[1] - px) < .4) continue; put(p[0], p[1]); ps = p[0]; px = p[1]; } continue; }
+    const m = Math.max(1, Math.ceil(Math.hypot(s1 - s0, x1 - x0) / .4)); for (let k = 0; k < m; k++) put(lerp(s0, s1, k / m), lerp(x0, x1, k / m)); }
   for (const p of plazas) p.pi = path.reduce((b, q, i) => Math.hypot(q[0] - p.s, q[1] - p.x) + Math.abs(q[2] - p.y) * 3 < Math.hypot(path[b][0] - p.s, path[b][1] - p.x) + Math.abs(path[b][2] - p.y) * 3 ? i : b, 0);
   return { camWalls: true, camBlocks: true, field: [-C, C, -C, C], start: S.start, terrain: { w: N, h: N, hs, cx: C, cy: C, sea: -99, g }, layout: { blocks: [], plazas, path, bel: c, bk: S } };
 }
@@ -72,7 +76,7 @@ function bkSnowPine(tiers, seg) { const g = ngPineGeo(tiers, seg).clone(), n = g
 // --- dressing a place (its table: L.layout.bk); its own landmarks are its build(K)
 function bkBuild(L, TH) {
   const S = L.layout.bk, Y = L.layout, T_ = L.terrain, first = scene.children.length, at = (s, x) => terrainAt(s, x, true), B = Y.blocks, PI = Math.PI, sky = TH.env, W = T_.w, C = T_.cx, pal = S.pal || {};
-  bkTextures(); const BKT = TH.bk = { water: null, falls: [], sprays: [], mists: [], plumes: [], fires: [], ivy: null };
+  bkTextures(); if (S.prep) S.prep(); const BKT = TH.bk = { water: null, falls: [], sprays: [], mists: [], plumes: [], fires: [], ivy: null };
   const ST = (c, o = {}) => surf(S.stoneTex || TX.ngStone, { sky, color: c, rough: .8, bump: .6, env: .08, tri: 3.2, ...o });
   const stone = ST(pal.stone ?? 0xffffff), stoneHi = ST(pal.stoneHi ?? 0xfff6e4, { bump: .4 }), stoneLo = ST(pal.stoneLo ?? 0xe0d0b0), roofM = surf(TX.hdPlate || TX.ngStone, { sky, color: pal.roof ?? 0x4e7a5a, rough: .6, bump: 1, env: .2, tri: 2 });
   const mossT = S.snow ? TX.bkSnow : TX.ngMoss, rockM = nkRockMat(S.rockTex || TX.ngRock, mossT, { size: 14, mossSize: 7, color: pal.rock ?? 0xffffff, moss: S.moss ?? 1 });
@@ -114,7 +118,7 @@ function bkBuild(L, TH) {
     const dt_ = new THREE.DataTexture(dd, NW, NW, THREE.RGBAFormat); dt_.magFilter = dt_.minFilter = THREE.LinearFilter; dt_.needsUpdate = true;
     const rip = TX.ngRipple.clone(); rip.needsUpdate = true; rip.wrapS = rip.wrapT = THREE.RepeatWrapping;
     const U_ = { uT: { value: 0 }, uDepth: { value: dt_ }, uRip: { value: rip }, uO: { value: new THREE.Vector2(CX + R, CZ) }, uSpan: { value: SP_ } }, sh_ = new THREE.Color(WT.shal ?? 0x6ad8c8), dp_ = new THREE.Color(WT.deep ?? 0x0a5a6a), v3 = c => `vec3(${c.r.toFixed(3)}, ${c.g.toFixed(3)}, ${c.b.toFixed(3)})`;
-    const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x0a2826, specular: 0xfff8e8, shininess: 110, transparent: true });
+    const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x0a2826, specular: WT.spec ?? 0xfff8e8, shininess: WT.shine ?? 110, transparent: true });   // (spec: dimmer under a low sun, or its glare whitens the sea)
     mat.onBeforeCompile = sh => { ps1Compile(sh); Object.assign(sh.uniforms, U_);
       sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = 'uniform float uT; uniform sampler2D uDepth; uniform sampler2D uRip; uniform vec2 uO; uniform float uSpan; varying vec3 vWP; float nR1, nR2, nR3;\n' + sh.fragmentShader
@@ -125,13 +129,13 @@ function bkBuild(L, TH) {
           vec3 wc = mix(${v3(sh_)}, ${v3(dp_)}, smoothstep(.3, 4.5, d)) * (.86 + .3 * (nR1 * .6 + nR2 * .4));
           wc += vec3(.6, 1.0, .95) * (1.0 - smoothstep(.0, .3, abs((nR1 - nR3) * 5.0))) * .3 * (1.0 - smoothstep(.6, 3.0, d));
           wc += vec3(.85, 1.0, 1.0) * smoothstep(.36, .5, nR1 * nR2) * .22;
-          vec3 vd = normalize(cameraPosition - vWP); wc = mix(wc, vec3(.8, .94, .98), pow(1.0 - clamp(vd.y, 0.0, 1.0), 4.0) * .4);
-          wc += vec3(1.0) * smoothstep(.6, .66, nR3) * smoothstep(.54, .6, nR1) * (.5 + .5 * sin(uT * 5.0 + vWP.x * 3.1 + vWP.z * 2.3)) * .6;
+          vec3 vd = normalize(cameraPosition - vWP); wc = mix(wc, vec3(.8, .94, .98), pow(1.0 - clamp(vd.y, 0.0, 1.0), 4.0) * ${(WT.fres ?? .4).toFixed(2)});
+          wc += vec3(1.0) * smoothstep(.6, .66, nR3) * smoothstep(.54, .6, nR1) * (.5 + .5 * sin(uT * 5.0 + vWP.x * 3.1 + vWP.z * 2.3)) * ${(WT.glint ?? .6).toFixed(2)};
           float e_ = d + (nR2 - .5) * .45, foam = smoothstep(.55, .18, e_) * (.6 + .4 * smoothstep(.45, .6, brk)) + (1.0 - smoothstep(.0, .16, abs(e_ - .95))) * smoothstep(.5, .62, brk) * .55;
           foam = clamp(foam, 0.0, 1.0); wc = mix(wc, vec3(.96, 1.0, 1.0), foam * .85);
           diffuseColor.rgb = wc; diffuseColor.a = mix(.8, .95, smoothstep(.2, 2.0, d)) + foam * .1;`)
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(normal + vec3(nR1 - .5 + (nR3 - .5) * .7, 0.0, nR2 - .5 - (nR3 - .5) * .5) * .6);'); };
-    mat.customProgramCacheKey = () => 'bkwater' + sh_.getHex() + '|' + dp_.getHex();
+    mat.customProgramCacheKey = () => 'bkwater' + sh_.getHex() + '|' + dp_.getHex() + '|' + (WT.fres ?? .4) + (WT.glint ?? .6);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), mat); m.rotation.x = -PI / 2; tw(0, 0, WT.y, m.position); m.userData.keep = true; scene.add(m); BKT.water = U_.uT; }
   if (S.lava) { const flow = TX.lavaFlow.clone(); flow.needsUpdate = true; flow.wrapS = flow.wrapT = THREE.RepeatWrapping; flow.repeat.set(70, 70); TH.flow = flow;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(640, 640), new THREE.MeshBasicMaterial({ map: flow, color: 0xffe0c8, fog: true })); m.rotation.x = -PI / 2; tw(0, 0, S.lava.y, m.position); m.userData.keep = true; scene.add(m); }
@@ -206,8 +210,8 @@ function bkBuild(L, TH) {
   const blockRun = (run, o, top, foot, half = .4) => { let L_ = 99; for (let i = 0; i < run.length; i++) { if (i) L_ += Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]); if (L_ < .7 && i < run.length - 1) continue; L_ = 0; const r = run[i], s = r[0] + r[2] * o, x = r[1] + r[3] * o; B.push([s - half, s + half, x - half, x + half, top(r), 'wall', foot(r)]); } };
   const mossAlong = (run, o, dy, w) => { let i = 0; while (i < run.length - 2) { const n = 6 + (Math.random() * 20 | 0), seg = run.slice(i, i + n); if (Math.random() < (S.snow ? .95 : .7) && seg.length > 2) mossRuns.push({ w, pts: seg.map(r => tw(r[0] + r[2] * o, r[1] + r[3] * o, r[5] + dy).toArray()) }); i += n + (Math.random() * 7 | 0); } };
   const edgeWalls = (pts, which, yOf, para) => {
-    const ok = pts.map(p => { const y = yOf(p); let foot = 1e9, nb = null; if ([.6, 1.4, 2.4].some(d => bkOnBridge(S, p[0] + p[2] * d, p[1] + p[3] * d))) return null;   /* (open where a bridge lands) */ for (const d of [.9, 1.7, 2.8]) { const q = bkPadExact(S, p[0] + p[2] * d, p[1] + p[3] * d); if (q && (q[2] !== which || Math.abs(q[0] - y) > 1.5)) { nb = q; break; } if (q) { nb = 0; break; } foot = Math.min(foot, at(p[0] + p[2] * d, p[1] + p[3] * d)); }
-      if (nb === 0) return null; if (nb) return nb[0] < y - .6 ? [nb[0], y, para(nb[2])] : null; return foot < y - .6 ? [foot - .6, y, para(null)] : null; });   // (a pass of the same way below it: a wall down to it; the same way at its own height, where it turns: open)
+    const ok = pts.map(p => { if (p[5] === true) return null; const y = yOf(p), q0 = bkPadExact(S, p[0] + p[2] * .3, p[1] + p[3] * .3); if (q0 && q0[2] !== which && Math.abs(q0[0] - y) < 1.6) return null;   /* (a way meeting it, however slanting: open) */ let foot = 1e9, nb = null; if ([.6, 1.4, 2.4].some(d => bkOnBridge(S, p[0] + p[2] * d, p[1] + p[3] * d))) return null;   /* (open where a bridge lands) */ for (const d of [.9, 1.7, 2.8]) { const q = bkPadExact(S, p[0] + p[2] * d, p[1] + p[3] * d); if (q && (q[2] !== which || Math.abs(q[0] - y) > 1.5)) { nb = q; break; } if (q) { nb = 0; break; } foot = Math.min(foot, at(p[0] + p[2] * d, p[1] + p[3] * d)); }
+      if (nb === 0) return null; if (nb) return nb[0] < y - (nb[1] === 's' || nb[1] === 'p' ? 1.2 : .6) ? [nb[0], y, para(nb[2])] : null; return foot < y - .6 ? [foot - .6, y, para(null)] : null; });   // (a pass of the same way below it: a wall down to it; the same way at its own height, where it turns: open)
     const runs = []; let cur = null; ok.forEach((e, i) => { if (!e) { cur = null; return; } if (!cur) runs.push(cur = []); const p = pts[i]; cur.push([p[0], p[1], p[2], p[3], e[0], e[1], e[2]]); });
     for (const run of runs) { if (run.length < 3) continue; sweep(run, P_FACE, stoneW); sweep(run, P_BAND, stoneWH); blindRun(run);
       for (const kind of ['plain', 'low', 'cren', 'bal']) { const sub = []; let c2 = null; run.forEach(r => { if (r[6] === kind && r[5] - r[4] > 1.1) { if (!c2) sub.push(c2 = []); c2.push(r); } else c2 = null; }); for (const r2 of sub) { if (r2.length < 2) continue;
@@ -220,7 +224,7 @@ function bkBuild(L, TH) {
     for (let k = 0; k < n; k++) { const a = k / n * 2 * PI, ds = Math.cos(a) * ra, dx = Math.sin(a) * rb; let lo = 0, hi = 2.2; if (inside(cs + ds * hi, cx + dx * hi)) continue; for (let it = 0; it < 22; it++) { const m = (lo + hi) / 2; if (inside(cs + ds * m, cx + dx * m)) lo = m; else hi = m; } P_.push([cs + ds * lo, cx + dx * lo]); }
     return P_.map((p, i) => { const A = P_[(i + P_.length - 1) % P_.length], Bq = P_[(i + 1) % P_.length]; let ts = Bq[0] - A[0], tx = Bq[1] - A[1]; const l = Math.hypot(ts, tx) || 1; let os = tx / l, ox = -ts / l; if (os * (p[0] - cs) + ox * (p[1] - cx) < 0) { os = -os; ox = -ox; } return [p[0], p[1], os, ox]; }); };
   for (const c of S.courts) if (c.edge !== false) edgeWalls(outline(c.s, c.x, (s, x) => bkOvalR(c, s, x) < 1, c.a, c.b), c.id, () => c.y, () => c.edge || 'bal');
-  for (const R_ of S.RIB) if (R_.edge !== false) for (const sd of [-1, 1]) { const P_ = R_.pts, pts = P_.map((p, i) => { const nb = P_[Math.min(i + 1, P_.length - 1)], pb = P_[Math.max(i - 1, 0)], ds = nb[0] - pb[0], dx = nb[1] - pb[1], l = Math.hypot(ds, dx) || 1, os = -dx / l * sd, ox = ds / l * sd; return [p[0] + os * R_.hw, p[1] + ox * R_.hw, os, ox, p[2]]; });
+  for (const R_ of S.RIB) if (R_.edge !== false) for (const sd of [-1, 1]) { const P_ = R_.pts, pts = P_.map((p, i) => { const nb = P_[Math.min(i + 1, P_.length - 1)], pb = P_[Math.max(i - 1, 0)], ds = nb[0] - pb[0], dx = nb[1] - pb[1], l = Math.hypot(ds, dx) || 1, os = -dx / l * sd, ox = ds / l * sd; return [p[0] + os * R_.hw, p[1] + ox * R_.hw, os, ox, p[2], ngOnRib(R_, p[0] + os * R_.hw, p[1] + ox * R_.hw)[0] < R_.hw - .12]; });   // (the last: on the inside of a sharp bend, where its edge would cut across its own way)
     const runs = edgeWalls(pts, R_.id, p => p[4], () => R_.edge || 'cren');
     for (const run of runs) if (run.length > 6) for (const r of [run[0], run[run.length - 1]]) if (r[5] - r[4] > 1.1) lamps.push([r[0] - r[2] * .27, r[1] - r[3] * .27, r[5] + .95]); }
   // --- the stairs: steps up every steep stretch of the ways, curving with them, their noses rounded
