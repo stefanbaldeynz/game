@@ -69,7 +69,7 @@ The file names follow the old sections, so many places live in a file named afte
 | Mirkwood (Tokara version) | `src/19-mirkwood.js` |
 | Edoras | `src/20-edoras.js` |
 | Helm's Deep, Hobbiton, Mordor, Mount Doom, the Escape | `src/22-helms-deep.js` |
-| The War of Wrath, Beleriand's inside levels, Angband | `src/23-war-of-wrath.js` |
+| The War of Wrath, Beleriand's inside levels, the old Angband (`?layout=anfauglith`) | `src/23-war-of-wrath.js` |
 | Gondolin, the Watcher, Bree, Mirkwood (primeval), the Colosseum, the Pass of Cirith Ungol, Rivendell, the Ford of Bruinen | `src/25-gondolin.js` |
 | Erebor and the Treasure Hall, the Colosseum's own foes and their attacks, the Barrow-King, the Deeping Wall, Balin's Chamber, the Stairs of Cirith Ungol, Osgiliath, the Mines of Moria | `src/26-erebor.js` |
 | The Kingdom Hearts II Balrog boss (its whip, charges, You Shall Not Pass) | `src/28-game-fx.js` |
@@ -83,6 +83,7 @@ The file names follow the old sections, so many places live in a file named afte
 | Tol Sirion after `concept/tolsirion.jpg`: the cliff path, the long bridge, the S-bend up the isle's face to the gatehouse, the bailey under the white tower (`TS`; `?layout=goopgod`: the old one) | `src/37-tolsirion.js` |
 | Vinyamar after `concept/vinyamar.jpg`: the clifftop bastion, the cliff path and its bridge over the stream, the cove and quays, the quay stair to the tower square, the grand stair in two flights to Turgon's forecourt; spiral-wound towers, snail-shell scrolls (`VN`; `?layout=desertisle`: the old one) | `src/38-vinyamar.js` |
 | Hithlum as Eithel Sirion after `concept/hithlum.jpg`: the snowy cliff road, the causeway on two arches to the outer gate, the barbican yard, the wall road and its bend, the middle ward, the last ramp through the inner gate to the upper ward before the keep; snow instead of moss everywhere (`HL`; `?layout=grassyknoll`: the old one) | `src/39-hithlum.js` |
+| Angband's gates after `concept/angband.jpg`: the road between spiked stakes, the open ground before the spiked gatehouse, the outer ward, the ramp up the second tier, the iron terrace before the keep's burning door; lava in the cracks burns and throws you back (`AN`; `?layout=anfauglith`: the old road and gate, `angbandLayout` / `buildAngband`) | `src/40-angband.js` |
 
 ## Before you say it's done
 1. No console errors on the map or in the level you changed (headless Edge `--log-file`).
