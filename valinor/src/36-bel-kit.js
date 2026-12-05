@@ -13,7 +13,7 @@
 //   ways]; far(s, x): beyond the level [height, colour]; bridges [{ s0, x0, s1, x1, y, hw }]; plazas [[s, x, y, r, breach [s, x]]]; way: the route as
 //   points [s, x]; water { y, shal, deep } or lava { y }; pal: its colours; snow; build(K) and update(dt, K): its own landmarks
 const BK_LAYOUT = new URLSearchParams(location.search).get('layout');
-const BK_OLD = { tolsirion: 'goopgod', vinyamar: 'desertisle', hithlum: 'grassyknoll', angband: 'anfauglith' };
+const BK_OLD = { tolsirion: 'goopgod', vinyamar: 'desertisle', hithlum: 'grassyknoll', angband: 'anfauglith', himring: 'arctic', sirion: 'dawn', belegost: 'frostbite', nogrod: 'antalus' };
 const BK_PLACES = {};
 const bkOwn = loc => !!BK_PLACES[loc] && BK_LAYOUT !== BK_OLD[loc] && BK_LAYOUT !== 'classic';
 // each way measured, as Nargothrond's (NG_RIB): samples every half metre or so [s, x, y, length so far, steepness, which stretch], and its box
@@ -86,7 +86,7 @@ function bkBuild(L, TH) {
   // --- the ground: the land's own look (S.gcol by kind), the rock where it's steep
   { let vi = 0; groundMesh(T_, S.groundTex || TX.ngMoss, k => { const x = C - vi % W; vi++; return S.gcol ? S.gcol(k, x) : k === 'w' ? [.35, .45, .42] : k === 'p' || k === 's' ? [1.2, 1.1, .95] : k === 'l' ? [1.05, 1.22, .86] : k === 'r' ? [1.1, 1.05, .9] : k === 'g' ? [.9, .96, .86] : [1, 1, .95]; }, 6, t => slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4)); }
   // --- the paving, laid in courses along each way and round each court, never square by square
-  const paveM = (() => { const m = surf(TX.hdPlate || TX.ngStone, { sky, color: pal.pave ?? 0xe4dccc, rough: .8, bump: 1.2, env: .1, vc: true, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })();
+  const paveM = (() => { const m = surf(S.paveTex || TX.hdPlate || TX.ngStone, { sky, color: pal.pave ?? 0xe4dccc, rough: .8, bump: 1.2, env: .1, vc: true, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })();
   const edgeC = new THREE.Color(pal.paveEdge ?? 0x9ab070), paleC = new THREE.Color(0xffffff);
   const paveGrid = V => { const pos = [], uv = [], col = [], idx = [], id = V.map(r => r ? r.map(() => -1) : null); let n = 0;
     V.forEach((r, i) => r && r.forEach((p, j) => { const q = tw(p[0], p[1], p[2]); pos.push(q.x, q.y, q.z); uv.push(p[3], p[4]); const c = paleC.clone().lerp(edgeC, p[5]); col.push(c.r, c.g, c.b); id[i][j] = n++; }));
@@ -97,7 +97,7 @@ function bkBuild(L, TH) {
     for (let i = 0; i <= n; i++) { const p = crv.getPointAt(i / n), t = crv.getTangentAt(i / n), row = []; for (let a = 0; a <= A; a++) { const w = (a / A - .5) * 2 * hw, s = p.x - t.z * w, x = p.z + t.x * w; row.push([s, x, yAt(s, x) + .06, (w + hw) / 2.2, i / n * len / 2.2, ngSS(.55, 1, Math.abs(w) / hw) * edge]); } V.push(row); } paveGrid(V); };
   const paveOval = (cs, cx, y, a, b, p, r0 = 0, edge = 0) => { const NR = Math.ceil(Math.max(a, b) * (1 - r0) / .7), NA = Math.ceil(2 * PI * Math.max(a, b) / .8), V = [], m = (a + b) / 2;
     for (let i = 0; i <= NR; i++) { const rho = lerp(Math.max(r0, .002), 1, i / NR) * .995, row = []; for (let j = 0; j <= NA; j++) { const t = j / NA * 2 * PI, c = Math.cos(t), sn = Math.sin(t), ce = Math.sign(c) * Math.pow(Math.abs(c), 2 / p), se = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / p);
-      row.push([cs + a * rho * ce, cx + b * rho * se, y + .06, t * rho * m / 2.2, rho * m / 2.2, edge * ngSS(.8, 1, rho)]); } V.push(row); } paveGrid(V); };
+      { const ps = cs + a * rho * ce, px = cx + b * rho * se; row.push([ps, px, y + .06, S.paveTex ? px / 2.6 : t * rho * m / 2.2, S.paveTex ? ps / 2.6 : rho * m / 2.2, edge * ngSS(.8, 1, rho)]); }   /* (a place's own irregular flags laid flat; the kit's plates in rings) */ } V.push(row); } paveGrid(V); };
   for (const R_ of S.RIB) { if (R_.pave === false) continue; const P_ = R_.pts, A = Math.max(4, Math.round(R_.hw * 2)), V = [];
     for (let i = 0; i < P_.length; i++) { const [s, x, y, l, st] = P_[i], nb = P_[Math.min(i + 1, P_.length - 1)], pb = P_[Math.max(i - 1, 0)], ds = nb[0] - pb[0], dx = nb[1] - pb[1], L_ = Math.hypot(ds, dx) || 1, ns = -dx / L_, nx = ds / L_;
       if (st > .2) { V.push(null); continue; } const row = []; for (let a = 0; a <= A; a++) { const w = (a / A - .5) * 2 * (R_.hw - .05); row.push([s + ns * w, x + nx * w, y, (w + R_.hw) / 2.2, l / 2.2, ngSS(.75, 1, Math.abs(w) / R_.hw) * .35]); } V.push(row); }
@@ -140,14 +140,15 @@ function bkBuild(L, TH) {
   if (S.lava) { const flow = TX.lavaFlow.clone(); flow.needsUpdate = true; flow.wrapS = flow.wrapT = THREE.RepeatWrapping; flow.repeat.set(70, 70); TH.flow = flow;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(640, 640), new THREE.MeshBasicMaterial({ map: flow, color: 0xffe0c8, fog: true })); m.rotation.x = -PI / 2; tw(0, 0, S.lava.y, m.position); m.userData.keep = true; scene.add(m); }
   // --- the building kit, as Nargothrond's: walls with pointed or round openings and blind arches, gables, rounded blocks, drums, conical caps with a ball (never a pyramid)
-  const archPts = (c, w, h, v0, shape) => { const pts = []; if (shape === 'round') { const sp = v0 + Math.max(0, h - w); for (let k = 0; k <= 12; k++) { const a = PI - k / 12 * PI; pts.push([c + Math.cos(a) * w, sp + Math.sin(a) * w]); } }
+  const archPts = (c, w, h, v0, shape) => { const pts = []; if (shape === 'step') { const sp = v0 + Math.max(0, h - 1.3 * w); return [[c - w, sp], [c - w * .55, sp + w * .45], [c, sp + w * 1.3], [c + w * .55, sp + w * .45], [c + w, sp]]; }   /* (the Dwarves' arch: pointed, its shoulders cut at an angle) */
+    if (shape === 'round') { const sp = v0 + Math.max(0, h - w); for (let k = 0; k <= 12; k++) { const a = PI - k / 12 * PI; pts.push([c + Math.cos(a) * w, sp + Math.sin(a) * w]); } }
     else { const sp = v0 + Math.max(0, h - 1.732 * w); for (let k = 0; k <= 6; k++) { const a = PI - k / 6 * (PI / 3); pts.push([c + w + Math.cos(a) * 2 * w, sp + Math.sin(a) * 2 * w]); } for (let k = 1; k <= 6; k++) { const a = PI / 3 - k / 6 * (PI / 3); pts.push([c - w + Math.cos(a) * 2 * w, sp + Math.sin(a) * 2 * w]); } }
     return pts; };
   const orient = (m, s0, x0, s1, x1, y0) => { const A = tw(s0, x0, y0), Bw = tw(s1, x1, y0), dir = Bw.clone().sub(A).normalize(), up = new V3(0, 1, 0), perp = dir.clone().cross(up); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dir, up, perp)); m.position.copy(A); };
   const KEY = new THREE.OctahedronGeometry(1, 0), child = (m, geo, mat, x, y, z, sx, sy, sz) => { const c = new THREE.Mesh(geo, mat); c.position.set(x, y, z); c.scale.set(sx, sy, sz); m.add(c); return c; };
   const archShape = (c, w, oh, shape, v0 = 0) => { const s_ = new THREE.Shape(); s_.moveTo(c - w, v0); for (const [u, v] of archPts(c, w, oh, v0, shape)) s_.lineTo(u, v); s_.lineTo(c + w, v0); return s_; };
   const archFill = (m, c, w, oh, shape, mat, z, v0 = 0) => { const g = new THREE.ShapeGeometry(archShape(c, w, oh, shape, v0)), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - c + w) / (2 * w), (p.getY(i) - v0) / oh); g.translate(0, 0, z); const f = new THREE.Mesh(g, mat); m.add(f); return f; };
-  const archRing = (m, c, w, oh, shape, t, d, z, mat = stoneHi, v0 = 0) => { const oo = shape === 'round' ? oh + t : Math.max(0, oh - 1.732 * w) + 1.732 * (w + t), O = archPts(c, w + t, oo, v0, shape), I = archPts(c, w, oh, v0, shape), s_ = new THREE.Shape();
+  const archRing = (m, c, w, oh, shape, t, d, z, mat = stoneHi, v0 = 0) => { const oo = shape === 'round' ? oh + t : shape === 'step' ? Math.max(0, oh - 1.3 * w) + 1.3 * (w + t) : Math.max(0, oh - 1.732 * w) + 1.732 * (w + t), O = archPts(c, w + t, oo, v0, shape), I = archPts(c, w, oh, v0, shape), s_ = new THREE.Shape();
     s_.moveTo(c - w - t, v0); for (const [u, v] of O) s_.lineTo(u, v); s_.lineTo(c + w + t, v0); s_.lineTo(c + w, v0); for (const [u, v] of [...I].reverse()) s_.lineTo(u, v); s_.lineTo(c - w, v0);
     const r = new THREE.Mesh(new THREE.ExtrudeGeometry(s_, { depth: d, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, z), mat); m.add(r); return r; };
   const wall = (s0, x0, s1, x1, y0, h, th, { ops = [], wins = [], blind = [], mat = stone, solid = true, base = -2, bands = [], cap = false, keys = true, crown = 0, cren = false, bevel = Math.min(.2, th * .3) } = {}) => {
@@ -241,6 +242,17 @@ function bkBuild(L, TH) {
       if (cren) { const n = Math.round(len / 1.9); for (let k = 0; k < n; k++) { const u = (k + .5) / n * len; merl.push([b.s0 + ds * u + ns * o, b.x0 + dx * u + nx * o, b.y + .9, Math.atan2(nx * sd, ns * sd), .9]); } } }
     paveStrip([[b.s0, b.x0], [lerp(b.s0, b.s1, .5), lerp(b.x0, b.x1, .5)], [b.s1, b.x1]], b.hw - .05, () => b.y, 0);
     (L.spans = L.spans || []).push({ s0: b.s0, x0: b.x0, s1: b.s1, x1: b.x1, L: len, hw: b.hw - .1, ia: b.ia || 'the near side', ib: b.ib || 'the far side', yAt: () => b.y }); };
+  // --- a catwalk: a walkway of planks across, on posts down to its foot (or hung on rods from above: hang, the height they hang from), a rail either
+  //     side; b as a bridge (list it in S.bridges, so it's walked on and the way crosses it). mat/post: its planks and its posts and rails
+  const woodM = surf(TX.wood || TX.ngStone, { sky, color: pal.wood ?? 0x9a7650, rough: .9, bump: 1.4, tri: 2 }), woodD = surf(TX.wood || TX.ngStone, { sky, color: pal.woodDark ?? 0x5e4a36, rough: .9, bump: 1.4, tri: 2 });
+  const catwalk = (b, { foot = -4, mat = woodM, post = woodD, rail = true, every = 2.8, hang = 0, th = .2 } = {}) => { const len = Math.hypot(b.s1 - b.s0, b.x1 - b.x0), ds = (b.s1 - b.s0) / len, dx = (b.x1 - b.x0) / len, ns = -dx, nx = ds, a = -Math.atan2(dx, ds);   /* (box() turns the other way to the way's heading) */
+    for (let u = .22; u < len - .1; u += .44) box(b.s0 + ds * u, b.x0 + dx * u, b.y - th, b.hw * 2 + .1, th, .4, Math.random() < .25 ? post : mat, a);
+    for (const sd of [-1, 1]) { const o = sd * (b.hw - .05), n = Math.max(1, Math.round(len / every));
+      for (let k = 0; k <= n; k++) { const u = k / n * len, s = b.s0 + ds * u + ns * o, x = b.x0 + dx * u + nx * o; if (hang) cyl(s, x, b.y - th, .05, .05, hang - b.y + th, post, 5); else cyl(s, x, foot, .13, .15, b.y - foot + (rail ? 1.05 : 0), post, 7); }
+      if (rail) for (const h of [1.05, .55]) box(b.s0 + ds * len / 2 + ns * o, b.x0 + dx * len / 2 + nx * o, b.y + h - .07, .12, .12, len, post, a);
+      if (rail) for (let u = .4; u < len; u += .7) { const s = b.s0 + ds * u + ns * o, x = b.x0 + dx * u + nx * o; B.push([s - .3, s + .3, x - .3, x + .3, b.y + 1.2, 'wall', b.y - 2]); } }
+    if (hang) for (const sd of [-1, 1]) for (let u = 0; u <= len; u += every) { const s = b.s0 + ds * u + ns * sd * (b.hw + .1), x = b.x0 + dx * u + nx * sd * (b.hw + .1); box(s, x, b.y - th - .12, .12, .12, b.hw * 2 + .5, post, a + PI / 2); }
+    (L.spans = L.spans || []).push({ s0: b.s0, x0: b.x0, s1: b.s1, x1: b.x1, L: len, hw: b.hw - .1, ia: b.ia || 'the near side', ib: b.ib || 'the far side', yAt: () => b.y, end: !!b.end }); };
   // a straight run of curtain wall from point to point (pts [[s, x]]), its foot on the ground (min of foot and the ground), top at y, crenellated
   const curtain = (pts, top, th = 2.2, o = {}) => { for (let i = 0; i + 1 < pts.length; i++) { const [s0, x0] = pts[i], [s1, x1] = pts[i + 1]; let fy = 1e9; for (let u = 0; u <= 1.001; u += .1) for (const sd of [-1, 1]) fy = Math.min(fy, at(lerp(s0, s1, u) - (x1 - x0) * sd * .05, lerp(x0, x1, u) + (s1 - s0) * sd * .05)); fy -= 3;   /* (its foot under the lowest ground all along it) */ wall(s0, x0, s1, x1, fy, top - fy, th, { cren: o.cren ?? 'both', bands: o.bands ?? [top - fy - 1.6], mat: o.mat || stone, ops: o.ops && o.ops[i] || [] }); } };
   // --- trees: the UT2004 firs (only on your own computer: the Antalus firs from DM-DesertIsle's kit, re-toned bright as at Nargothrond), else the
@@ -264,9 +276,60 @@ function bkBuild(L, TH) {
     if (lava) { glow(s + ds * 3 * k, x + dx * 3 * k, bottom + 2, 0xff6a20, w * 3, .6); return; }   /* (a fall of fire: glowing at its foot, no foam) */
     const fs = s + ds * 3 * k, fx_ = x + dx * 3 * k, pm = new THREE.Mesh(new THREE.CircleGeometry(w * 1.1, 32).rotateX(-PI / 2), ps1(new THREE.MeshBasicMaterial({ map: TX.ngFoamRing, color: 0xf8ffff, transparent: true, opacity: .8, depthWrite: false }))); tw(fs, fx_, bottom + .07, pm.position); pm.userData.keep = true; scene.add(pm);
     BKT.mists.push([fs, fx_, bottom, w]); glow(fs, fx_, bottom + 1.2, 0xffffff, w * 1.8, .3); };
+  // --- a column of smoke: big soft puffs rising from (s, x, y), swelling and leaning on the wind (S.wind: how far it leans [s, x] per metre up), fading near the top, then starting again; drawn without fog so it stands against the sky. cols: its two colours
+  TX.bkPuff = TX.bkPuff || mkTex(64, 64, g => { g.clearRect(0, 0, 64, 64); for (let i = 0; i < 9; i++) { const x = 32 + (sr() - .5) * 22, y = 32 + (sr() - .5) * 22, r = 12 + sr() * 12, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.6, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); } }, false);
+  BKT.cols = []; const smokeCol = (s, x, y, w, cols = [0x141012, 0x241a1a]) => { const col = { s, x, y, w, sp: [], ph: Math.random() };
+    for (let k = 0; k < 18; k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.bkPuff, color: cols[k % 3 ? 0 : 1], transparent: true, depthWrite: false, opacity: .8, fog: false })); m.userData.keep = true; tw(s, x, y, m.position); m.userData.home = [m.position.x, m.position.z]; m.material.rotation = rand(0, TAU); scene.add(m); col.sp.push(m); } BKT.cols.push(col); };
   // --- the place's own landmarks
-  const K = { S, L, TH, B, at, sky, BKT, stone, stoneHi, stoneLo, roofM, rockM, dark, lampM, winLit, bay, doorM, ST, wall, gable, box, cyl, cone, dome, glow, solidR, roundTower, lantern, pillar, clearOf, onWay, nearPath, footMin, edgeWalls, outline, sweep,
-    merl, balu, ivy, lamps, mossRuns, paveStrip, paveOval, bridge, curtain, fir, tuft, fall, archFill, archRing, orient, child };
+  // --- a cavern's roof: the rock arching over the whole level from its walls (S.far rises to meet it), at about y, bulging and hanging lower towards
+  //     the walls, with openings to the sky (holes [[s, x, radius]], their edges ragged). Not walked on; lit from below
+  const cavern = (y, holes = [], o = {}) => { const E = C + (o.over ?? 50), st = 4, n = Math.round(2 * E / st), pos = [], idx = [], uv = [], id = [];
+    const hy = (s, x) => { const e = Math.max(Math.abs(s), Math.abs(x)) / E, nn = Math.sin(s * .09) * Math.cos(x * .07) * 3 + Math.sin(s * .23 + x * .17) * 1.6 + Math.sin(x * .41 - s * .3) * .7; return y + nn - 40 * ngSS(.62, 1, e); };
+    const open = (s, x) => holes.some(([hs, hx, r]) => Math.hypot(s - hs, x - hx) < r * (1 + .18 * Math.sin(Math.atan2(x - hx, s - hs) * 5 + hs)));
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const s = -E + j * st, x = -E + i * st, q = tw(s, x, hy(s, x)); id.push(pos.length / 3); pos.push(q.x, q.y, q.z); uv.push(x / 9, s / 9); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = -E + (j + .5) * st, x = -E + (i + .5) * st; if (open(s, x)) continue; const a = j * (n + 1) + i, b = a + n + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    if (g.attributes.normal.getY(0) > 0) { const I = g.index.array; for (let k = 0; k < I.length; k += 3) { const t = I[k + 1]; I[k + 1] = I[k + 2]; I[k + 2] = t; } g.computeVertexNormals(); }   /* (facing down, to be seen from under it) */
+    const m = new THREE.Mesh(g, o.mat || ps1(new THREE.MeshLambertMaterial({ map: S.rockTex || TX.ngRock, color: pal.roofRock ?? 0x6a7276, emissive: 0x141210, side: THREE.DoubleSide }))); m.userData.noCast = true; m.receiveShadow = false; scene.add(m);
+    for (const [hs, hx, r] of holes) glow(hs, hx, hy(hs, hx) + 2, 0xe8f6ff, r * 3, .3); return m; };
+  // --- a shaft of daylight falling from an opening: a soft beam (r at its top, widening as it falls to bottom), motes of dust drifting in it, pulsing gently
+  TX.bkBeam = TX.bkBeam || mkTex(8, 64, g => { const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.6, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 8, 64); }, false);
+  BKT.shafts = []; const shaft = (s, x, top, bottom, r, col = 0xfff4dc, op = .1) => { const h = top - bottom, q = tw(s, x, bottom + h / 2), g = new THREE.CylinderGeometry(r, r * 1.35, h, 24, 1, true);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: TX.bkBeam, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.position.copy(q); m.userData.keep = true; m.userData.home = [q.x, q.z]; scene.add(m);
+    const N = 90, pp = new Float32Array(N * 3); for (let k = 0; k < N; k++) { const a = rand(0, TAU), d = Math.sqrt(Math.random()) * r * 1.1; pp.set([Math.cos(a) * d, rand(-h / 2, h / 2), Math.sin(a) * d], k * 3); }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xfff0d0, size: .22, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    pts.position.copy(q); pts.userData.keep = true; pts.userData.home = [q.x, q.z]; scene.add(pts); BKT.shafts.push({ m, pts, h, op, ph: rand(0, TAU) }); return m; };
+  // --- the dwarven pieces (Belegost, Nogrod): squared and stepped by the Dwarves' way, but every edge chamfered and every face carved deep.
+  //     a heading a faces (cos a, sin a) in (s, x)
+  const chamG = new Map(), chamBox = (w, h, d) => { const c = Math.min(.32, Math.min(w, h, d) * .14), k = [w, h, d].map(v => v.toFixed(2)).join(); if (chamG.has(k)) return chamG.get(k);
+    const sh = new THREE.Shape(), a = w / 2, b = h / 2; sh.moveTo(-a + c, -b); sh.lineTo(a - c, -b); sh.lineTo(a, -b + c); sh.lineTo(a, b - c); sh.lineTo(a - c, b); sh.lineTo(-a + c, b); sh.lineTo(-a, b - c); sh.lineTo(-a, -b + c); sh.lineTo(-a + c, -b);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(.01, d - 2 * c), bevelEnabled: true, bevelThickness: c, bevelSize: 0, bevelSegments: 1 }); g.translate(0, 0, -(d - 2 * c) / 2); chamG.set(k, g); return g; };
+  const dblock = (s, x, y, w, h, d, mat = stone, a = 0) => { const q = tw(s, x, y), m = part(chamBox(w, h, d), mat, scene, q.x, q.y + h / 2, q.z); m.rotation.y = -a; return m; };   /* (w across the heading, d along it) */
+  const fwd = (a, u) => [Math.cos(a) * u, Math.sin(a) * u], side = (a, u) => [-Math.sin(a) * u, Math.cos(a) * u];
+  // a carved front: a panel just proud of a face (its middle s, x; heading a; w wide, from y up h), rows of narrow stepped blind windows, deep bands
+  const carve = (s, x, y, w, h, a, { rows = 1, win = 1.9, door = 0 } = {}) => { const [ls, lx] = side(a, -w / 2), [rs, rx] = side(a, w / 2), [fs, fx] = fwd(a, .1), bl = [], n = Math.max(1, Math.floor(w / 2.6));
+    for (let r = 0; r < rows; r++) { const v0 = 1.2 + r * (h - 1) / rows, wh = Math.min(win * 2.2, (h - 1) / rows - 1.6); for (let k = 0; k < n; k++) { const u = (k + .5) * w / n; if (door && Math.abs(u - w / 2) < door + .8 && r === 0) continue; bl.push([u, .38, v0 + wh, 'step']); } }
+    if (door) bl.push([w / 2, door, Math.min(h - 1, door * 3.2), 'step', K.doorM]);
+    wall(s + rs + fs, x + rx + fx, s + ls + fs, x + lx + fx, y, h, .3, { blind: bl.map(([c, ww, oh, sh, m]) => [c, ww, oh, sh, m]), bands: [h - .5, .4], solid: false, keys: false, mat: stone, bevel: .08 });
+    for (const u of [0, w]) { const [ps, px] = side(a, u - w / 2); dblock(s + ps + fs, x + px + fx, y, .7, h + .2, .8, stoneHi, a); } };
+  // a stepped gable: three courses stepping in to a point, chamfered, on a front (its middle s, x, at y; heading a; w wide)
+  const stepGable = (s, x, y, w, a, mat = stone) => { for (let k = 0; k < 4; k++) { const f = 1 - k * .24; dblock(s, x, y + k * w * .14, w * f, w * .14 + .02, 1.2, mat, a); } dblock(s, x, y + w * .56, .5, 1.6, .5, stoneHi, a); };
+  // a tiered dwarven hall: masses stepping back and up (tiers [[height, width, depth]]), each front carved with rows of windows, a stepped gable on top,
+  // round towers with crenellated tops at its corners. Its foot at y0, its front facing a. o.door: a great door in the lowest front (half width)
+  const facade = (s, x, y0, tiers, a, o = {}) => { let y = y0 - 3, back = 0; tiers.forEach(([h, w, d], i) => { const [bs, bx] = fwd(a, -back), cs = s + bs, cx = x + bx; dblock(cs, cx, y, w, h + (i ? 0 : 3), d, i % 2 ? stoneLo : stone, a);
+      const [fs, fx] = fwd(a, d / 2); carve(cs + fs, cx + fx, y + (i ? 0 : 3), w - 1.4, h - .2, a, { rows: h > 9 ? 2 : 1, door: i ? 0 : o.door || 0 }); dblock(cs, cx, y + h + (i ? 0 : 3), w + .6, .7, d + .6, stoneHi, a);
+      for (const sd of [-1, 1]) if (i < 2 && o.towers !== false) { const [ts, tx] = side(a, sd * (w / 2 + .6)); roundTower(cs + ts + fs * .6, cx + tx + fx * .6, y, h + 5 + (i ? 0 : 3), 2.2, { roof: false, wins: 3 }); }
+      y += h + (i ? 0 : 3); back += d * .22; });
+    const [bs, bx] = fwd(a, -back + tiers[tiers.length - 1][2] * .22 + tiers[tiers.length - 1][2] / 2); stepGable(s + bs, x + bx, y + .7, tiers[tiers.length - 1][1] * .6, a);
+    const [w0, d0] = [tiers[0][1], tiers[0][2]], hs = Math.abs(Math.cos(a)) * d0 / 2 + Math.abs(Math.sin(a)) * w0 / 2, hx = Math.abs(Math.sin(a)) * d0 / 2 + Math.abs(Math.cos(a)) * w0 / 2; B.push([s - hs, s + hs, x - hx, x + hx, y, 'wall', y0 - 3]); };
+  // an iron portcullis in an opening (its middle s, x; heading a; w wide, h high, raised by up), and an iron sconce with a torch burning (s, x, y; out: heading)
+  const ironM = lam(pal.iron ?? 0x3a3a40, { emissive: 0x080808 });
+  const portcullis = (s, x, y, w, h, a, up = 0) => { for (let k = 0; k <= Math.round(w / .5); k++) { const [ps, px] = side(a, -w / 2 + k * w / Math.round(w / .5)); dblock(s + ps, x + px, y + up, .12, h, .12, ironM, a); }
+    for (let k = 0; k <= Math.round(h / .7); k++) dblock(s, x, y + up + k * h / Math.round(h / .7), w, .12, .14, ironM, a); };
+  const sconce = (s, x, y, a) => { const [fs, fx] = fwd(a, .45); dblock(s, x, y, .16, .9, .16, ironM, a); dblock(s + fs / 2, x + fx / 2, y + .7, .14, .14, .8, ironM, a); const q = tw(s + fs, x + fx, y + .8); part(new THREE.CylinderGeometry(.26, .12, .32, 8), ironM, scene, q.x, q.y, q.z);
+    BKT.fires.push([s + fs, x + fx, y + 1.05]); glow(s + fs, x + fx, y + 1.2, 0xffb040, 3.4, .85); glow(s + fs, x + fx, y + 1, 0xff9030, 9, .2); };
+  const K = { S, L, TH, B, at, sky, BKT, catwalk, woodM, woodD, cavern, shaft, chamBox, dblock, carve, stepGable, facade, portcullis, sconce, ironM, fwd, side, stone, stoneHi, stoneLo, roofM, rockM, dark, lampM, winLit, bay, doorM, ST, wall, gable, box, cyl, cone, dome, glow, solidR, roundTower, lantern, pillar, clearOf, onWay, nearPath, footMin, edgeWalls, outline, sweep,
+    merl, balu, ivy, lamps, mossRuns, paveStrip, paveOval, bridge, curtain, fir, tuft, fall, smokeCol, archFill, archRing, orient, child };
   if (S.build) S.build(K);
   // --- the rock, all placed: one batch per look and height
   for (const [g, [sh, ns]] of OC) { if (sh.length) { const m = nkInst(g, rockM, sh); m.castShadow = m.receiveShadow = true; } if (ns.length) nkInst(g, rockM, ns).receiveShadow = true; }
@@ -294,6 +357,9 @@ function belkUpdate(dt, TH) {
   for (const [s, x, y, w] of B_.mists) if (Math.random() < dt * 4) smoke.spawn(...tw(s + rand(-w, w) * .4, x + rand(-w, w) * .4, y + rand(.2, 1.5)).toArray(), rand(-.3, .3), rand(.4, 1), rand(-.3, .3), rand(3, 5), w * .6, w * 1.6, [.9, .95, .96], [.85, .9, .92], -.05, .12);
   for (const [s, x, y, w] of B_.plumes) if (Math.random() < dt * 1.4) smoke.spawn(...tw(s + rand(-.4, .4), x + rand(-.4, .4), y).toArray(), rand(-.5, .5), rand(3, 5), rand(-.5, .5), 9, w * 1.2, w * 4, [.12, .08, .08], [.22, .16, .16], -.1, .3);
   for (const [s, x, y] of B_.fires) if (Math.hypot(s - P.s, x - P.x) < 50 && Math.random() < dt * 12) bfire(tw(s + rand(-.25, .25), x + rand(-.25, .25), y), .9, 1.6);
+  const [wS, wX] = S.wind || [-.15, .55];   /* (how far the smoke leans, per metre up: away from you and off to the side) */
+  for (const c of B_.cols || []) { const H = Math.min(90, c.w * 11), n = c.sp.length; c.sp.forEach((m, k) => { const p = ((k / n + T * .035 + c.ph) % 1), q = tw(c.s + p * p * H * wS, c.x + p * p * H * wX, c.y + p * H); m.position.copy(q); const sc = c.w * (1.1 + p * 2.4); m.scale.set(sc, sc, 1); m.material.opacity = Math.min(1, p * 30) * Math.pow(1 - p, .5); }); }
+  for (const sh of B_.shafts || []) { sh.m.material.opacity = sh.op * (.8 + .2 * Math.sin(T * .6 + sh.ph)); const p = sh.pts.geometry.attributes.position; for (let k = 0; k < p.count; k++) { let y = p.getY(k) - dt * .3; if (y < -sh.h / 2) y += sh.h; p.setY(k, y); p.setX(k, p.getX(k) + Math.sin(T * .4 + k) * dt * .06); } p.needsUpdate = true; }   /* (the light shafts breathing, their motes of dust drifting down) */
   if (S.update) S.update(dt, B_);
 }
 function bkDebug() { const q = new URLSearchParams(location.search).get('bkdbg'); if (!q || !LV || !LV.layout || !LV.layout.bk) return; const W_ = LV.layout.path; console.log('BKDBG walks', JSON.stringify(LV.layout.bk.walks.map(w => [w.id, w.pts.map(p => p.map(v => +v.toFixed(1)))]))); console.log('BKDBG plazas', JSON.stringify(LV.layout.plazas.map(p => [p.pi, W_[p.pi].map(v => +v.toFixed(1))])), W_.length); const [s, x] = q.split(',').map(Number); const B = LV.layout.blocks.filter(b => s + 3 > b[0] && s - 3 < b[1] && x + 3 > b[2] && x - 3 < b[3]); console.log('BKDBG blocks', JSON.stringify(B.map(b => b.map(v => typeof v === 'number' ? +v.toFixed(2) : v)))); const h = []; for (let ds = -2; ds <= 2; ds++) { const r = []; for (let dx = -2; dx <= 2; dx++) r.push(terrainAt(s + ds, x + dx, true).toFixed(1)); h.push(r.join(' ')); } console.log('BKDBG ground', h.join(' / '), 'pad', JSON.stringify(bkPadExact(LV.layout.bk, s, x))); }

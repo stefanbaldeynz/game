@@ -255,7 +255,7 @@ function nkTufts(list, tex, o = {}) {
 // ivy: thick curtains hanging off a top. list of [x, y, z (where it hangs from, in the world), length, facing (radians, the way out from the face it
 // hangs on, in the world's x-z), width]. Each is 2-3 layers of leaf cards, darker at the root and lighter at the tips, tapering to ragged ends, swaying slowly
 function nkIvy(list, o = {}) {
-  const tex = TX.nkIvy || (TX.nkIvy = nkLeafTex(o.dark || '#3e5a34', o.light || '#8aaa54', true)), pos = [], uv = [], col = [], sw = [], ph = [], idx = []; let n = 0;
+  const tex = o.tex || TX.nkIvy || (TX.nkIvy = nkLeafTex(o.dark || '#3e5a34', o.light || '#8aaa54', true)), pos = [], uv = [], col = [], sw = [], ph = [], idx = []; let n = 0;
   const cR = new THREE.Color(o.root ?? 0x3e5a34), cT = new THREE.Color(o.tip ?? 0x8aaa54), c = new THREE.Color();
   for (const [x, y, z, len, face, wid] of list) { const ox = Math.cos(face), oz = Math.sin(face), ax = -oz, az = ox, nc = Math.max(1, Math.round(wid / .8)), layers = len > 4 ? 3 : 2, p0 = rand(0, 6);
     for (let L = 0; L < layers; L++) for (let k = 0; k < nc; k++) { const w = wid / nc * rand(1.1, 1.5), off = (k + .5) / nc - .5, l_ = len * rand(.55, 1) * (L ? rand(.6, .9) : 1), out = .08 + L * .14, cx = x + ax * off * wid + ox * out, cz = z + az * off * wid + oz * out, seg = 4;
@@ -267,6 +267,30 @@ function nkIvy(list, o = {}) {
   const mat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, color: 0xffffff, emissive: 0x0a1408, alphaTest: .5, side: THREE.DoubleSide });
   mat.onBeforeCompile = sh => { ps1Compile(sh); sh.uniforms.uT = NK.uT; sh.vertexShader = 'uniform float uT;\nattribute float aSw;\nattribute float aPh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x += sin(uT * .9 + aPh) * aSw * aSw * .5; transformed.z += cos(uT * .7 + aPh) * aSw * aSw * .4;'); };
   mat.customProgramCacheKey = () => 'nkivy'; const m = new THREE.Mesh(geo, mat); m.userData.keep = true; m.userData.noCast = true; scene.add(m); return m;
+}
+// weeping willows: list of [x, y, z (foot), crown across, height]. A round crown on a curving trunk, and long curtains of leaves falling from all round it
+// almost to the ground, in two rings (the ivy's curtains, swaying), deep green at the root and pale yellow-green at the tips
+function nkWillows(list, o = {}) {
+  if (!list.length) return []; const out = nkTrees(list.map(([x, y, z, cw, h]) => [x, y, z, cw, h, 0xffffff]), { seed: o.seed ?? 51, crown: { dark: 0x3e6a2a, mid: 0x6a9a3c, lit: 0xb0d060, flat: .66, ...(o.crown || {}) }, sway: .03, leaf: false }), cur = [];
+  for (const [x, y, z, cw, h] of list) { const cy = y + h - cw * .43, n = Math.max(8, Math.round(cw * 1.6)), a0 = rand(0, TAU);
+    for (let k = 0; k < n; k++) { const a = a0 + k / n * TAU + rand(-.12, .12), r = cw * rand(.4, .47); cur.push([x + Math.cos(a) * r, cy + cw * .12, z + Math.sin(a) * r, Math.max(1.5, cy - y - rand(.3, 1.2)), a, cw * .42]); }
+    for (let k = 0; k < (n >> 1); k++) { const a = a0 + (k + .5) / (n >> 1) * TAU, r = cw * .26; cur.push([x + Math.cos(a) * r, cy + cw * .3, z + Math.sin(a) * r, (cy - y) * rand(.55, .8), a, cw * .4]); } }
+  const iv = nkIvy(cur, { tex: TX.nkWillow || (TX.nkWillow = nkLeafTex('#4a7a30', '#c0dc70', true)), root: o.root ?? 0x5a8a38, tip: o.tip ?? 0xc8e070 }); if (iv) out.push(iv); return out;
+}
+// reed beds: tall see-through tufts of thin blades, olive at the foot to pale straw at the tips, a brown head here and there, swaying in the wind.
+// list of [x, y, z (foot), height]
+function nkReedTex() {
+  const t = mkTex(64, 128, g => { g.clearRect(0, 0, 64, 128);
+    for (let i = 0; i < 26; i++) { const x0 = 10 + sr() * 44, h = 70 + sr() * 56, b = (sr() - .5) * 18, w = 1.3 + sr() * 1.1, tx = x0 + b, ty = 128 - h, gr = g.createLinearGradient(0, 128, 0, ty);
+      gr.addColorStop(0, '#4e5a26'); gr.addColorStop(.5, ['#8a8a40', '#9a9448', '#7a8a38'][i % 3]); gr.addColorStop(1, ['#e0d488', '#d0c878', '#e8e098'][i % 3]); g.fillStyle = gr;
+      g.beginPath(); g.moveTo(x0 - w, 128); g.quadraticCurveTo(x0 + b * .3 - w * .4, 128 - h * .5, tx, ty); g.quadraticCurveTo(x0 + b * .3 + w * .4, 128 - h * .5, x0 + w, 128); g.closePath(); g.fill();
+      if (i % 6 === 0) { g.fillStyle = '#7a5434'; g.beginPath(); g.ellipse(x0 + b * .8, ty + 10, 2.2, 6.5, -b * .01, 0, TAU); g.fill(); } } }, false);
+  t.magFilter = THREE.LinearFilter; return t;
+}
+function nkReeds(list, o = {}) {
+  if (!list.length) return null; const tex = TX.nkReed || (TX.nkReed = nkReedTex());
+  const m = instanced(nkCardGeo({ n: 3, foot: true }), nkFoliageMat({ map: tex, sway: o.sway ?? .09, rim: .05, color: o.color ?? 0xffffff, emissive: o.emissive ?? 0x0e1006 }), list.map(([x, y, z, h]) => { const w = h * rand(.55, .8); return [x, y - .15, z, w, h, w, rand(0, TAU)]; }));
+  m.userData.noCast = true; m.receiveShadow = true; return m;
 }
 // moss draped along a wall's top: pts [[x, y, z]] in the world along its top's middle, w the top's width. A soft cushion over the top and tongues hanging
 // over both edges, ragged; drawn in the moss's own look

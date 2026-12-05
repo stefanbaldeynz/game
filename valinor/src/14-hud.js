@@ -384,6 +384,7 @@ function showTally(title, foot) {
   }
 }
 function updateIris(dt) {
+  if (DEBUG_CAM && iris.mode === 'open') iris.mode = 'none';   // (a fixed test camera (&cam=) needn't wait for the iris: Gandalf may be off its picture)
   iris.t += dt;
   const big = Math.hypot(RW, RH);
   let r = 1e4;
