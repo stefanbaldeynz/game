@@ -13,7 +13,7 @@
 //   ways]; far(s, x): beyond the level [height, colour]; bridges [{ s0, x0, s1, x1, y, hw }]; plazas [[s, x, y, r, breach [s, x]]]; way: the route as
 //   points [s, x]; water { y, shal, deep } or lava { y }; pal: its colours; snow; build(K) and update(dt, K): its own landmarks
 const BK_LAYOUT = new URLSearchParams(location.search).get('layout');
-const BK_OLD = { tolsirion: 'goopgod', vinyamar: 'desertisle', hithlum: 'grassyknoll', angband: 'anfauglith' };
+const BK_OLD = { tolsirion: 'goopgod', vinyamar: 'desertisle', hithlum: 'grassyknoll', angband: 'anfauglith', himring: 'arctic', sirion: 'dawn', belegost: 'frostbite', nogrod: 'antalus' };
 const BK_PLACES = {};
 const bkOwn = loc => !!BK_PLACES[loc] && BK_LAYOUT !== BK_OLD[loc] && BK_LAYOUT !== 'classic';
 // each way measured, as Nargothrond's (NG_RIB): samples every half metre or so [s, x, y, length so far, steepness, which stretch], and its box
@@ -264,9 +264,13 @@ function bkBuild(L, TH) {
     if (lava) { glow(s + ds * 3 * k, x + dx * 3 * k, bottom + 2, 0xff6a20, w * 3, .6); return; }   /* (a fall of fire: glowing at its foot, no foam) */
     const fs = s + ds * 3 * k, fx_ = x + dx * 3 * k, pm = new THREE.Mesh(new THREE.CircleGeometry(w * 1.1, 32).rotateX(-PI / 2), ps1(new THREE.MeshBasicMaterial({ map: TX.ngFoamRing, color: 0xf8ffff, transparent: true, opacity: .8, depthWrite: false }))); tw(fs, fx_, bottom + .07, pm.position); pm.userData.keep = true; scene.add(pm);
     BKT.mists.push([fs, fx_, bottom, w]); glow(fs, fx_, bottom + 1.2, 0xffffff, w * 1.8, .3); };
+  // --- a column of smoke: big soft puffs rising from (s, x, y), swelling and leaning on the wind (S.wind: how far it leans [s, x] per metre up), fading near the top, then starting again; drawn without fog so it stands against the sky. cols: its two colours
+  TX.bkPuff = TX.bkPuff || mkTex(64, 64, g => { g.clearRect(0, 0, 64, 64); for (let i = 0; i < 9; i++) { const x = 32 + (sr() - .5) * 22, y = 32 + (sr() - .5) * 22, r = 12 + sr() * 12, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.6, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); } }, false);
+  BKT.cols = []; const smokeCol = (s, x, y, w, cols = [0x141012, 0x241a1a]) => { const col = { s, x, y, w, sp: [], ph: Math.random() };
+    for (let k = 0; k < 18; k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.bkPuff, color: cols[k % 3 ? 0 : 1], transparent: true, depthWrite: false, opacity: .8, fog: false })); m.userData.keep = true; m.material.rotation = rand(0, TAU); scene.add(m); col.sp.push(m); } BKT.cols.push(col); };
   // --- the place's own landmarks
   const K = { S, L, TH, B, at, sky, BKT, stone, stoneHi, stoneLo, roofM, rockM, dark, lampM, winLit, bay, doorM, ST, wall, gable, box, cyl, cone, dome, glow, solidR, roundTower, lantern, pillar, clearOf, onWay, nearPath, footMin, edgeWalls, outline, sweep,
-    merl, balu, ivy, lamps, mossRuns, paveStrip, paveOval, bridge, curtain, fir, tuft, fall, archFill, archRing, orient, child };
+    merl, balu, ivy, lamps, mossRuns, paveStrip, paveOval, bridge, curtain, fir, tuft, fall, smokeCol, archFill, archRing, orient, child };
   if (S.build) S.build(K);
   // --- the rock, all placed: one batch per look and height
   for (const [g, [sh, ns]] of OC) { if (sh.length) { const m = nkInst(g, rockM, sh); m.castShadow = m.receiveShadow = true; } if (ns.length) nkInst(g, rockM, ns).receiveShadow = true; }
@@ -294,6 +298,8 @@ function belkUpdate(dt, TH) {
   for (const [s, x, y, w] of B_.mists) if (Math.random() < dt * 4) smoke.spawn(...tw(s + rand(-w, w) * .4, x + rand(-w, w) * .4, y + rand(.2, 1.5)).toArray(), rand(-.3, .3), rand(.4, 1), rand(-.3, .3), rand(3, 5), w * .6, w * 1.6, [.9, .95, .96], [.85, .9, .92], -.05, .12);
   for (const [s, x, y, w] of B_.plumes) if (Math.random() < dt * 1.4) smoke.spawn(...tw(s + rand(-.4, .4), x + rand(-.4, .4), y).toArray(), rand(-.5, .5), rand(3, 5), rand(-.5, .5), 9, w * 1.2, w * 4, [.12, .08, .08], [.22, .16, .16], -.1, .3);
   for (const [s, x, y] of B_.fires) if (Math.hypot(s - P.s, x - P.x) < 50 && Math.random() < dt * 12) bfire(tw(s + rand(-.25, .25), x + rand(-.25, .25), y), .9, 1.6);
+  const [wS, wX] = S.wind || [-.15, .55];   /* (how far the smoke leans, per metre up: away from you and off to the side) */
+  for (const c of B_.cols || []) { const H = Math.min(90, c.w * 11), n = c.sp.length; c.sp.forEach((m, k) => { const p = ((k / n + T * .035 + c.ph) % 1), q = tw(c.s + p * p * H * wS, c.x + p * p * H * wX, c.y + p * H); m.position.copy(q); const sc = c.w * (1.1 + p * 2.4); m.scale.set(sc, sc, 1); m.material.opacity = Math.min(1, p * 30) * Math.pow(1 - p, .5); }); }
   if (S.update) S.update(dt, B_);
 }
 function bkDebug() { const q = new URLSearchParams(location.search).get('bkdbg'); if (!q || !LV || !LV.layout || !LV.layout.bk) return; const W_ = LV.layout.path; console.log('BKDBG walks', JSON.stringify(LV.layout.bk.walks.map(w => [w.id, w.pts.map(p => p.map(v => +v.toFixed(1)))]))); console.log('BKDBG plazas', JSON.stringify(LV.layout.plazas.map(p => [p.pi, W_[p.pi].map(v => +v.toFixed(1))])), W_.length); const [s, x] = q.split(',').map(Number); const B = LV.layout.blocks.filter(b => s + 3 > b[0] && s - 3 < b[1] && x + 3 > b[2] && x - 3 < b[3]); console.log('BKDBG blocks', JSON.stringify(B.map(b => b.map(v => typeof v === 'number' ? +v.toFixed(2) : v)))); const h = []; for (let ds = -2; ds <= 2; ds++) { const r = []; for (let dx = -2; dx <= 2; dx++) r.push(terrainAt(s + ds, x + dx, true).toFixed(1)); h.push(r.join(' ')); } console.log('BKDBG ground', h.join(' / '), 'pad', JSON.stringify(bkPadExact(LV.layout.bk, s, x))); }
