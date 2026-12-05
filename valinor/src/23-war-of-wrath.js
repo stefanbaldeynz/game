@@ -338,8 +338,30 @@ function belBeech(s, x, y0, H, o) {
   { const gl = glowSprite(0xffe090, reach * 2.4, .35); gl.position.set(0, H + rise, 0); g.add(gl); }
   return g;
 }
-// a swan-ship of the Elves: white hull, mast and sail, the swan's neck at the prow, gold at its head
-function belShip(s, x, y, h = 0, sc = 1) { const PI = Math.PI, sp = new THREE.Group(); place(sp, s, x, y, h); sp.scale.setScalar(sc); scene.add(sp); part(GEO.sph, lam(0xf6f2ea), sp, 0, .4, 0, 1.4, .9, 4.4); part(GEO.cyl, lam(0x7a5a38), sp, 0, 4.5, 0, .1, 8, .1); const sl = part(new THREE.PlaneGeometry(3.6, 5), lam(0xfafaff, { side: THREE.DoubleSide }), sp, 0, 5, .2); sl.rotation.y = PI / 2; const nk = new THREE.CatmullRomCurve3([new V3(0, .6, 4), new V3(0, 1.8, 5), new V3(0, 3.2, 5.1), new V3(0, 3.5, 4.5)]); sp.add(new THREE.Mesh(new THREE.TubeGeometry(nk, 10, .2, 6), lam(0xf6f2ea))); part(GEO.sph, lam(0xe0b040, { emissive: 0x3a2a04 }), sp, 0, 3.5, 4.5, .26, .2, .34); return sp; }
+// a swan ship of the Teleri, facing along its own z: a long boat-shaped hull with a gold band along its rim, a tall swan's neck curving up from the
+// prow to a gold-beaked head, a stern post curling in, a square white sail bellied on its yard, oars along both sides. o.hull / o.trim: its colours;
+// o.mast false: a rowing boat (no mast, no neck: sc about .3); o.oars: how many a side
+function belShip(s, x, y, h = 0, sc = 1, o = {}) {
+  const PI = Math.PI, sp = new THREE.Group(); place(sp, s, x, y, h); sp.scale.setScalar(sc); scene.add(sp);
+  const hullM = lam(o.hull ?? 0xf6f2ea), woodM = lam(o.wood ?? 0x7a5a38), goldM = lam(0xe0b040, { emissive: 0x3a2a04 }), sailM = lam(0xfafaf4, { side: THREE.DoubleSide, emissive: 0x2a2a26 });
+  const hg = new THREE.SphereGeometry(1, 22, 8, 0, 2 * PI, PI / 2, PI / 2), hp = hg.attributes.position;
+  for (let i = 0; i < hp.count; i++) { const z = hp.getZ(i), e = z * z; hp.setXYZ(i, hp.getX(i) * 1.35 * (1 - .25 * e), hp.getY(i) * 1.15 + .55 * e * e, z * 4.6); }   /* (narrowing and rising to its ends) */
+  hg.computeVertexNormals(); const hull = new THREE.Mesh(hg, ps1(new THREE.MeshLambertMaterial({ color: o.hull ?? 0xf6f2ea, side: THREE.DoubleSide }))); hull.position.y = .45; sp.add(hull);
+  part(new THREE.CircleGeometry(1, 22).rotateX(-PI / 2), woodM, sp, 0, .3, 0, 1.28, 1, 4.4);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, .07, 4, 40).rotateX(PI / 2), goldM); rim.scale.set(1.35, 1, 4.6); rim.position.y = .47; sp.add(rim);
+  const tube = (pts, r, m) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), 24, r, 7), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = Math.floor(i / 8) / 24, k = 1.35 - .6 * t; const c = g.parameters.path.getPointAt(t); p.setXYZ(i, c.x + (p.getX(i) - c.x) * k, c.y + (p.getY(i) - c.y) * k, c.z + (p.getZ(i) - c.z) * k); } g.computeVertexNormals(); sp.add(new THREE.Mesh(g, m)); };
+  if (o.mast !== false) {
+    tube([[0, .4, 4.3], [0, 1.6, 5.05], [0, 3.2, 5.0], [0, 4.4, 4.45], [0, 5.05, 4.75], [0, 5.0, 5.35]], .26, hullM);   /* (the swan's neck, rising from the prow and curving over) */
+    part(GEO.sph, hullM, sp, 0, 5.0, 5.4, .28, .27, .42); const bk = part(new THREE.ConeGeometry(.12, .5, 8), goldM, sp, 0, 4.92, 5.9); bk.rotation.x = PI / 2 + .3;
+    for (const sd of [-1, 1]) part(GEO.sph, lam(0x101010), sp, sd * .2, 5.08, 5.5, .05, .05, .05);
+    tube([[0, .4, -4.3], [0, 1.4, -4.95], [0, 2.5, -4.85], [0, 3.0, -4.35], [0, 2.75, -4.0]], .2, hullM);   /* (the stern post, curling in) */
+    part(GEO.cyl, woodM, sp, 0, 4.5, 0, .12, 8.2, .12); const yard = part(GEO.cyl, woodM, sp, 0, 7.7, .25, .08, 4.6, .08); yard.rotation.z = PI / 2;
+    const sg = new THREE.PlaneGeometry(4.2, 4.8, 6, 4), q = sg.attributes.position; for (let i = 0; i < q.count; i++) { const u = q.getX(i) / 2.1, v = q.getY(i) / 2.4; q.setZ(i, .7 * Math.cos(u * PI / 2) * (.6 + .4 * Math.cos(v * PI / 2))); } sg.computeVertexNormals();
+    part(sg, sailM, sp, 0, 5.2, .35); }
+  else { part(GEO.sph, woodM, sp, 0, .9, 4.4, .2, .5, .2); part(GEO.sph, woodM, sp, 0, .9, -4.4, .2, .5, .2); }
+  const n = o.oars ?? (o.mast === false ? 2 : 6); for (let k = 0; k < n; k++) for (const sd of [-1, 1]) { const z = n > 1 ? lerp(-2.4, 2.4, k / (n - 1)) : 0, oar = part(GEO.cyl, woodM, sp, sd * 2.2, .1, z, .06, 3.2, .06); oar.rotation.z = sd * (PI / 2 - .35); }
+  return sp;
+}
 function belInBuild(L, TH) {
   if (L.layout.menegrothIn) return buildMenegrothIn(L, TH);
   const c = L.layout.belin, I = BELIN[c.loc], T_ = L.terrain, first = scene.children.length, sky = TH.env, at = (s, x) => terrainAt(s, x, true), B = L.layout.blocks, PI = Math.PI, HW = L.layout.HW, CH = L.layout.CH, hw = L.layout.hw;
