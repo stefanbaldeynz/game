@@ -86,7 +86,7 @@ function bkBuild(L, TH) {
   // --- the ground: the land's own look (S.gcol by kind), the rock where it's steep
   { let vi = 0; groundMesh(T_, S.groundTex || TX.ngMoss, k => { const x = C - vi % W; vi++; return S.gcol ? S.gcol(k, x) : k === 'w' ? [.35, .45, .42] : k === 'p' || k === 's' ? [1.2, 1.1, .95] : k === 'l' ? [1.05, 1.22, .86] : k === 'r' ? [1.1, 1.05, .9] : k === 'g' ? [.9, .96, .86] : [1, 1, .95]; }, 6, t => slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4)); }
   // --- the paving, laid in courses along each way and round each court, never square by square
-  const paveM = (() => { const m = surf(TX.hdPlate || TX.ngStone, { sky, color: pal.pave ?? 0xe4dccc, rough: .8, bump: 1.2, env: .1, vc: true, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })();
+  const paveM = (() => { const m = surf(S.paveTex || TX.hdPlate || TX.ngStone, { sky, color: pal.pave ?? 0xe4dccc, rough: .8, bump: 1.2, env: .1, vc: true, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })();
   const edgeC = new THREE.Color(pal.paveEdge ?? 0x9ab070), paleC = new THREE.Color(0xffffff);
   const paveGrid = V => { const pos = [], uv = [], col = [], idx = [], id = V.map(r => r ? r.map(() => -1) : null); let n = 0;
     V.forEach((r, i) => r && r.forEach((p, j) => { const q = tw(p[0], p[1], p[2]); pos.push(q.x, q.y, q.z); uv.push(p[3], p[4]); const c = paleC.clone().lerp(edgeC, p[5]); col.push(c.r, c.g, c.b); id[i][j] = n++; }));
@@ -267,7 +267,7 @@ function bkBuild(L, TH) {
   // --- a column of smoke: big soft puffs rising from (s, x, y), swelling and leaning on the wind (S.wind: how far it leans [s, x] per metre up), fading near the top, then starting again; drawn without fog so it stands against the sky. cols: its two colours
   TX.bkPuff = TX.bkPuff || mkTex(64, 64, g => { g.clearRect(0, 0, 64, 64); for (let i = 0; i < 9; i++) { const x = 32 + (sr() - .5) * 22, y = 32 + (sr() - .5) * 22, r = 12 + sr() * 12, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.6, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); } }, false);
   BKT.cols = []; const smokeCol = (s, x, y, w, cols = [0x141012, 0x241a1a]) => { const col = { s, x, y, w, sp: [], ph: Math.random() };
-    for (let k = 0; k < 18; k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.bkPuff, color: cols[k % 3 ? 0 : 1], transparent: true, depthWrite: false, opacity: .8, fog: false })); m.userData.keep = true; m.material.rotation = rand(0, TAU); scene.add(m); col.sp.push(m); } BKT.cols.push(col); };
+    for (let k = 0; k < 18; k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.bkPuff, color: cols[k % 3 ? 0 : 1], transparent: true, depthWrite: false, opacity: .8, fog: false })); m.userData.keep = true; tw(s, x, y, m.position); m.userData.home = [m.position.x, m.position.z]; m.material.rotation = rand(0, TAU); scene.add(m); col.sp.push(m); } BKT.cols.push(col); };
   // --- the place's own landmarks
   const K = { S, L, TH, B, at, sky, BKT, stone, stoneHi, stoneLo, roofM, rockM, dark, lampM, winLit, bay, doorM, ST, wall, gable, box, cyl, cone, dome, glow, solidR, roundTower, lantern, pillar, clearOf, onWay, nearPath, footMin, edgeWalls, outline, sweep,
     merl, balu, ivy, lamps, mossRuns, paveStrip, paveOval, bridge, curtain, fir, tuft, fall, smokeCol, archFill, archRing, orient, child };
