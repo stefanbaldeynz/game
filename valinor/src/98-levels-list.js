@@ -249,7 +249,7 @@ const LEVELS = [
   },
   // Beleriand's places, each a level of its own (see BELERIAND'S PLACES)
   ...BELV.flatMap((c, i) => [{ straight: true, roam: true, kh: true, name: c.name, sub: c.sub, loc: c.loc, theme: 'bel_' + c.loc, next: 'INTO ' + BELIN[c.loc].name, R: 40, Y0: 0, CX: 150000 + i * 5000, CZ: 0, base: -4, wallH: 0, winTitle: c.win,
-    ...belLayout(c), floors: [], pillars: [], bars: [], dz: [], balrogs: [], content() { } },
+    ...belLayout(c), floors: [], pillars: [], bars: [], dz: [], balrogs: [], content() { const S = this.layout.bk; if (S && S.crates) crateList(S.crates); } },   // (a place's own rewards: Nogrod's side ways)
     // and inside, its second level (see BELIN): built the first time you go in
     { straight: true, roam: true, kh: true, name: BELIN[c.loc].name, sub: BELIN[c.loc].sub, loc: c.loc, theme: 'belin_' + c.loc, next: 'RETURN TO THE MAP', R: 40, Y0: 0, CX: 150000 + i * 5000, CZ: 9000, base: -4, wallH: 0, winTitle: BELIN[c.loc].winT,
       utLazy: { name: BELIN[c.loc].name.replace(/^THE /, '').toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase()), file: null, more: {} }, ...belInLayout(c), floors: [], pillars: [], bars: [], dz: [], balrogs: [], content() { } }]),
