@@ -85,7 +85,7 @@ function resetKH(fresh) {
   if (LV && LV.layout && LV.layout.plazas) { const pl = LV.layout.plazas; for (let i = pl.length - 1; i >= 0; i--) if (pl[i].eye) pl.splice(i, 1); }   // (the hunters the Eye sent are gone too)
   if (LV && LV.theme === 'mordorkh') resetEye();
   if (LV && LV.flight) resetEagle();
-  if (LV && LV.wrath) resetWrath();
+  if (LV && LV.wrath) { resetWrath(); ancReset(); }
   if (LV && LV.theme === 'bree') resetBree();
   for (const p of (LV && LV.layout && LV.layout.plazas) || []) if (!p.done) { p.wave = -1; p.waveT = 0; p.near = false; if (p.hordeOf) { p.horde = p.hordeOf; p.hLeft = undefined; } }   // any square you hadn't finished starts again
   for (const o of ORBS) scene.remove(o.sp); ORBS.length = 0; khClearFx();
@@ -197,7 +197,7 @@ function khInput() {
 const khFlash = c => KH.cmdT[c] = .25;   // the command menu lights the command just used
 const KH_CLIPS = ['attack_a', 'attack_b', 'attack_c', 'attack_a', 'attack_e'];
 function khAttack() {
-  if (LV && LV.wrath) { wrathShoot(); return; }   // (on Vingilot: the Silmaril's light)
+  if (LV && LV.wrath) { if (ancOn()) return; wrathShoot(); return; }   // (on Vingilot: the Silmaril's light)
   if (LV && (LV.bow && !LV.bowU || BOW.aim && bowAny())) { bowShoot(); return; }   // (the bow instead of the blade: at Erebor only with the sight up)
   if (KH.rollT > 0) return;
   if (KH.atk) { if (KH.atk.t > KH.atk.dur * .35) KH.buf = true; return; }   // pressed during a cut: the next comes when this one's done
@@ -212,7 +212,7 @@ function khAttack() {
   skinClip(hob, khc(KH_SORA[air ? 'air' : 'ground'][Math.min(n, 4)], KH_CLIPS[Math.min(n, 4)]), A.dur * (HERO === 'sora' || SORA.clips[KH_SORA.ground[0]] ? 2.2 : 1.15)); S.saberSwing();   // (Sora's own swing, the follow-through too)
 }
 function khGuard(dodge) {
-  if (LV && LV.wrath) { wrathRoll(); return; }   // (dodge: Space always rolls, the way you're pushing or else straight back)
+  if (LV && LV.wrath) { if (ancOn()) ancDash(); else wrathRoll(); return; }   // (dodge: Space always rolls, the way you're pushing or else straight back)
   if (KH.atk || KH.rollT > 0 || KH.guardCD > 0) return;
   const len = Math.hypot(inp.x, inp.z); KH.guardCD = .5; khFlash('G');
   if (dodge && len <= .4 && P.ground) { const b = P.heading + Math.PI; KH.rollV = [Math.cos(b) * 11, Math.sin(b) * 11]; KH.rollT = .36; KH.invT = .4; S.whoosh(); dustAt(P.s, P.x, P.y, 6); skinClip(hob, khc(KH_SORA.roll), .5); return; }
@@ -397,6 +397,7 @@ const POWER_FX = {
   },
 };
 function khCast(id) {
+  if (LV && LV.wrath && ancOn()) return false;   // (flying free: magic comes in phase B of the brief)
   if (LV && LV.wrath) { if (KH.mp < 20 && !cheats.ammo) { S.click(); return false; } if (!cheats.ammo) KH.mp -= 20; WR.shotCD = 0; wrathShoot(true); return true; }   // (on Vingilot: any magic is the Silmaril's great beam)
   const p = POWER[id]; if (!p || KH.magicCD > 0 || KH.atk) return false;
   const cost = khCost(p); if (KH.mp < cost) { S.click(); return false; }
@@ -419,6 +420,7 @@ const KH_PMENU = { open: false, page: 'magic', col: 0, row: 0 }, KH_GAMES = [['K
 const khPage = () => KH_PMENU.page === 'magic' ? KH_POWERS : KH_TECHS;
 const khCol = c => khPage().filter(p => p.game === KH_GAMES[c][0]);
 const KH_KEYS = [['MOVING', [['W A S D', 'Move'], ['W W', 'Battle Charge (a technique)'], ['L', 'Jump'], ['L L', 'Force Jump, in the air (a technique)'], ['J', 'Dodge roll'], ['Left Shift', 'Turn the camera left'], ['/', 'Turn the camera right']]],
+  ['FLYING (ANCALAGON)', [['W A S D', 'Fly'], ['L', 'Fly up'], ['C', 'Fly down'], ['J', 'Air dash'], ['G', 'Lock on to him, or let go']]],
   ['FIGHTING', [['K', 'Attack, or use what the menu is on'], ['Space', 'Guard'], ['I', 'Reaction command (the green prompt)'], ['F', 'First shortcut power'], ['H', 'Second shortcut power'], ['U', 'The bow: take aim (W A S D the sight, K looses), U again to put it away'], ['K', 'Loose an arrow, where you have a bow']]],
   ['MENUS', [['Q / E', 'Up and down the command menu'], ['L', 'Back out of a list'], ['Tab', 'This menu'], ['Esc', 'Pause'], ['M', 'Sound on or off (music and effects)']]]];
 function khKeysHtml() { return `<div class="cols">${KH_KEYS.map(([g, list]) => `<div><div class="g">${g}</div>${list.map(([k, d]) => `<div class="p kb"><span><kbd>${k}</kbd></span><small>${d}</small></div>`).join('')}</div>`).join('')}</div>`; }

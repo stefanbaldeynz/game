@@ -218,6 +218,7 @@ function updateCamera(dt) {
     camera.lookAt(cam.wl); return;
   }
   if (LV.roam && !LV.duel) {
+    if (LV.wrath && ancOn()) { ancCam(dt); return; }   // (flying free round him: see 45-ancalagon.js)
     if (LV.wrath) {   // (behind Vingilot and out a little from the ring it flies, Ancalagon in view across it)
       const [s, x] = wrPos(), ts = -Math.sin(WR.ang), tx = Math.cos(WR.ang), os = Math.cos(WR.ang), ox = Math.sin(WR.ang), b = WR.boss && !WR.boss.gone ? WR.boss : null;
       _a.copy(tw(s + os * 44, x + ox * 44, WR.y + 21)); _b.copy(tw(s, x, WR.y + 3)).lerp(b ? tw(b.s, b.x, b.y + 62) : tw(0, 0, WR_C.Y), .62);   /* (out behind the ship, looking in at him across it, the Genie Jafar way: A and D are left and right on the screen; he's as big as a mountain, his chest and head in view) */ void ts; void tx;

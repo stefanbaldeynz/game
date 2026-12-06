@@ -146,6 +146,22 @@ On the Bridge of Khazad-dûm, Durin's Bane climbs out of the abyss beside the br
 
 When it falls: "YOU SHALL NOT PASS!", the fire wall goes out and the gate at the end opens.
 
+### Ancalagon the Black (the War of Wrath)
+
+Ancalagon rears up from the middle peak of Thangorodrim, his wings across the sky. You fly freely all round him, borne up by the Silmaril's light. Vingilot sails the storm beside you: Eärendil looses the Silmaril's light at him, and once a phase, when you're low, heals you with a wash of light.
+
+| Key (phone) | Flying |
+| --- | --- |
+| **W A S D** (stick) | Fly, across the way the camera looks. Let go and you hover. |
+| **L** (UP) | Fly up |
+| **C** (DOWN) | Fly down |
+| **J** or **Space** (GUARD) | Air dash: a quick burst the way you're going. Nothing touches you during it. |
+| **G** | Lock on to him, or let go. Locked on, the camera keeps his head in view and A and D circle round him. |
+
+- The arena is a bubble of storm sky round him: past its edge you're pushed gently back in. Fly too low over the lava and the fires burn you and lift you up.
+- The black spires and the peaks are solid: fly round them.
+- This is the first stage of the new fight: you can fly round him, but he doesn't fight yet. `?layout=ring` gives the old fight, steering Vingilot round him on a ring.
+
 ### How the places are built
 
 Minas Tirith's levels are curved ramparts (rings). Hobbiton, Rivendell, Mirkwood and Weathertop are open levels (`roam: true`): one big field with the camera behind Gandalf, laid out by `hobbitonLayout()`, `rivendellLayout()` and `weathertopLayout()`; `nazgul` lists where the Nazgûl start (or, with `hunt: 'spider'`, Mirkwood's spiders), the layout's `fellowship` lists who's waiting where in Rivendell and `duel: true` turns on the lightsaber duel. Every other place is the same kind of track unrolled into a straight road (`straight: true`), with its landmark ahead past the gate at the end. Each place sits far out in the world so they never see each other. In the code:
@@ -168,7 +184,7 @@ The game draws in **HD** by default: the screen's own resolution with anti-alias
 
 ## Testing shortcuts
 
-The address can jump straight into a place: `?play=moria` (or `shire`, `riv`, `rohan`, `mt`, `ungol`, `mordor`, `doom`, `weather`). Add `&at=160` to start further along, `&sim=6` to play 6 seconds first (invincible), `&look=retro` or `&look=hd`, `&cam=s,x,y,ls,lx,ly` for a fixed camera, `&peek=x,y,z` to look at the Balrog, and `&info=1` to log how many draw calls a frame takes. While Valinor starts, a loading screen (the Two Trees and the Silmarils, `ui/loading.jpg`) shows how far it has got; add `&noload=1` to go without it, or `?loadtest=1` to hold it on screen and step through its stages.
+The address can jump straight into a place: `?play=moria` (or `shire`, `riv`, `rohan`, `mt`, `ungol`, `mordor`, `doom`, `weather`). Add `&at=160` to start further along, `&sim=6` to play 6 seconds first (invincible), `&look=retro` or `&look=hd`, `&cam=s,x,y,ls,lx,ly` for a fixed camera, `&touch=1` to show the phone's buttons, `&peek=x,y,z` to look at the Balrog, and `&info=1` to log how many draw calls a frame takes. While Valinor starts, a loading screen (the Two Trees and the Silmarils, `ui/loading.jpg`) shows how far it has got; add `&noload=1` to go without it, or `?loadtest=1` to hold it on screen and step through its stages.
 
 The game is made in code (graphics, textures, music and sound), with no build step. `index.html` holds the screens and the HUD, `css/valinor.css` the styles, and `src/` the game itself, as numbered script files loaded in order (`src/98-levels-list.js` is the list of levels, `src/99-boot.js` starts it all). three.js r128 and the font are kept in `lib/`, so it runs offline.
 
@@ -201,6 +217,7 @@ Open the game in the phone's browser. It plays sideways or upright, and goes ful
 
 - **Left thumb:** touch anywhere on the left side and drag to move. The stick appears where you put your thumb.
 - **Right thumb:** **JUMP** (green; hold for a higher jump, tap again in mid-air to double jump), **SPIN** (purple) and **FIRE** (red, with your rocket count).
+- **Flying (Ancalagon):** **JUMP** becomes **UP**, and a blue **DOWN** button appears above the stick.
 - **Pause** is the button at the top left. The pause screen has Resume, Restart, Quit, Music and the cheat buttons.
 - **The map:** on GitHub Pages your own BFME files aren't there, so the map is Valinor's own little diorama of Middle-earth. Beleriand is painted on in the same look (green land, grey and white mountains, cone-tree woods) west of the Blue Mountains: walk Gandalf over the west coast into it, or tap a place there.
 - **Fighting:** without your own models, Gandalf is Valinor's own figure, and every blow of the combo is a sweep of his blade.

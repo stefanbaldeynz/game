@@ -6,7 +6,7 @@ let cratesDirty = 0;
 function bounce(v) { P.vy = inp.jump ? v * 1.22 : v; P.ground = false; P.jumpHeld = inp.jump; P.coyote = 0; P.dbl = false; }
 function updatePlayer(dt) {
   if (LV.flight) { eagleMove(dt); return; }
-  if (LV.wrath) { wrathMove(dt); P.invT -= dt; KH.invT -= dt; KH.guardT -= dt; KH.guardCD -= dt; KH.magicCD -= dt; KH.comboT -= dt; KH.rollT = 0;   /* (khMove, which runs these down on foot, isn't run aboard) */ if (KH.hp < (WR.hp0 ?? KH.hp)) WR.hurts = (WR.hurts || 0) + 1; WR.hp0 = KH.hp; WR.low = Math.min(WR.low ?? 999, KH.hp); if (khOn()) khInput(dt); return; }   // (Vingilot, round Ancalagon: attack, magic and guard still go through the Kingdom Hearts commands, which turn them into the Silmaril and the roll)
+  if (LV.wrath) { if (ancOn()) ancFly(dt); else wrathMove(dt); P.invT -= dt; KH.invT -= dt; KH.guardT -= dt; KH.guardCD -= dt; KH.magicCD -= dt; KH.comboT -= dt; KH.rollT = 0;   /* (khMove, which runs these down on foot, isn't run aboard) */ if (KH.hp < (WR.hp0 ?? KH.hp)) WR.hurts = (WR.hurts || 0) + 1; WR.hp0 = KH.hp; WR.low = Math.min(WR.low ?? 999, KH.hp); if (khOn()) khInput(dt); return; }   // (Vingilot, round Ancalagon: attack, magic and guard still go through the Kingdom Hearts commands, which turn them into the Silmaril and the roll)
   if (LV.deeping && !DEEP.blown) { inp.x = inp.z = 0; inp.spinP = false; }   // (the Deeping Wall's scene: hands off until it goes up)
   if (BOW.aim && bowAny()) { const sp_ = bowU() ? .95 : 1.4; BOW.cx = clamp(BOW.cx + inp.x * sp_ * dt, -.97, .97); BOW.cy = clamp(BOW.cy + inp.z * sp_ * dt, -.7, .94); inp.x = inp.z = 0; }   // (taking aim: W A S D move the sight, and Gandalf stands)
   let ix = inp.x, iz = inp.z;
