@@ -107,6 +107,8 @@ body.touch #touch.on{display:block}
 .tb{position:absolute;width:var(--bs);height:var(--bs);border-radius:50%;border:3px solid #000;box-shadow:3px 4px 0 rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:calc(var(--bs)*.24);letter-spacing:.03em;color:#fff;-webkit-text-stroke:1.5px var(--ink);text-shadow:2px 2px 0 #000;opacity:.82;transition:transform .06s}
 .tb.on{transform:scale(.88);opacity:1;filter:brightness(1.3)}
 #tJump{--bs:var(--bj);right:max(4vw,env(safe-area-inset-right));bottom:max(6vh,env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 30%,#7af07a,#1e8a2a 70%)}
+#tDown{display:none;left:max(4vw,env(safe-area-inset-left));bottom:calc(max(6vh,env(safe-area-inset-bottom)) + var(--sd) + 3vh);background:radial-gradient(circle at 35% 30%,#7ac8f0,#1e5a8a 70%)}
+.flying #tDown{display:flex}
 #tSpin{right:calc(max(4vw,env(safe-area-inset-right)) + var(--bj) + 2.5vh);bottom:max(4vh,env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 30%,#f49aff,#8a2aa0 70%)}
 #tFire{right:calc(max(4vw,env(safe-area-inset-right)) + var(--bj)*.55);bottom:calc(max(6vh,env(safe-area-inset-bottom)) + var(--bj) + 2vh);background:radial-gradient(circle at 35% 30%,#ffb070,#c8300a 70%)}
 #tFire small{position:absolute;right:-6px;top:-6px;font-size:calc(var(--bs)*.22);color:var(--gold);background:#1a0800;border:2px solid #000;border-radius:10px;padding:1px 5px;-webkit-text-stroke:0}

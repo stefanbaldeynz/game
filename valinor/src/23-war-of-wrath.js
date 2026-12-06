@@ -9,7 +9,7 @@
 const WR = { ang: 0, rad: 170, y: 125, vr: 0, vy: 0, rollT: 0, rollCD: 0, shotCD: 0, said: 0, won: false, boss: null, bolts: [] };
 const WR_C = { Y: 125, R0: 125, R1: 225, Y0: 60, Y1: 215, FOOT: 70, SC: 9.5 };   // (the ship's ring round him: how near and far, low and high it may go; where his feet stand on Thangorodrim, and his size)
 function wrathLayout() {   // (called as the levels are listed, before WR_C is: so its height is written out)
-  return { field: [-300, 300, -300, 300], start: [170, 0], startY: 125, noFloor: true, layout: { blocks: [], plazas: [] } }; }
+  return { field: [-300, 300, -300, 300], start: BK_LAYOUT === 'ring' ? [170, 0] : [-105, 0], startY: BK_LAYOUT === 'ring' ? 125 : 108, noFloor: true, layout: { blocks: [], plazas: [] } }; }
 function makeVingilot() {
   const root = new THREE.Group(), hullM = lam(0xf2f0ea, { emissive: 0x2a2a30 }), trimM = lam(0xd8b050, { emissive: 0x3a2a08 }), sailM = lam(0xfafaff, { side: THREE.DoubleSide, emissive: 0x30343c });
   // the hull, white and gold, its prow a swan's neck curving up
@@ -30,6 +30,7 @@ function makeVingilot() {
   root.visible = false; scene.add(root); return { root, sail, pen, star, halo };
 }
 function buildWrath(L, TH) {
+  if (BK_LAYOUT !== 'ring') return ancBuild(L, TH);   // (the free-flying fight's arena: 45-ancalagon.js; ?layout=ring, the old)
   const first = scene.children.length, sky = TH.env, rockM = surf(TX.doomRock, { sky, color: 0x5a4a48, rough: .9, bump: 4, glow: .5, side: THREE.DoubleSide });
   // Thangorodrim: three black towers of slag and rock, fire running down them, the plain of Anfauglith ashen far below
   for (const [s, x, r, h] of [[-8, -10, 26, 98], [14, 6, 20, 84], [-4, 18, 17, 72]]) { const q = tw(s, x, h / 2); part(new THREE.ConeGeometry(r, h, 9, 4), rockM, scene, q.x, q.y, q.z); const g = glowSprite(0xff5a10, r * 1.8, .6); tw(s, x, h * .55, g.position); g.userData.keep = true; scene.add(g); }
@@ -149,11 +150,12 @@ function wrathMove(dt) {
 }
 function wrathRoll() { if (WR.rollCD > 0) return; WR.rollT = .6; WR.rollCD = 1.1; WR.va = (inp.x ? -Math.sign(inp.x) : WR.spin || 1) * 1.6 * (130 / WR.rad);   /* (a quick barrel-roll sideways round the ring, the way you push or the way she was going) */ KH.invT = Math.max(KH.invT, .6); S.whoosh(); }
 function updateWrath(dt) {
-  const TH = THEMES.wrath, on = !!LV && LV.wrath && state !== 'map' && state !== 'title'; if (TH.ship) TH.ship.root.visible = on; if (!on) return;
+  const TH = THEMES.wrath, on = !!LV && LV.wrath && state !== 'map' && state !== 'title'; if (TH.ship) TH.ship.root.visible = on; if (!on) { ancOff(); return; }
   if (!TH.ship) { TH.ship = makeVingilot();
     // the host of the Valar's eagles wheeling far off, and the storm
   TH.eagles = []; for (let k = 0; k < 14; k++) { const e = new THREE.Group(); for (const sx of [-1, 1]) part(GEO_BOX, lam(0x5a3a1a), e, sx * 2.2, 0, 0, 4.2, .12, 1.4).rotation.z = sx * .15; part(GEO.sph, lam(0x6a4422), e, 0, 0, 0, .6, .5, 1.6); e.userData = { a: rand(0, TAU), r: rand(140, 260), y: rand(90, 190), sp: rand(.08, .16) * (k % 2 ? 1 : -1), keep: true }; scene.add(e); TH.eagles.push(e); }
   }
+  if (ancOn()) { ancUpdate(dt, TH); return; }   // (flying free, Vingilot your ally: see 45-ancalagon.js)
   const sh = TH.ship; sh.root.rotation.set(0, 0, 0); sh.root.position.copy(tw(P.s, P.x, P.y - .05));
   const fwd = tw(P.s - Math.cos(WR.ang) - Math.sin(WR.ang) * (WR.va || 0) * 1.5, P.x - Math.sin(WR.ang) + Math.cos(WR.ang) * (WR.va || 0) * 1.5, P.y - .05); sh.root.lookAt(fwd); sh.root.rotateZ(WR.rollT > 0 ? (1 - WR.rollT / .6) * TAU * WR.spin : (WR.va || 0) * 1.2); sh.root.rotateX(-WR.vy * .012);   // (her prow towards him, turning and banking the way she flies)
   sh.sail.scale.z = 1 + Math.sin(T * 3) * .08; sh.pen.rotation.x = Math.sin(T * 6) * .3; sh.star.scale.setScalar(3.2 + Math.sin(T * 7) * .4); sh.halo.material.opacity = .45 + Math.sin(T * 2) * .1;
