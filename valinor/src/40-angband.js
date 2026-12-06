@@ -99,9 +99,7 @@ function anBuild(K) {
     [94, -44, 50, 3, 0], [94, 44, 52, 3, 1], [52, -27, 34, 2.6, 0], [52, 27, 36, 2.6, 0], [40, -25, 28, 2.4, 0], [40, 25, 30, 2.4, 0], [62, -46, 30, 2.4, 0], [62, 46, 30, 2.4, 0]]) spire(s, x, h, r, !!sm);
   for (const a of [.55, 1.1, 1.7, 2.3]) for (const sd of [-1, 1]) { const [s, x] = ring(PI + sd * a); spire(s, x, rand(26, 34), 2.5); }   // (on the outer wall)
   // the smoke: thick black columns pouring up from the chimneys, the spires' tops and the vents on Thangorodrim, leaning away on the wind
-  TX.anPuff = TX.anPuff || mkTex(64, 64, g => { g.clearRect(0, 0, 64, 64); for (let i = 0; i < 9; i++) { const x = 32 + (sr() - .5) * 22, y = 32 + (sr() - .5) * 22, r = 12 + sr() * 12, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.6, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); } }, false);
-  BKT.cols = []; for (const [s, x, y, w] of [...BKT.plumes, ...smokeAt, [96, -60, at(96, -60) + 6, 9], [96, 62, at(96, 62) + 6, 9], [92, -10, at(92, -10) + 10, 8]]) { const col = { s, x, y, w, sp: [], ph: Math.random() };
-    for (let k = 0; k < 18; k++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.anPuff, color: k % 3 ? 0x141012 : 0x241a1a, transparent: true, depthWrite: false, opacity: .8, fog: false })); m.userData.keep = true; m.material.rotation = rand(0, TAU); scene.add(m); col.sp.push(m); } BKT.cols.push(col); }
+  for (const [s, x, y, w] of [...BKT.plumes, ...smokeAt, [96, -60, at(96, -60) + 6, 9], [96, 62, at(96, 62) + 6, 9], [92, -10, at(92, -10) + 10, 8]]) K.smokeCol(s, x, y, w);
   BKT.plumes.length = 0;   // (the columns take their place)
   // the rock: jagged black outcrops on the plain, lit red from the cracks; Thangorodrim's knees; no moss
   for (let k = 0, n = 0; k < 4000 && n < 70; k++) { const s = rand(-96, 70), x = rand(-96, 96), r = rand(2.5, 7); if (Math.abs(x) < 12 && s < 60 || !clearOf(s, x, r + 3) || Math.hypot((s - AN.RING[0]) / AN.RING[2], (x - AN.RING[1]) / AN.RING[3]) < 1.15) continue; n++; const g0 = at(s, x); pillar(s, x, g0 - 2, g0 + rand(3, 12), r, { ivy: false }); }
@@ -115,8 +113,6 @@ function anBuild(K) {
 }
 // in the fire: burned, and thrown back to where you last stood on rock
 function angFireUpdate(dt, B_) {
-  // the smoke columns: each puff rising from its column's foot, swelling and leaning on the wind, fading near the top, then starting again
-  for (const c of B_.cols || []) { const H = Math.min(90, c.w * 11), n = c.sp.length; c.sp.forEach((m, k) => { const p = ((k / n + T * .035 + c.ph) % 1), q = tw(c.s - p * p * H * .15, c.x + p * p * H * .55, c.y + p * H); m.position.copy(q); const sc = c.w * (1.1 + p * 2.4); m.scale.set(sc, sc, 1); m.material.opacity = Math.min(1, p * 30) * Math.pow(1 - p, .5); }); }
   if (state !== 'play') return; const y = terrainAt(P.s, P.x, true), inF = P.ground && y < AN.LAVA - .2 && P.y < AN.LAVA + .2;
   if (P.ground && !inF && y > AN.LAVA + 1) B_.safe = [P.s, P.x, P.y];
   if (inF) { for (let k = 0; k < 12; k++) bfire(tw(P.s + rand(-.6, .6), P.x + rand(-.6, .6), P.y + rand(0, 1)), 1.4, 3); hurt('burn'); if (state === 'play') { const q = B_.safe || [LV.start[0], LV.start[1], 0]; P.s = q[0]; P.x = q[1]; P.y = q[2] + .1; P.vs = P.vx = P.vy = 0; cam.snap = true; } }
