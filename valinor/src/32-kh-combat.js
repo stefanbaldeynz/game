@@ -197,7 +197,7 @@ function khInput() {
 const khFlash = c => KH.cmdT[c] = .25;   // the command menu lights the command just used
 const KH_CLIPS = ['attack_a', 'attack_b', 'attack_c', 'attack_a', 'attack_e'];
 function khAttack() {
-  if (LV && LV.wrath) { if (ancOn()) return; wrathShoot(); return; }   // (on Vingilot: the Silmaril's light)
+  if (LV && LV.wrath) { if (ancOn()) ancAttack(); else wrathShoot(); return; }   // (on Vingilot: the Silmaril's light)
   if (LV && (LV.bow && !LV.bowU || BOW.aim && bowAny())) { bowShoot(); return; }   // (the bow instead of the blade: at Erebor only with the sight up)
   if (KH.rollT > 0) return;
   if (KH.atk) { if (KH.atk.t > KH.atk.dur * .35) KH.buf = true; return; }   // pressed during a cut: the next comes when this one's done
@@ -397,7 +397,7 @@ const POWER_FX = {
   },
 };
 function khCast(id) {
-  if (LV && LV.wrath && ancOn()) return false;   // (flying free: magic comes in phase B of the brief)
+  if (LV && LV.wrath && ancOn()) return ancCast(id);   // (flying free: a bolt at the weak point you're locked on)
   if (LV && LV.wrath) { if (KH.mp < 20 && !cheats.ammo) { S.click(); return false; } if (!cheats.ammo) KH.mp -= 20; WR.shotCD = 0; wrathShoot(true); return true; }   // (on Vingilot: any magic is the Silmaril's great beam)
   const p = POWER[id]; if (!p || KH.magicCD > 0 || KH.atk) return false;
   const cost = khCost(p); if (KH.mp < cost) { S.click(); return false; }
@@ -564,6 +564,7 @@ const KH_REACT = { repel: 'REPEL', sword: 'SWORD RUN', stand: 'YOU SHALL NOT PAS
 function khReaction() {
   const R_ = KH.react; if (!R_) return;
   const u = R_.u; KH.react = null; KH.atk = null; KH.rx = KH.rx || {}; KH.rx[R_.cmd] = (KH.rx[R_.cmd] || 0) + 1;   // (KH.rx: a tally, for testing)
+  if (R_.cmd === 'silmaril' || R_.cmd === 'ret' || R_.cmd === 'morning' || R_.cmd === 'thefall') { ancReact(R_.cmd); return; }   // (Ancalagon's: 46-ancalagon-fight.js)
   if (R_.cmd === 'repel') {   // a backhand that sends the berserker flying back the way it came, to blow up among its friends
     const ds = u.s - P.s, dx = u.x - P.x, d = Math.hypot(ds, dx) || 1; P.heading = Math.atan2(dx, ds);
     Object.assign(u, { state: 'launch', t: 0, vs: ds / d * 13, vx: dx / d * 13, vy: 8, armed: true });
@@ -919,7 +920,7 @@ function updateKH(dt) {
   if (play && !KH.reacting) {
     let bd = 4.5;
     for (const u of URUKS) {
-      if (!ukLive(u) || Math.abs(u.y - P.y) > 2.5) continue; const d = Math.hypot(u.s - P.s, u.x - P.x);
+      if (!ukLive(u) || Math.abs(u.y - P.y) > 2.5 && !u.anyY) continue; const d = Math.hypot(u.s - P.s, u.x - P.x);   /* (anyY: a boss whose moments come at any height, as Ancalagon's) */
       if (u.boss) { const c = (u.reactFn || bossReact)(u, d); if (c) { KH.react = { u, cmd: c }; break; } continue; }
       if (d < bd && u.state === 'atk' && u.atk === 'rush') { bd = d; KH.react = { u, cmd: 'repel' }; }   // (no takedown: it finished any dizzy foe in one blow)
     }

@@ -148,7 +148,7 @@ When it falls: "YOU SHALL NOT PASS!", the fire wall goes out and the gate at the
 
 ### Ancalagon the Black (the War of Wrath)
 
-Ancalagon rears up from the middle peak of Thangorodrim, his wings across the sky. You fly freely all round him, borne up by the Silmaril's light. Vingilot sails the storm beside you: Eärendil looses the Silmaril's light at him, and once a phase, when you're low, heals you with a wash of light.
+Ancalagon rears up from the middle peak of Thangorodrim, black, with molten veins glowing in his cracks and his wings across the sky. You fly freely all round him, borne up by the Silmaril's light. Vingilot sails the storm beside you: Eärendil looses the Silmaril's light at him, comes to you for the big moments, and once a phase, when you're low, heals you with a wash of light.
 
 | Key (phone) | Flying |
 | --- | --- |
@@ -156,11 +156,27 @@ Ancalagon rears up from the middle peak of Thangorodrim, his wings across the sk
 | **L** (UP) | Fly up |
 | **C** (DOWN) | Fly down |
 | **J** or **Space** (GUARD) | Air dash: a quick burst the way you're going. Nothing touches you during it. |
-| **G** | Lock on to him, or let go. Locked on, the camera keeps his head in view and A and D circle round him. |
+| **G** | Lock on: each press steps to his next open weak point, then lets go. The camera keeps it in view, and A and D circle round it. |
+| **K** (ATTACK) | Near a weak point: the air combo, three cuts and a finisher, closing in on it. |
+| **F** / **H**, MAGIC | A bolt at the weak point you're locked on. Thunder and light hit hard, fire weakly. |
+| **I** (the green prompt) | The reaction command, at its moment (below). |
 
-- The arena is a bubble of storm sky round him: past its edge you're pushed gently back in. Fly too low over the lava and the fires burn you and lift you up.
-- The black spires and the peaks are solid: fly round them.
-- This is the first stage of the new fight: you can fly round him, but he doesn't fight yet. `?layout=ring` gives the old fight, steering Vingilot round him on a ring.
+- **His weak points** are the only places that take harm. His **HEAD** always does, twice over while he gathers fire. His **HEART** opens in glowing chevrons on his chest after each breath from his second bar on. Each **WING** has its own small bar: break one and he can't beat his wings for a while, and he reels with his head and heart open.
+- **His attacks**, each warned first:
+  - **Breath:** fly clear, or strike his head while he gathers.
+  - **Lava rocks:** they arc at you, red marks along their way.
+  - **Wing gust:** go over or under the ring.
+  - **Claw:** a red arc shows where it will pass.
+  - **Tail:** fly high.
+  - From his second bar: **lightning** down white columns (get out of them), **the gulf** that drags you at his jaws (fly hard away), and **bat swarms** (two blows each; the eagles take some).
+  - At his last bar he tears free and flies loops round the arena: chase him and strike his back and head, then he crashes back onto the peak.
+- **Reaction commands:**
+  - **SILMARIL:** while he gathers breath and Vingilot is near, she sweeps across his face and blinds him.
+  - **RETURN:** strike a lava rock back into his face.
+  - **MORNING STAR:** caught in the gulf, Vingilot dives in and the light bursts in his throat.
+  - **THE FALL:** at the end, down his throat line in a blaze of light, and he falls onto Thangorodrim.
+- The arena is a bubble of storm sky round him: past its edge you're pushed gently back. Fly too low over the lava and the fires burn you and lift you up. The black spires and the peaks are solid.
+- `?layout=ring` gives the old fight, steering Vingilot round him on a ring.
 
 ### How the places are built
 

@@ -4,7 +4,7 @@
 //  Thangorodrim from the waist, wings across the sky; you fly freely all round him, borne up by the Silmaril's light, and Vingilot sails the storm
 //  beside you, Eärendil loosing the Silmaril's light at him and healing you once a phase. ?layout=ring: the old fight, steering Vingilot on a ring
 //  (23-war-of-wrath.js).
-//  Phase A of the brief: the flying and the arena (he stands in place and doesn't fight yet).
+//  The flying, the arena, Vingilot and his look are here; his fight is 46-ancalagon-fight.js.
 // =====================================================================
 // the numbers to tune: flying (SPEED m/s, EASE how quickly you reach it, CLIMB m/s, DASH metres in DASH_T seconds, DASH_CD between dashes); the
 // arena (its bubble: R across from his middle, Y0 to Y1 up; LAVA: below this the fires reach you, HEAT their harm a second); Thangorodrim
@@ -14,7 +14,7 @@ const ANC = { SPEED: 14, EASE: 3.2, CLIMB: 10, DASH: 12, DASH_T: .24, DASH_CD: .
   PEAK: [62, 58], SIDE: [[46, -105, 40, 46], [46, 105, 40, 44]], SC: 16, Y: 38, PITCH: -.78, SHIP_R: 152, SHIP_Y: 118, SHIP_SP: .075, SHOT: 4 };
 const ancOn = () => !!LV && LV.wrath && BK_LAYOUT !== 'ring';
 const AFL = { v: new V3(), y: 0, dashT: 0, dashCD: 0, dashV: null, lock: true, said: 0, warn: 0, healed: 0, ship: null, shipT: 0, shotT: 2, spires: [], lift: 0 };
-function ancReset() { Object.assign(AFL, { v: new V3(), y: ANC.Y + 70, dashT: 0, dashCD: 0, dashV: null, lock: true, said: 0, warn: 0, healed: 0, shipT: 0, shotT: 2, lift: 0 }); }
+function ancReset() { Object.assign(AFL, { v: new V3(), y: ANC.Y + 70, dashT: 0, dashCD: 0, dashV: null, lock: true, said: 0, warn: 0, healed: 0, shipT: 0, shotT: 2, lift: 0, sweep: 0 }); ancFightReset(); }
 // --- the arena, in plain shapes (phase A): the plain of Anfauglith in a mesh of lava cracks, Thangorodrim's three black peaks, black spires
 //     rising from the plain to fly round, the storm's cloud over it all
 function ancBuild(L, TH) {
@@ -27,40 +27,76 @@ function ancBuild(L, TH) {
   const peak = (s, x, r, h) => { const g = new THREE.ConeGeometry(r, h, 14, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .12 * Math.sin(a * 5 + y * .1) + .06 * Math.sin(a * 11); if (y < h / 2 - .1) { p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } } g.computeVertexNormals();
     const q = tw(s, x, h / 2); part(g, rockM, scene, q.x, q.y, q.z); for (let k = 0; k < 4; k++) { const a = rand(0, TAU), gl = glowSprite(0xff5a10, r * .5, .55); tw(s + Math.cos(a) * r * .45, x + Math.sin(a) * r * .45, h * .45, gl.position); gl.userData.keep = true; scene.add(gl); } };
   peak(0, 0, ANC.PEAK[1], ANC.PEAK[0]); for (const [s, x, r, h] of ANC.SIDE) peak(s, x, r, h);
-  // the spires: black, sharp, some tall enough to fly round; solid (see ancFly)
+  // the spires: black, sharp, lava running down their faces in thin bright lines; some tall enough to fly round; solid (see ancFly)
+  const runs = TX.ancRun || (TX.ancRun = mkTex(64, 128, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 128); for (let k = 0; k < 7; k++) { let x = sr() * 64; g.strokeStyle = sr() < .5 ? '#ff6a1a' : '#ffa040'; g.lineWidth = 1 + sr() * 1.5; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= 128; y += 8) { x += (sr() - .5) * 6; g.lineTo(x, y); } g.stroke(); } }));
+  runs.wrapS = runs.wrapT = THREE.RepeatWrapping; const spireM = ps1(new THREE.MeshLambertMaterial({ color: 0x2a2226, emissive: 0xffffff, emissiveMap: runs }));
   AFL.spires = []; for (let k = 0, n = 0; k < 400 && n < 26; k++) { const a = rand(0, TAU), r = rand(70, 128), s = Math.cos(a) * r, x = Math.sin(a) * r, rr = rand(3, 6.5), h = rand(22, 78);
     if (AFL.spires.some(([s2, x2, r2]) => Math.hypot(s - s2, x - x2) < r2 + rr + 10) || ANC.SIDE.some(([s2, x2, r2]) => Math.hypot(s - s2, x - x2) < r2 + rr + 6)) continue; n++; AFL.spires.push([s, x, rr, h]);
-    const q = tw(s, x, h / 2); part(new THREE.ConeGeometry(rr, h, 7, 1), rockM, scene, q.x, q.y, q.z); }
+    const q = tw(s, x, h / 2); part(new THREE.ConeGeometry(rr, h, 7, 1), spireM, scene, q.x, q.y, q.z); }
   // the storm's cloud: a low dark ceiling over the arena, red where the fires light it from below
   const cloud = TX.ancCloud || (TX.ancCloud = mkTex(256, 256, g => { g.fillStyle = '#3a3030'; g.fillRect(0, 0, 256, 256); for (let k = 0; k < 140; k++) { const x = sr() * 256, y = sr() * 256, r = 10 + sr() * 40, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, sr() < .3 ? 'rgba(140,60,40,.5)' : 'rgba(90,80,80,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); } }));
   cloud.wrapS = cloud.wrapT = THREE.RepeatWrapping; cloud.repeat.set(5, 5);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshBasicMaterial({ map: cloud, color: 0xb0a0a0, side: THREE.DoubleSide, fog: true })); ceil.rotation.x = Math.PI / 2; ceil.position.copy(tw(0, 0, ANC.Y1 + 28)); scene.add(ceil);
   bakeScenery(scene.children.slice(first));
 }
-// --- him, standing on the middle peak from the waist up (phase A: he breathes and watches you; nothing hurts him yet)
+// --- his look (concept/ancalagon.jpg): black scales split by molten veins glowing red-orange in the cracks, pulsing, brighter as his rage grows;
+//     burning chevrons down his chest (bright when his heart is open); long horns sweeping back, a crest of spines down his neck and back; eyes of fire
+function ancVeinTex() {
+  return TX.ancVein || (TX.ancVein = mkTex(256, 256, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.lineCap = 'round'; g.lineJoin = 'round';
+    const cells = []; for (let k = 0; k < 34; k++) cells.push([sr() * 256, sr() * 256]);
+    for (let y = 0; y < 256; y += 2) for (let x = 0; x < 256; x += 2) { let a = 1e9, b = 1e9; for (const [cx, cy] of cells) for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { const d = Math.hypot(x - cx - ox, y - cy - oy); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+      const e = b - a; if (e < 2.6) { const k = 1 - e / 2.6; g.fillStyle = `rgba(${255},${Math.round(90 + 80 * k)},${Math.round(26 + 30 * k)},${k})`; g.fillRect(x, y, 2, 2); } } }));
+}
+function ancLook(m) {
+  const vein = ancVeinTex(), mats = [];
+  const darken = mt => { const c = mt.clone(); if (c.color) c.color.setHex(0x221e24); if (c.emissive !== undefined) { c.emissive = new THREE.Color(0xff5a1a); c.emissiveMap = vein; c.emissiveIntensity = .8; } mats.push(c); return c; };
+  m.body.traverse(o => { if (o.isMesh && o.material && o.material.color && o !== m.mouth && !o.userData.eye) o.material = Array.isArray(o.material) ? o.material.map(darken) : darken(o.material); });
+  m.veins = mats; m.head.scale.setScalar(1.5); m.wings.forEach(w => w.scale.setScalar(1.8));   // (a great head, and wings across the sky)
+  // the chevrons down his chest, the molten heart showing through
+  const chev = new THREE.Shape(); chev.moveTo(-.55, 0); chev.lineTo(0, -.32); chev.lineTo(.55, 0); chev.lineTo(.55, .12); chev.lineTo(0, -.2); chev.lineTo(-.55, .12); chev.lineTo(-.55, 0);
+  const chevM = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: .9, side: THREE.DoubleSide }); m.chevM = chevM;
+  for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new THREE.ShapeGeometry(chev), chevM); const sc = 1 - k * .12; c.position.set(0, 3 - k * .38, 2.18 + k * .14); c.scale.set(sc, sc, sc); c.rotation.x = -.35; m.body.add(c); }
+  // horns sweeping back from his head, a crest of spines down his neck and back
+  const hornM = lam(0x2a2428, { emissive: 0x200604 });
+  for (const sx of [-1, 1]) { const crv = new THREE.CatmullRomCurve3([new V3(sx * .3, .4, 0), new V3(sx * .45, .9, -.6), new V3(sx * .5, 1.2, -1.4), new V3(sx * .42, 1.5, -2.3)]); const g = new THREE.TubeGeometry(crv, 12, .1, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = Math.floor(i / 7) / 12, c = crv.getPointAt(t), k = 1.4 - 1.25 * t; p.setXYZ(i, c.x + (p.getX(i) - c.x) * k, c.y + (p.getY(i) - c.y) * k, c.z + (p.getZ(i) - c.z) * k); } g.computeVertexNormals(); m.head.add(new THREE.Mesh(g, hornM)); }
+  for (let k = 0; k < 6; k++) { const sp = part(GEO.cone, hornM, m.head, 0, .55 - k * .02, -.4 - k * .35, .12, .5 - k * .05, .12); sp.rotation.x = -.6; }
+  for (let k = 0; k < 9; k++) { const sp = part(GEO.cone, hornM, m.body, 0, 4 - k * .2, 1.6 - k * .7, .22, .8 - k * .04, .22); sp.rotation.x = -.5; }
+  // eyes of fire
+  m.head.traverse(o => { if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0xffb020) { o.material = bas(0xffd060); o.userData.eye = true; const gl = glowSprite(0xff7020, 1.2, .9); gl.position.copy(o.position); m.head.add(gl); } });
+}
+// each frame: the veins pulse, brighter as his rage grows; the chevrons blaze when his heart is open
+function ancGlow(b) {
+  const m = b.m; if (!m.veins) return; const rage = b.phase || 1, k = .55 + .25 * rage + .25 * Math.sin(T * 2.2) + (b.charging ? .5 : 0);
+  for (const mt of m.veins) mt.emissiveIntensity = k; if (m.chevM) { m.chevM.opacity = b.heartT > 0 ? .95 + .05 * Math.sin(T * 9) : .55 + .1 * Math.sin(T * 2); m.chevM.color.setHex(b.heartT > 0 ? 0xffe070 : 0xff8a30); }
+}
+// --- him, standing on the middle peak from the waist up; his fight is 46-ancalagon-fight.js
 function ancSpawn() {
   const m = makeDrogoth(); m.root.scale.setScalar(ANC.SC); m.shadow.visible = false; m.dark = false;
-  m.body.traverse(o => { if (o.isMesh && o.material && o.material.color && o !== m.mouth) { o.material = o.material.clone(); o.material.color.setHex(0x2e2a30); if (o.material.emissive) o.material.emissive.setHex(0x1a0604); } });   // (the built dragon black too)
-  const b = { m, boss: true, kind: 'N', name: 'ANCALAGON THE BLACK', title: 'ANCALAGON THE BLACK!', hp: 3000, max: 3000, bars: 3, r: 26, tall: 120, plaza: { near: true, s: 0, x: 0, y: ANC.Y + 80 }, s: 0, x: 0, y: ANC.Y, h: Math.PI, pitch: ANC.PITCH, state: 'idle', t: 0, flash: 0,
-    upd: ancBossUpd, hitFn: (b, dmg) => { vfxImpact(tw(P.s, P.x, P.y + 1), false, 0xffd890); S.clash(); }, reactFn: () => null };   /* (phase A: blows spark off him) */
+  ancLook(m);
+  const b = { m, boss: true, kind: 'N', name: 'ANCALAGON THE BLACK', title: 'ANCALAGON THE BLACK!', hp: ANCB.HP, max: ANCB.HP, bars: 3, r: 26, tall: 120, plaza: { near: true, s: 0, x: 0, y: ANC.Y + 80 }, s: 0, x: 0, y: ANC.Y - 50, h: Math.PI, pitch: ANC.PITCH, state: 'intro', t: 0, flash: 0, phase: 1, heartT: 0, anyY: true,
+    wings: [{ hp: ANCB.WING_HP, down: 0 }, { hp: ANCB.WING_HP, down: 0 }], upd: ancBossUpd, hitFn: () => {}, reactFn: b => b.react || (b.reactRock && !b.reactRock.dead && !b.reactRock.back && b.reactRock.g.position.distanceTo(ancMe()) < 10 ? 'ret' : null) };   /* (the reaction commands: see ancFight and ancReact) */
   URUKS.push(b); KH.boss = b; WR.boss = b; return b;
 }
 function ancBossUpd(b, dt) {
   const m = b.m; b.t += dt; b.flash -= dt; m.root.visible = true;
-  b.h += angDiff(b.h, Math.atan2(P.x - b.x, P.s - b.s)) * Math.min(1, dt * .5); b.y = ANC.Y + Math.sin(T * .5) * 1.2; b.pitch = ANC.PITCH + Math.sin(T * .5) * .02;   // (he turns slowly to keep you in front of him, breathing)
-  drDraw(b, dt, false, false); m.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (.25 + Math.sin(T * .7) * .08); }); skinPlay(m, 'idle');   // (wings spread wide across the sky)
-  if (m.skin && m.skin.obj && !m.dark) { m.dark = true; m.skin.obj.traverse(o => { if (!o.isMesh) return; const cl = q => { const c = q.clone(); if (c.color) c.color.setHex(0x34303c); if (c.emissive) c.emissive.setHex(0x140404); return c; }; o.material = Array.isArray(o.material) ? o.material.map(cl) : cl(o.material); }); }   // (black)
+  const fly = ancFight(b, dt), wz = m.wings.map(w => w.rotation.z), jx = m.jaw.rotation.x, mo = m.mouth.material.opacity;   // (his fight sets his wings and jaw; the drawing keeps them)
+  drDraw(b, dt, fly, false); m.wings.forEach((w, i) => { w.rotation.z = wz[i]; }); m.jaw.rotation.x = jx; m.mouth.material.opacity = mo;
+  skinPlay(m, b.state === 'fall' ? 'die' : b.charging || b.state === 'atk' || b.state === 'roar' ? 'attack' : 'idle'); ancGlow(b);
+  if (m.skin && m.skin.obj && !m.dark) { m.dark = true; const vein = ancVeinTex(); m.skin.obj.traverse(o => { if (!o.isMesh) return; const cl = q => { const c = q.clone(); if (c.color) c.color.setHex(0x2a262e); if (c.emissive) { c.emissive.setHex(0xff5a1a); c.emissiveMap = vein; c.emissiveIntensity = .8; (m.veins = m.veins || []).push(c); } return c; }; o.material = Array.isArray(o.material) ? o.material.map(cl) : cl(o.material); }); }   // (your own model: black, with the molten veins too)
 }
 const ancHead = () => { if (!WR.boss || !WR.boss.m) return tw(0, 0, ANC.Y + 120); WR.boss.m.root.updateMatrixWorld(true); return drMouth(WR.boss); };   // (his matrices brought up to date first: the sim steps without drawing)
 // --- flying: W A S D across the camera's view, L up and C down, J a dash; let go and you hover, bobbing; the arena's bubble pushes you back gently,
 //     the fires below burn you and lift you; the spires and peaks are solid
 function ancFly(dt) {
   if (!WR.boss || WR.boss.gone) { WR.boss = null; ancSpawn(); if (!AFL.y) ancReset(); }
-  AFL.dashT -= dt; AFL.dashCD -= dt;
+  AFL.dashT -= dt; AFL.dashCD -= dt; const B_ = WR.boss;
+  if (ancCine(dt)) { P.y = AFL.y; P.ground = false; P.glide = true; return; }   // (THE FALL: carried down his throat line)
   const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), ds = inp.z * c - inp.x * sn, dx = inp.z * sn + inp.x * c, up = (inp.jump ? 1 : 0) - (keys.KeyC || keys.TDown ? 1 : 0);
   const want = new V3(ds * ANC.SPEED, up * ANC.CLIMB, dx * ANC.SPEED); if (want.x * want.x + want.z * want.z > ANC.SPEED * ANC.SPEED) { const k = ANC.SPEED / Math.hypot(want.x, want.z); want.x *= k; want.z *= k; }
+  { const au = ancAuto(B_); if (au) want.set(au.x * ANC.SPEED, au.y * ANC.CLIMB, au.z * ANC.SPEED); }   // (testing: &autofight=1 flies itself)
   if (AFL.dashT > 0) AFL.v.copy(AFL.dashV); else AFL.v.lerp(want, 1 - Math.exp(-ANC.EASE * dt));
   let s = P.s + AFL.v.x * dt, x = P.x + AFL.v.z * dt; AFL.y += AFL.v.y * dt;
+  if (AFT.pull) { s += AFT.pull.z * dt; x -= AFT.pull.x * dt; AFL.y += AFT.pull.y * dt; }   // (the gulf: dragged towards his jaws)
   // the bubble: past its edge, pushed back in softly, with a shimmer where you touch it
   const r = Math.hypot(s, x); if (r > ANC.R) { const k = (r - ANC.R); s -= s / r * k * Math.min(1, dt * 4); x -= x / r * k * Math.min(1, dt * 4); AFL.v.x -= s / r * k * dt * 6; AFL.v.z -= x / r * k * dt * 6; if (Math.random() < .5) vfx({ tex: 'flare', p: tw(s * 1.02, x * 1.02, AFL.y + rand(-3, 3)), life: .5, s0: 4, s1: 1, c0: 0xbfe0ff, c1: 0x4a6a9a, a: .5 }); }
   if (AFL.y > ANC.Y1) { AFL.y -= (AFL.y - ANC.Y1) * Math.min(1, dt * 4); AFL.v.y = Math.min(AFL.v.y, 0); }
@@ -72,14 +108,15 @@ function ancFly(dt) {
   const push = (cs, cx, rr) => { const d = Math.hypot(s - cs, x - cx); if (d < rr && d > .01) { s = cs + (s - cs) / d * rr; x = cx + (x - cx) / d * rr; } };
   for (const [cs, cx, rr, h] of AFL.spires) if (AFL.y < h) push(cs, cx, rr * (1 - AFL.y / h) + 1.2);
   if (AFL.y < ANC.PEAK[0]) push(0, 0, ANC.PEAK[1] * (1 - AFL.y / ANC.PEAK[0]) + 2); for (const [cs, cx, rr, h] of ANC.SIDE) if (AFL.y < h) push(cs, cx, rr * (1 - AFL.y / h) + 2);
-  if (AFL.y < ANC.Y + 105) push(0, 0, 16);
+  if (B_ && B_.state === 'chase') { if (Math.abs(AFL.y - (B_.y + 40)) < 30) push(B_.s, B_.x, 14); } else if (AFL.y < ANC.Y + 105) push(0, 0, 16);   // (his body: on the peak, or wherever he flies)
   // hovering: a gentle bob when still; the trail of pale light as you go
   const sp = Math.hypot(AFL.v.x, AFL.v.z); AFL.lift = damp(AFL.lift, sp < 2 && Math.abs(AFL.v.y) < 1 ? 1 : 0, 2, dt);
   P.s = s; P.x = x; P.y = AFL.y + Math.sin(T * 1.8) * .35 * AFL.lift; P.vs = P.vx = P.vy = 0; P.ground = false; P.glide = true; P.airT = 1; P.standOn = null;
   if (sp > 1) P.heading = damp(P.heading, P.heading + angDiff(P.heading, Math.atan2(AFL.v.z, AFL.v.x)), 8, dt); else if (AFL.lock) P.heading = damp(P.heading, P.heading + angDiff(P.heading, Math.atan2(-P.x, -P.s)), 4, dt);
   if (sp > 3 || AFL.dashT > 0) vfx({ tex: 'flare', p: tw(P.s, P.x, P.y + 1), v: vRand(.4), life: .7, s0: AFL.dashT > 0 ? 1.6 : .9, s1: .1, c0: 0xfffbe8, c1: 0x9ac8ff, a: .6 });
-  if (hit.KeyG) { AFL.lock = !AFL.lock; S.click(); }
-  if (state === 'play' && !AFL.said) { AFL.said = 1; setTimeout(() => { if (ancOn() && state === 'play') banner('W A S D: FLY · L: UP · C: DOWN · J: AIR DASH · G: LOCK ON', 5, true); }, 3000); }
+  if (hit.KeyG && B_) ancCycleLock(B_);   // (G steps through his open weak points, then lets go)
+  ancFightStep(dt); ancBats(dt); ancLabel();
+  if (state === 'play' && !AFL.said) { AFL.said = 1; setTimeout(() => { if (ancOn() && state === 'play') banner('W A S D: FLY · L: UP · C: DOWN · J: AIR DASH · G: LOCK ON · K: STRIKE HIS WEAK POINTS', 5, true); }, 3000); }
 }
 function ancDash() {   // a quick burst the way you're going (or straight ahead), nothing touching you while you're in it
   if (AFL.dashCD > 0) return; const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw); let ds = inp.z * c - inp.x * sn, dx = inp.z * sn + inp.x * c; const up = (inp.jump ? 1 : 0) - (keys.KeyC || keys.TDown ? 1 : 0);
@@ -88,8 +125,8 @@ function ancDash() {   // a quick burst the way you're going (or straight ahead)
 }
 // --- the camera: behind you and a little below, so he looms; locked on, it turns to keep him (his head) in view and frames you both
 function ancCam(dt) {
-  const head = ancHead(), me = tw(P.s, P.x, P.y + 1.2);
-  if (AFL.lock && WR.boss) { const hs = 0 - P.s, hx = 0 - P.x; cam.yaw += angDiff(cam.yaw, Math.atan2(hx, hs)) * (1 - Math.exp(-3 * dt)); }
+  const head = AFL.lock && WR.boss && !WR.boss.gone ? ancLockPt(WR.boss).p : ancHead(), me = tw(P.s, P.x, P.y + 1.2);   // (the weak point you're locked on)
+  if (AFL.lock && WR.boss) { const q = toTrack(head), hs = q.s - P.s, hx = q.x - P.x; if (Math.hypot(hs, hx) > 2) cam.yaw += angDiff(cam.yaw, Math.atan2(hx, hs)) * (1 - Math.exp(-3 * dt)); }
   else { if (state === 'play' && inp.camT) cam.yaw += inp.camT * 1.8 * dt; else { const sp = Math.hypot(AFL.v.x, AFL.v.z); if (sp > 4 && inp.z > .2) cam.yaw += angDiff(cam.yaw, Math.atan2(AFL.v.z, AFL.v.x)) * (1 - Math.exp(-1.2 * dt)); } }
   const dh = Math.hypot(head.x - me.x, head.z - me.z) || 1, steep = AFL.lock && WR.boss ? clamp((head.y - me.y) / dh, 0, 2.5) : 0;   // (his head high above you: back off and drop lower, so you and it both stay in the picture)
   const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw), D = 10.5 + steep * 4;
@@ -104,21 +141,29 @@ function ancUpdate(dt, TH) {
   const sh = TH.ship; AFL.shipT += dt * ANC.SHIP_SP; const t = AFL.shipT, r = ANC.SHIP_R + 28 * Math.sin(t * 2);
   let s = Math.cos(t) * r, x = Math.sin(t) * r, y = ANC.SHIP_Y + 40 * Math.sin(t * 2 + 1);
   { const cp = camera.position, hd = ancHead(), sp = tw(s, x, y), a = sp.clone().sub(cp), bb = hd.clone().sub(cp); if (a.length() < bb.length() && a.normalize().dot(bb.normalize()) > .97) AFL.lift2 = Math.min(1, (AFL.lift2 || 0) + dt * 1.5); else AFL.lift2 = Math.max(0, (AFL.lift2 || 0) - dt * .5); y += AFL.lift2 * 45; }   // (out of the line from the camera to his head)
+  AFL.call = (AFL.call || 0) - dt; AFL.callK = damp(AFL.callK || 0, AFL.call > 0 ? 1 : 0, 2.2, dt);   // (his breath or the gulf: she comes to you, for SILMARIL or MORNING STAR)
+  if (AFL.callK > .01) { const c = Math.cos(cam.yaw), sn = Math.sin(cam.yaw); s = lerp(s, P.s - sn * 32 - c * 8, AFL.callK); x = lerp(x, P.x + c * 32 - sn * 8, AFL.callK); y = lerp(y, P.y + 12, AFL.callK); }
+  if (AFL.sweep > 0 && WR.boss) { AFL.sweep -= dt; const mp = toTrack(drMouth(WR.boss)), k = Math.min(1, Math.sin(Math.min(1, AFL.sweep / 1.6) * Math.PI) * 1.2); s = lerp(s, mp.s - Math.cos(t) * 14, k); x = lerp(x, mp.x - Math.sin(t) * 14, k); y = lerp(y, mp.y, k); }   // (the reaction commands: she sweeps across his face)
   sh.root.visible = true; sh.root.rotation.set(0, 0, 0); sh.root.position.copy(tw(s, x, y)); sh.root.scale.setScalar(2.2);
   const t2 = t + .02, r2 = ANC.SHIP_R + 28 * Math.sin(t2 * 2); sh.root.lookAt(tw(Math.cos(t2) * r2, Math.sin(t2) * r2, ANC.SHIP_Y + 40 * Math.sin(t2 * 2 + 1) + AFL.lift2 * 45)); sh.root.rotateZ(-.25);
   sh.sail.scale.z = 1 + Math.sin(T * 3) * .08; sh.pen.rotation.x = Math.sin(T * 6) * .3; sh.star.scale.setScalar(5 + Math.sin(T * 7) * .6); sh.halo.material.opacity = .55 + Math.sin(T * 2) * .1;
   if (Math.random() < .8) vfx({ tex: 'star', p: sh.star.getWorldPosition(new V3()), v: vRand(3), life: .7, s0: 1.2, s1: .05, c0: 0xffffff, c1: 0x8ac8ff });
-  // Eärendil's bolts at him: small harm (none yet, in phase A: they spark off)
-  if (state === 'play' && (AFL.shotT -= dt) <= 0 && WR.boss) { AFL.shotT = ANC.SHOT; const from = sh.star.getWorldPosition(new V3()), g = glowSprite(0xe0f0ff, 5, 1); g.position.copy(from); g.material.map = vfxTex('star'); S.zap();
+  // Eärendil's bolts at his head: small harm
+  if (state === 'play' && (AFL.shotT -= dt) <= 0 && WR.boss && !WR.boss.gone) { AFL.shotT = ANC.SHOT; const from = sh.star.getWorldPosition(new V3()), g = glowSprite(0xe0f0ff, 5, 1), b = WR.boss; g.position.copy(from); g.material.map = vfxTex('star'); S.zap();
     khFx(g, (f, dt) => { const tgt = ancHead(), d = tgt.clone().sub(g.position), L = d.length(); g.position.addScaledVector(d.normalize(), Math.min(L, 140 * dt)); vfx({ tex: 'flare', p: g.position, life: .3, s0: 3, s1: .2, c0: 0xffffff, c1: 0x8ac8ff });
-      if (L < 5) { vfxImpact(g.position.clone(), true, 0xbfe0ff); return false; } return f.t < 3; }); }
+      if (L < 5) { ancHarm(b, ancPoints(b)[0], ANCB.SHIP, true); return false; } return f.t < 3; }); }
   // the heal: once a phase, when you're below a third
   const ph = WR.boss ? (WR.boss.hp > WR.boss.max * 2 / 3 ? 1 : WR.boss.hp > WR.boss.max / 3 ? 2 : 3) : 1;
   if (state === 'play' && KH.hp < KH.max / 3 && AFL.healed < ph) { AFL.healed = ph; KH.hp = Math.min(KH.max, KH.hp + KH.max * .6); flashV = Math.max(flashV, .4); banner("EÄRENDIL'S LIGHT!", 1.6, true); for (let q = 0; q < 30; q++) vfx({ tex: 'star', p: tw(P.s, P.x, P.y + 1).add(vRand(3)), v: vRand(4), life: 1, s0: 1.4, s1: .1, c0: 0xffffff, c1: 0x9ac8ff }); }
   // the eagles far off, the storm's lightning, embers
   for (const e of TH.eagles) { const u = e.userData; u.a += u.sp * dt; e.position.copy(tw(Math.cos(u.a) * u.r, Math.sin(u.a) * u.r, u.y + Math.sin(T + u.r) * 4)); e.rotation.y = -u.a + (u.sp > 0 ? 0 : Math.PI); e.children.forEach((c, i) => { if (i < 2) c.rotation.z = (i ? -1 : 1) * (.15 + Math.sin(T * 4 + u.r) * .35); }); }
-  if (Math.random() < dt * .35) { flashV = Math.max(flashV, .35); S.zap(); }
+  // the storm: lightning that flashes the whole sky, a bolt down to the plain you can see; the peaks smoking; embers drifting up round you
+  if (Math.random() < dt * .35) { flashV = Math.max(flashV, .35); S.zap(); const a = rand(0, TAU), r = rand(90, 200); let ps = Math.cos(a) * r, px = Math.sin(a) * r; for (let yy = ANC.Y1 + 20; yy > 0; yy -= 6) { ps += rand(-3, 3); px += rand(-3, 3); vfx({ tex: 'streak', p: tw(ps, px, yy), life: .25, s0: 9, s1: 3, c0: 0xffffff, c1: 0xffb0a0 }); } }
+  if (Math.random() < dt * 5) { const [s0, x0, , h] = Math.random() < .4 ? [0, 0, 0, ANC.PEAK[0]] : ANC.SIDE[Math.random() * 2 | 0]; smoke.spawn(...tw(s0 + rand(-5, 5), x0 + rand(-5, 5), h + 2).toArray(), rand(-.4, .4), rand(3, 5), rand(-.4, .4), 10, 8, 26, [.22, .18, .18], [.36, .3, .3], -.05, .2); }
+  if (Math.random() < dt * 22) { const p = tw(P.s + rand(-30, 30), P.x + rand(-30, 30), P.y + rand(-20, 8)); fx.spawn(p.x, p.y, p.z, rand(-.5, .5), rand(1.5, 3.5), rand(-.5, .5), rand(2, 3.5), .16, .04, [1, .7, .3], [1, .3, .08], -.3, .1); }
+  // a cool rim of the Silmaril's light on you, so you always read against the fire
+  if (!AFL.rim) { AFL.rim = new THREE.PointLight(0xcfe4ff, 1.4, 16, 2); AFL.rim.userData.keep = true; scene.add(AFL.rim); } AFL.rim.visible = true; AFL.rim.position.copy(camera.position).lerp(tw(P.s, P.x, P.y + 1.5), .7);
   // the phone's buttons: JUMP climbs here, and DOWN appears beside it
   document.body.classList.toggle('flying', state === 'play'); const tj = document.getElementById('tJump'); if (tj && tj.textContent !== 'UP') tj.textContent = 'UP';
 }
-function ancOff() { if (document.body.classList.contains('flying')) { document.body.classList.remove('flying'); const tj = document.getElementById('tJump'); if (tj) tj.textContent = 'JUMP'; } }
+function ancOff() { if (AFL.rim) AFL.rim.visible = false; if (document.body.classList.contains('flying')) { document.body.classList.remove('flying'); const tj = document.getElementById('tJump'); if (tj) tj.textContent = 'JUMP'; } }
