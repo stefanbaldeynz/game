@@ -14,7 +14,7 @@ const hlSS = ngSS;
 BK_PLACES.hithlum = {
   C: 100, floor: -40, start: [-72, 36], snow: true, moss: 1, ivy: false, snowY: -80, blind: false, arch: 'point',
   pal: { stone: 0xc8ccd4, stoneHi: 0xdde2ea, stoneLo: 0x8a96a6, roof: 0x5a6878, pave: 0x9aa4b2, paveEdge: 0xe8f0f8, rock: 0x9aa6ba, niche: 0x6a7080, door: 0x8a7a6a },
-  water: { y: HL.LAKE, shal: 0xd8e6f0, deep: 0x5a7a90, spec: 0x8090a0, shine: 40, fres: .25, glint: .2 }, farTrees: 4800, treeLine: 60, firTint: [.9, 1.0, 1.08],
+  water: { y: HL.LAKE, shal: 0xd8e6f0, deep: 0x5a7a90, spec: 0x8090a0, shine: 40, fres: .25, glint: .2 }, farTrees: 4800, treeLine: 60, firTint: [.9, 1.0, 1.08], dress: { clumps: 30, along: 0, woods: 70, tufts: 0, pine: 1 },
   walks: [
     { id: 'road', hw: 2.6, edge: 'low', pts: [[-72, 36, 0], [-64, 35, 0], [-55.5, 34, 0]] },
     { id: 'wall1', hw: 2.8, edge: 'cren', pts: [[-14, 30, 0], [-10, 16, 2], [-6, 4, 4.5], [0, -6, 7], [8, -10, 9]] },
