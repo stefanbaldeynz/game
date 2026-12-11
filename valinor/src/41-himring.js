@@ -14,7 +14,7 @@ const hmRing = t => [HM.RC[0] + Math.cos(t) * HM.RC[2], HM.RC[1] + Math.sin(t) *
 BK_PLACES.himring = {
   C: 100, floor: HM.PLAIN, start: [-72, 54],
   pal: { stone: 0xfff0d4, stoneHi: 0xfff8e8, stoneLo: 0xc8b088, roof: 0x8a6040, pave: 0xd8c4a0, paveEdge: 0x8a9a5a, rock: 0x9aaa98, niche: 0x6a6050 },
-  farTrees: 1200, treeLine: -20,
+  farTrees: 1200, treeLine: -20, dress: { clumps: 14, along: 30, woods: 30, tufts: 220, pine: .6 },
   walks: [
     { id: 'lower', hw: 2, edge: 'low', pts: [[-72, 54, 0], [-66, 46, 2.5], [-61, 37, 5.5], [-62, 28, 8.5], [-57, 21, 11], [-52, 16.5, 14], [-40, 17, 16]] },
     { id: 'upper', hw: 2, edge: 'low', pts: [[-36, 18, 16], [-30, 24, 18.5], [-24, 30, 22], [-18, 28, 25.5], [...hmRing(HM.GT), 29], [-6, 16, 30]] },
