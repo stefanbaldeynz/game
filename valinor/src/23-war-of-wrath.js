@@ -9,7 +9,7 @@
 const WR = { ang: 0, rad: 170, y: 125, vr: 0, vy: 0, rollT: 0, rollCD: 0, shotCD: 0, said: 0, won: false, boss: null, bolts: [] };
 const WR_C = { Y: 125, R0: 125, R1: 225, Y0: 60, Y1: 215, FOOT: 70, SC: 9.5 };   // (the ship's ring round him: how near and far, low and high it may go; where his feet stand on Thangorodrim, and his size)
 function wrathLayout() {   // (called as the levels are listed, before WR_C is: so its height is written out)
-  return { field: [-300, 300, -300, 300], start: BK_LAYOUT === 'ring' ? [170, 0] : [-105, 0], startY: BK_LAYOUT === 'ring' ? 125 : 108, noFloor: true, layout: { blocks: [], plazas: [] } }; }
+  return { field: [-300, 300, -300, 300], start: BK_LAYOUT === 'ring' ? [170, 0] : [-140, 0], startY: BK_LAYOUT === 'ring' ? 125 : 128, noFloor: true, layout: { blocks: [], plazas: [] } }; }
 function makeVingilot() {
   const root = new THREE.Group(), hullM = lam(0xf2f0ea, { emissive: 0x2a2a30 }), trimM = lam(0xd8b050, { emissive: 0x3a2a08 }), sailM = lam(0xfafaff, { side: THREE.DoubleSide, emissive: 0x30343c });
   // the hull, white and gold, its prow a swan's neck curving up
