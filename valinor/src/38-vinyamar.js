@@ -110,5 +110,5 @@ function vnBuild(K) {
   // the bastion at the start: a round wall-walk on the clifftop, scrolls on its parapet's ends
   for (const a of [.4, 2.2, 4.2]) { const s = -26 + Math.cos(a) * 7.8, x = 70 + Math.sin(a) * 7.8; scroll(s, x, 31.2, 1.2, a); }
   // round trees in the city here and there (the nature kit's)
-  { const tr = []; for (let k = 0, n = 0; k < 3000 && n < 22; k++) { const r = rand(18, 50), a = rand(-PI, PI), s = VN.H[0] + Math.cos(a) * r, x = VN.H[1] + Math.sin(a) * r, g0 = at(s, x); if (g0 < 4 || !clearOf(s, x, 3)) continue; n++; const q = tw(s, x, g0); tr.push([q.x, q.y, q.z, rand(3.5, 5), rand(5, 7), 0xffffff]); } nkTrees(tr, { seed: 21 }); }
+  { const tr = []; for (let k = 0, n = 0; k < 3000 && n < 22; k++) { const r = rand(18, 50), a = rand(-PI, PI), s = VN.H[0] + Math.cos(a) * r, x = VN.H[1] + Math.sin(a) * r, g0 = at(s, x); if (g0 < 4 || !clearOf(s, x, 3)) continue; n++; if (K.elf) { K.elf(s, x, g0, rand(8, 11)); continue; } const q = tw(s, x, g0); tr.push([q.x, q.y, q.z, rand(3.5, 5), rand(5, 7), 0xffffff]); } nkTrees(tr, { seed: 21 }); }   // (Rivendell's birches on your own computer)
 }

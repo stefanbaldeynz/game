@@ -5,7 +5,7 @@
 //  pinnacled towers; the cliff stairs climbing from the gatehouse to the little bridge over the ravine's fall; on the right the Dwarves' halls rising
 //  in tier on tier round the grand stair, which climbs to the royal forecourt before the great door; up on the cliff ahead, the upper gateway. A
 //  cavern open to the sky: its rock arching over, daylight falling in shafts through its openings, torches in iron sconces, mist rising from the
-//  chasm. No snow (the painting has none). Built with the Beleriand kit (36-bel-kit.js); ?layout=frostbite: the old one on UT2004's map
+//  chasm. Snow drifting down through the openings and lying on the rock and along the walls (Stefan asked for it). Built with the Beleriand kit (36-bel-kit.js); ?layout=frostbite: the old one on UT2004's map
 // =====================================================================
 // (s: north, x: east, y: up, in metres.) CH: the great chasm (x from, x to: it runs the level's length); RV: the ravine of the falls under the little
 // bridge (x from, x to, its north end); FLOOR: the chasms' floor, in the mist; ROOF: the cavern's roof; HOLES: its openings to the sky (s, x, radius);
@@ -17,7 +17,7 @@ const bgSS = ngSS;
 BK_PLACES.belegost = {
   C: 100, floor: BG.FLOOR, start: [-40, -75],
   pal: { stone: 0xd6cbb2, stoneHi: 0xd2c6ac, stoneLo: 0xaca48e, roof: 0x8a7a5a, pave: 0xa09886, paveEdge: 0x6e665a, rock: 0x8a7a66, door: 0xa08058, niche: 0x5a4c3c, iron: 0x3a3a40, roofRock: 0x56646c },
-  water: { y: BG.FLOOR + 2, shal: 0xa8d8e0, deep: 0x5a8a98, spec: 0x202020, shine: 20, fres: .1, glint: .1 }, noUTTrees: true, ivy: false, moss: .35, wallMoss: false, arch: 'step',
+  water: { y: BG.FLOOR + 2, shal: 0xa8d8e0, deep: 0x5a8a98, spec: 0x202020, shine: 20, fres: .1, glint: .1 }, noUTTrees: true, ivy: false, snow: true, moss: .8, arch: 'step',
   walks: [
     { id: 'bastStair', hw: 2.6, edge: 'plain', pts: [[-40, -75, 0], [-25, -68, 3], [-8, -61, 6], [6, -57, 8], [12, -56, 8]] },
     { id: 'gate', hw: 2.4, edge: false, pts: [[18, -17, 8], [18, -8, 8]] },
@@ -58,14 +58,20 @@ BK_PLACES.belegost = {
   build: bgBuild,
   update: bgUpdate,
 };
-// cool daylight falling from the openings above (a high, steep sun), a warm torch fill low down, soft blue haze in the chasm. No snow
-if (bkOwn('belegost')) { const c = BELV.find(c => c.loc === 'belegost'); c.snow = false; c.env = THEMES.bel_belegost.env = { sky: [0x7ab0d8, 0xc8e8f4, 0xe8f4f8, 0xf4f0e4], fog: [80, 380], fogC: 0x7a90a0, amb: [0xa8a094, .7], hemi: [0xd8ecf8, 0x6a5a44, .62], sun: [0xfff4e0, 1.0], east: [0xffb040, .32], cloud: 0xffffff, bloom: .38, sunDir: [12, 95, 22] }; }
+// cool daylight falling from the openings above (a high, steep sun), a warm torch fill low down, soft blue haze in the chasm; snow falling through the openings
+if (bkOwn('belegost')) { const c = BELV.find(c => c.loc === 'belegost'); c.snow = true; c.env = THEMES.bel_belegost.env = { sky: [0x7ab0d8, 0xc8e8f4, 0xe8f4f8, 0xf4f0e4], fog: [80, 380], fogC: 0x7a90a0, amb: [0xa8a094, .7], hemi: [0xd8ecf8, 0x6a5a44, .62], sun: [0xfff4e0, 1.0], east: [0xffb040, .32], cloud: 0xffffff, bloom: .38, sunDir: [12, 95, 22] }; }
 function bgBuild(K) {
   const { S, at, B, glow, clearOf, bridge, pillar, fall, stone, stoneHi, stoneLo, dblock, carve, facade, portcullis, sconce, stepGable, roundTower, cone, cyl } = K, PI = Math.PI, W_ = -PI / 2, E_ = PI / 2, N_ = 0, S_ = PI;
   BK_PLACES.belegost.mists = [];
   // --- the cavern: its roof arching over, open to the sky in four places, daylight falling through them in shafts with motes of dust
   K.cavern(BG.ROOF, BG.HOLES);
   for (const [s, x, r] of BG.HOLES) K.shaft(s, x, BG.ROOF - 4, Math.max(BG.FLOOR + 6, at(s, x) - 2), r * .55, 0xfff4dc, .07);
+  // the snow lying where it falls in through the openings: a soft drift on the ground under each, thinning out at its edge (not down in the chasm)
+  { const sm = new THREE.MeshLambertMaterial({ color: 0xf4f8ff, emissive: 0x303844, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const [hs, hx, hr] of BG.HOLES) { const R = hr * 1.25, n = 28, pos = [], col = [], idx = [];
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const s = hs + (j / n * 2 - 1) * R, x = hx + (i / n * 2 - 1) * R, g = at(s, x), d = Math.hypot(s - hs, x - hx) / R, w = Math.sin(s * .4) * Math.cos(x * .37) * .12, a = g < BG.FLOOR + 8 ? 0 : clamp((1 - d + w) * 2.2, 0, .92), q = tw(s, x, g + .07); pos.push(q.x, q.y, q.z); col.push(1, 1, 1, a); }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, sm); m.receiveShadow = true; m.userData.keep = true; scene.add(m); } }   // (kept out of the baking: its colours carry the fade)
   // --- the great bridge: one round arch over the chasm from the bastion to the gatehouse, a solid parapet, torches in sconces along it; the little bridge over the falls
   const [b0, b1] = S.bridges; bridge(b0, { foot: BG.FLOOR, arches: [[.5, 14, 44]], cren: false });
   for (let u = 4; u < 30; u += 7) for (const sd of [-1, 1]) sconce(b0.s0 + sd * (b0.hw + .5), b0.x0 + u, b0.y + .6, sd > 0 ? N_ : S_);

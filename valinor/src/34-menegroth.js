@@ -185,8 +185,10 @@ function buildMenegrothIn(L, TH) {
     const slab = IB(GEO_BOX, stone, true), pot = IB(new THREE.CylinderGeometry(.22, .16, .34, 8), stoneS), bench = IB(GEO_BOX, stoneS);
     const robes = [0xf4f2ee, 0xa8c4e0, 0xb8b8c4, 0xe8eef8];
     for (const sd of [-1, 1]) { const side = sd < 0 ? 'L' : 'R', r = face(sd);
-      for (let s = -72; s < MG.HALL[0] - 2; s += rand(7, 9)) { const slope = Math.max(Math.abs(mgWallX(side, s + 3.3) - mgWallX(side, s)), Math.abs(mgWallX(side, s - 3.3) - mgWallX(side, s))); if (slope > .7 || mgBankW(side, s) < 4.5) { s -= 4; continue; }   /* (only where the wall runs straight enough for a house's front to sit flush in it) */
-        const y = 0, wx = mgWallX(side, s) + sd * .1, fx = wx - sd * .32, floors = Math.random() < .6 ? 2 : 1; HSP.push([side, s]);
+      for (let s = -72; s < MG.HALL[0] - 2; s += rand(6.5, 8.5)) { const xs = [-3.6, -1.8, 0, 1.8, 3.6].map(o => mgWallX(side, s + o)), wIn = sd < 0 ? Math.max(...xs) : Math.min(...xs), wOut = sd < 0 ? Math.min(...xs) : Math.max(...xs);
+        if (Math.abs(wOut - wIn) > 4.6 || mgBankW(side, s) - Math.abs(mgWallX(side, s) - wIn) < 3.6) { s -= 3; continue; }   /* (where the wall curves, the house's front stands where the rock comes furthest out, carved returns back into it either side; not where that eats the bank) */
+        const y = 0, wx = wIn + sd * .1, fx = wx - sd * .32, floors = Math.random() < .6 ? 2 : 1; HSP.push([side, s]);
+        for (const o of [-3.45, 3.45]) { const d = Math.abs(mgWallX(side, s + o) - wIn) + 1.2; if (d > 1.3) box(s + o, wx + sd * d / 2, y - .5, d, 12, .5, stone); }
         fac(s, wx, y, 1, 1, 1, sd > 0 ? 0 : PI); box(s, wx - sd * .15, y + 11, .5, .4, 6.9, stoneL);   // (the house's front in the rock, pointed over its top storey, a carved band)
         const open = Math.random() < .35, lit = Math.random() < .8;
         doorFill[lit ? 1 : 0](s, fx, y, 1, 1, 1, r); frame(s, fx + sd * .02, y, 1, 1, 1, r); frame2(s, fx - sd * .02, y, 1, 1, 1, r);
