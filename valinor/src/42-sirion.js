@@ -19,9 +19,9 @@ const srWT = t => [SR.WT[0] + Math.cos(t) * SR.WT[2], SR.WT[1] + Math.sin(t) * S
 BK_PLACES.sirion = {
   C: 100, floor: -10, start: [-82, -64],
   pal: { stone: 0xfaf0dc, stoneHi: 0xfff8ea, stoneLo: 0xd8ccb8, roof: 0x9a7048, pave: 0xe8dcc6, paveEdge: 0xa8a070, rock: 0xc8c8b8, door: 0xc09870, niche: 0x8a7a68, wood: 0x8a6a48, woodDark: 0x5a4a38 },
-  water: { y: 0, shal: 0x5ab8a8, deep: 0x1e6a70, spec: 0x3a2a18, shine: 30, fres: .12, glint: .35 }, farTrees: 1500, treeLine: 30, noUTTrees: true, ivy: false, blind: false,
+  water: { y: 0, shal: 0x5ab8a8, deep: 0x1e6a70, spec: 0x3a2a18, shine: 30, fres: .12, glint: .35 }, farTrees: 1500, treeLine: 30, noUTTrees: true, dress: { clumps: 24, along: 26, woods: 40, tufts: 170, pine: .1 }, ivy: false, blind: false,
   walks: [
-    { id: 'road', hw: 2.2, edge: false, pts: [[-82, -64, 2], [-74, -57, 2], [-66, -50, 2], [-58, -45, 2], [-51, -41, 2]] },
+    { id: 'road', hw: 2.2, edge: false, pts: [[-82, -64, 4], [-74, -57, 3.5], [-66, -50, 2.9], [-58, -45, 2.3], [-51, -41, 2]] },   // (down from the land to the quay, not cut into it)
     { id: 'quay', hw: 3.5, edge: false, pts: [[-41, -32, 2], [-31, -24, 2], [-28, -10, 2], [-27, 4, 2], [-25, 16, 2]] },
     { id: 'reedwalk', hw: 2, edge: false, pave: false, pts: [[-14, 22.5, 2], [-9, 26, 2], [-5, 30, 2]] },   // (the boardwalk through the reed isle: planks laid over it)
     { id: 'isleW', hw: 2.2, edge: false, pts: [[2.5, 37.5, 2], [6, 41, 1.6]] },
@@ -142,9 +142,10 @@ function srBuild(K) {
   // --- the reeds: dense beds round every isle's edge and along the shores, in the shallows
   { const rd = []; for (let k = 0; k < 60000 && rd.length < 5200; k++) { const s = rand(-98, 98), x = rand(-98, 98), g0 = at(s, x); if (g0 < -.5 || g0 > 1.5 || onWay(s, x)) continue; const [, kd] = S.natural(s, x); if (kd === 'g' && g0 > 1.3) continue;
     if (!clearOf(s, x, 1)) continue; const q = tw(s, x, Math.max(g0, -.1)); rd.push([q.x, q.y, q.z, rand(1.3, 2.3)]); } nkReeds(rd); }
-  // --- the round trees of the forest along both shores, outside the towns; grass tufts in the towns and on the isles
-  { const tr = []; for (let k = 0; k < 20000 && tr.length < 340; k++) { const s = rand(-98, 98), x = rand(-98, 98), g0 = at(s, x); if (g0 < 1.6 || !clearOf(s, x, 4) || srOval(SR.WT, s, x) < 1.08 || srOval(SR.ET, s, x) < 1.05) continue; const q = tw(s, x, g0); tr.push([q.x, q.y, q.z, rand(5.5, 8.5), rand(8, 12), [0xd8e8c8, 0xc8dcb8, 0xe0ecd0][k % 3]]); }
-    nkTrees(tr, { seed: 71 }); }
+  // --- the trees of the forest along both shores, outside the towns (UT2004's Antalus trees on your own computer, as Nargothrond's; else the nature
+  //     kit's round ones); grass tufts in the towns and on the isles
+  { const tr = []; for (let k = 0; k < 20000 && tr.length < (K.utFir ? 220 : 340); k++) { const s = rand(-98, 98), x = rand(-98, 98), g0 = at(s, x); if (g0 < 1.6 || !clearOf(s, x, 4) || srOval(SR.WT, s, x) < 1.08 || srOval(SR.ET, s, x) < 1.05) continue; if (K.utFir) { K.utFir(s, x, rand(11, 16), g0); tr.length++; continue; } const q = tw(s, x, g0); tr.push([q.x, q.y, q.z, rand(5.5, 8.5), rand(8, 12), [0xd8e8c8, 0xc8dcb8, 0xe0ecd0][k % 3]]); }
+    nkTrees(tr.filter(Boolean), { seed: 71 }); }   // (the UT trees counted as holes)
   for (let k = 0, n = 0; k < 4000 && n < 160; k++) { const s = rand(-90, 90), x = rand(-90, 90), g0 = at(s, x); if (g0 < 1.3 || onWay(s, x) && (bkPad(S, s, x) || [])[1] !== 'l') continue; n++; K.tuft(s, x, g0); }
   // --- the market's dressing: stalls, barrels and crates by the halls, lamps on posts along the quay
   for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + .3, s = -50 + Math.cos(a) * 13, x = -40 + Math.sin(a) * 13; if (onWay(s, x) || towerNear(s, x, 4)) continue; const g0 = at(s, x); k % 3 ? cyl(s, x, g0, .45, .45, 1, woodM, 8) : box(s, x, g0, 1, 1, 1, woodD, a); }

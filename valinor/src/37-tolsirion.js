@@ -16,7 +16,7 @@ const tsRI = (s, x) => { const ds = s - TS.IC[0], dx = x - TS.IC[1], a = Math.at
 BK_PLACES.tolsirion = {
   C: 100, floor: TS.BED, start: [-38, -90],
   pal: { stone: 0xfff2d8, stoneHi: 0xfff8e8, stoneLo: 0xe0c89a, roof: 0x4e7a5a, pave: 0xe8dcb4, paveEdge: 0x9aae70, rock: 0xd8dcd0 },
-  water: { y: TS.WATER, shal: 0x3fa09a, deep: 0x1e6a66 }, farTrees: 5200, treeLine: 120,
+  water: { y: TS.WATER, shal: 0x3fa09a, deep: 0x1e6a66 }, farTrees: 5200, treeLine: 120, dress: { clumps: 55, along: 18, woods: 130, tufts: 190, pine: .3 },
   // the ways: the path along the mainland's cliff to the bridge; the S-bends up the isle's face from the bridgehead to the great bend, and on up to the gate
   walks: [
     { id: 'cliff', hw: 2.2, edge: 'low', pts: [[-38, -90, 18], [-34, -80, 18], [-30, -70, 18], [-27, -64.5, 18]] },
@@ -36,7 +36,7 @@ BK_PLACES.tolsirion = {
   // the land: the mainland high on the west, its cliff falling to the river; the isle a steep hill with a broad top; the far banks rising to cliffs
   natural(s, x) {
     const n = Math.sin(s * .07) * Math.cos(x * .06) * .9 + Math.sin(s * .19 + x * .13) * .35, xm = tsMain(s);
-    if (x < xm + 4) { const e = xm + 4 - x; let y = 18 + n * .6 + 22 * tsSS(-78, -100, x) + 8 * tsSS(-60, -90, s) * tsSS(-60, -100, x); y = lerp(TS.BED, y, tsSS(0, 7, e)); return [y, e < 7 ? 'c' : 'g', false]; }
+    if (x < xm + 4) { const e = xm + 4 - x; let y = 18 + n * .6 + 22 * tsSS(-98, -125, x) + 8 * tsSS(-60, -90, s) * tsSS(-80, -115, x);   /* (rising to the west well back from the path, so it starts in the open) */ y = lerp(TS.BED, y, tsSS(0, 7, e)); return [y, e < 7 ? 'c' : 'g', false]; }
     const r = tsRI(s, x); if (r < TS.IR) { const y = TS.TOP * tsSS(TS.IR, 26, r) + n * 1.6 * tsSS(TS.IR - 4, TS.IR - 14, r); return [lerp(TS.BED, y, tsSS(TS.IR, TS.IR - 3, r)), 'c', true]; }
     if (r > 74) { const hi = tsSS(-50, 10, s), y = 6 + (4 + 52 * tsSS(72, 98, r)) * (.25 + .75 * hi) + n * 3; return [lerp(TS.BED, y, tsSS(74, 80, r)), hi > .5 ? 'c' : 'g', false]; }   // (high cliffs behind the isle; low wooded banks in front, the river running on towards you)
     return [TS.BED + n * .4, 'w', false];

@@ -15,7 +15,7 @@ const vnStreamD = (s, x) => { let d = 1e9; for (let i = 1; i < VN.STREAM.length;
 BK_PLACES.vinyamar = {
   C: 100, floor: -8, start: [-26, 70],
   pal: { stone: 0xfff0d4, stoneHi: 0xfff8e8, stoneLo: 0xdcc090, roof: 0x4e8a6a, pave: 0xf0e2c0, paveEdge: 0x9ab070, rock: 0xb8c4bc, door: 0xc0a080, niche: 0x8a8070 },
-  water: { y: VN.SEA, shal: 0x3fa0a0, deep: 0x1e6a66, spec: 0x302418, shine: 30, fres: .1, glint: .2 }, farTrees: 1600, treeLine: 90, noUTTrees: true,
+  water: { y: VN.SEA, shal: 0x3fa0a0, deep: 0x1e6a66, spec: 0x302418, shine: 30, fres: .1, glint: .2 }, farTrees: 1600, treeLine: 90, noUTTrees: true, dress: { clumps: 30, along: 24, woods: 60, tufts: 170, pine: .5 },
   walks: [
     { id: 'cliffA', hw: 2.1, edge: 'low', pts: [[-28, 63, 30], [-22, 56.5, 27], [-17.6, 52, 24.5], [-20.5, 45, 22]] },   // (coming onto the bridge in its line)
     { id: 'cliffB', hw: 2.1, edge: 'low', pts: [[-25.5, 33, 22], [-26.8, 29.8, 22], [-29, 25, 17.5], [-32.5, 20.5, 10.5], [-36.5, 13.5, 3.5], [-36.5, 8, 1.5]] },
