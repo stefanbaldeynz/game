@@ -15,6 +15,15 @@
 const BK_LAYOUT = new URLSearchParams(location.search).get('layout');
 const BK_OLD = { tolsirion: 'goopgod', vinyamar: 'desertisle', hithlum: 'grassyknoll', angband: 'anfauglith', himring: 'arctic', sirion: 'dawn', belegost: 'frostbite', nogrod: 'antalus' };
 const BK_PLACES = {};
+// Rivendell's trees (Overlord's birches, as 25-gondolin.js plants them), their leaves tinted: Stefan wants them in every Beleriand place. A planter
+// (s, x, y, h) gathering them by leaf colour, then .done() puts them all in, one batch each; null without Overlord's models (then UT2004's or the
+// nature kit's trees stand instead). leaves: the colours they're dealt in turn
+const ELF_BIRCH = ['ov_birch1', 'ov_birch2', 'ov_birch3'], ELF_LEAVES = [0x80d8b4, 0xa8e070, 0xffd860, 0x80d8b4, 0xa8e070, 0xffb0d4];
+function elfBirches(leaves = ELF_LEAVES) {
+  const B_ = propsOf(ELF_BIRCH); if (!B_.length) return null; const L = new Map(); let n = 0;
+  const put = (s, x, y, h) => { const b = B_[n % B_.length], c = leaves[(n++ / B_.length | 0) % leaves.length], nm = propTint(b, b + '_elf' + c.toString(16), c), q = tw(s, x, y - .2); if (!L.has(nm)) L.set(nm, []); L.get(nm).push([q.x, q.y, q.z, h, rand(0, TAU)]); };
+  put.done = () => { for (const [nm, l] of L) propScatter(nm, l, 'h'); L.clear(); }; return put;
+}
 const bkOwn = loc => !!BK_PLACES[loc] && BK_LAYOUT !== BK_OLD[loc] && BK_LAYOUT !== 'classic';
 // each way measured, as Nargothrond's (NG_RIB): samples every half metre or so [s, x, y, length so far, steepness, which stretch], and its box
 function bkRibs(walks) {
@@ -262,8 +271,9 @@ function bkBuild(L, TH) {
     const tx = utTex(Kt, tn, [1.6, .66]), m = ps1(new THREE.MeshLambertMaterial({ map: tx, alphaTest: .45, side: THREE.DoubleSide, emissive: S.snow ? 0x1a2430 : 0x1a2c0e })); m.color.setRGB(...(S.firTint || [1.35, 1.45, 1.15]));
     m.onBeforeCompile = sh => { ps1Compile(sh); sh.fragmentShader = sh.fragmentShader.replace('gl_FrontFacing ) ? vLightFront : vLightBack', 'gl_FrontFacing ) ? vLightFront : vLightFront').replace('gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'gl_FrontFacing ) ? vIndirectFront : vIndirectFront'); };
     m.customProgramCacheKey = () => 'bkUTLeaf' + (S.snow ? 's' : ''); UTL.set(tn, m); return { mat: m }; };
-  const fir = (s, x, h, y) => { if (S.start && Math.hypot(s - S.start[0], x - S.start[1]) < 14) return; y = y ?? at(s, x);   /* (never by the start, where the camera begins) */ if (UT_FIR.length && !S.noUTTrees) { const [Kt, n] = UT_FIR[(Math.random() * UT_FIR.length) | 0], p = Kt.pieces[n], sc = h / (p.b[5] - p.b[2]); utPut(Kt, n, s, x, y - .25 - p.b[2] * sc, rand(0, TAU), sc, utLook(Kt)); return; } const q = tw(s, x, y); firs.push([q.x, q.y - .3, q.z, h * .62, h, h * .62, rand(0, 6)]); };
-  const utFir = UT_FIR.length ? (s, x, h, y) => { if (S.start && Math.hypot(s - S.start[0], x - S.start[1]) < 14) return; const [Kt, n] = UT_FIR[(Math.random() * UT_FIR.length) | 0], p = Kt.pieces[n], sc = h / (p.b[5] - p.b[2]); utPut(Kt, n, s, x, (y ?? at(s, x)) - .25 - p.b[2] * sc, rand(0, TAU), sc, utLook(Kt)); } : null;   // (a UT2004 Antalus tree whatever the place says: Nargothrond's trees; null without the kits)
+  const elf = S.snow ? null : elfBirches(S.leaf);   // (Rivendell's birches, wherever it doesn't snow: see elfBirches)
+  const fir = (s, x, h, y) => { if (S.start && Math.hypot(s - S.start[0], x - S.start[1]) < 14) return; y = y ?? at(s, x);   /* (never by the start, where the camera begins) */ if (elf) return elf(s, x, y, h * rand(.75, .95)); if (UT_FIR.length && !S.noUTTrees) { const [Kt, n] = UT_FIR[(Math.random() * UT_FIR.length) | 0], p = Kt.pieces[n], sc = h / (p.b[5] - p.b[2]); utPut(Kt, n, s, x, y - .25 - p.b[2] * sc, rand(0, TAU), sc, utLook(Kt)); return; } const q = tw(s, x, y); firs.push([q.x, q.y - .3, q.z, h * .62, h, h * .62, rand(0, 6)]); };
+  const utFir = UT_FIR.length || elf ? (s, x, h, y) => { if (S.start && Math.hypot(s - S.start[0], x - S.start[1]) < 14) return; if (elf) return elf(s, x, y ?? at(s, x), h * rand(.8, 1)); const [Kt, n] = UT_FIR[(Math.random() * UT_FIR.length) | 0], p = Kt.pieces[n], sc = h / (p.b[5] - p.b[2]); utPut(Kt, n, s, x, (y ?? at(s, x)) - .25 - p.b[2] * sc, rand(0, TAU), sc, utLook(Kt)); } : null;   // (a UT2004 Antalus tree whatever the place says: Nargothrond's trees; null without the kits)
   const tuft = (s, x, y, sz = rand(.5, .75)) => { const q = tw(s, x, y ?? at(s, x)); tufts.push([q.x, q.y, q.z, sz]); };
   // --- a waterfall: a sheet sliding over its lip (s, x, top), bowing out as it pours (out: [ds, dx] the way it faces) and widening, fading at its sides; white water churning at its foot, mist
   const fallTex = TX.ngFall.clone(); fallTex.needsUpdate = true; fallTex.wrapS = fallTex.wrapT = THREE.RepeatWrapping; BKT.falls.push(fallTex);
@@ -330,7 +340,7 @@ function bkBuild(L, TH) {
   const sconce = (s, x, y, a) => { const [fs, fx] = fwd(a, .45); dblock(s, x, y, .16, .9, .16, ironM, a); dblock(s + fs / 2, x + fx / 2, y + .7, .14, .14, .8, ironM, a); const q = tw(s + fs, x + fx, y + .8); part(new THREE.CylinderGeometry(.26, .12, .32, 8), ironM, scene, q.x, q.y, q.z);
     BKT.fires.push([s + fs, x + fx, y + 1.05]); glow(s + fs, x + fx, y + 1.2, 0xffb040, 3.4, .85); glow(s + fs, x + fx, y + 1, 0xff9030, 9, .2); };
   const K = { S, L, TH, B, at, sky, BKT, catwalk, woodM, woodD, cavern, shaft, chamBox, dblock, carve, stepGable, facade, portcullis, sconce, ironM, fwd, side, stone, stoneHi, stoneLo, roofM, rockM, dark, lampM, winLit, bay, doorM, ST, wall, gable, box, cyl, cone, dome, glow, solidR, roundTower, lantern, pillar, clearOf, onWay, nearPath, footMin, edgeWalls, outline, sweep,
-    merl, balu, ivy, lamps, mossRuns, paveStrip, paveOval, bridge, curtain, fir, utFir, tuft, fall, smokeCol, archFill, archRing, orient, child };
+    merl, balu, ivy, lamps, mossRuns, paveStrip, paveOval, bridge, curtain, fir, utFir, elf, tuft, fall, smokeCol, archFill, archRing, orient, child };
   if (S.build) S.build(K);
   // --- the land dressed the way Nargothrond's is (S.dress): clumps of 1-3 trees on the ledges near the route, trees along the ways a few metres off
   //     their edge (on alternate sides, clear of the camera behind you), woods further out, a tuft of grass here and there on the flat ground (never on or by a path). No bushes.
@@ -342,8 +352,8 @@ function bkBuild(L, TH) {
     const P_ = Y.path.filter((p, i) => i % 2 === 0), route = (s, x) => { let m = 1e9; for (const p of P_) { const d = (p[0] - s) ** 2 + (p[1] - x) ** 2; if (d < m) m = d; } return Math.sqrt(m); };
     const inField = (s, x) => Math.abs(s) < C - 3 && Math.abs(x) < C - 3, lava = (s, x) => !!S.lava && at(s, x) < S.lava.y + 1;
     const ledge = (s, x, r = 2.4) => inField(s, x) && at(s, x) > wy && !lava(s, x) && slope(s, x) < 1.8 && clearOf(s, x, r);
-    const broad = (s, x, cw) => { if (!S.snow && UT_FIR.length) return utFir(s, x, cw * rand(1.5, 1.9) + 2.5); if (S.snow) return fir(s, x, cw * 2.2); const q = tw(s, x, at(s, x)); bt.push([q.x, q.y, q.z, cw, cw * rand(1.15, 1.5), TINT[(Math.random() * TINT.length) | 0]]); };
-    const tree = (s, x, cw) => S.start && Math.hypot(s - S.start[0], x - S.start[1]) < 14 ? null : Math.random() < D.pine ? fir(s, x, cw * rand(1.8, 2.6)) : broad(s, x, cw);
+    const broad = (s, x, cw) => { if (elf) return elf(s, x, at(s, x), cw * rand(1.5, 1.9) + 3); if (!S.snow && UT_FIR.length) return utFir(s, x, cw * rand(1.5, 1.9) + 2.5); if (S.snow) return fir(s, x, cw * 2.2); const q = tw(s, x, at(s, x)); bt.push([q.x, q.y, q.z, cw, cw * rand(1.15, 1.5), TINT[(Math.random() * TINT.length) | 0]]); };
+    const tree = (s, x, cw) => S.start && Math.hypot(s - S.start[0], x - S.start[1]) < 14 ? null : !elf && Math.random() < D.pine ? fir(s, x, cw * rand(1.8, 2.6)) : broad(s, x, cw);
     for (let k = 0, n = 0; k < 9000 && n < D.clumps; k++) { const s = rand(-C, C), x = rand(-C, C), d = route(s, x); if (d < D.band[0] + 3 || d > D.band[1] || !ledge(s, x)) continue; n++;
       const m = UT_FIR.length ? 1 + (Math.random() * 2 | 0) : 2 + (Math.random() * 2 | 0); for (let j = 0; j < m; j++) { const ts = s + rand(-3, 3), tx = x + rand(-3, 3); if (ledge(ts, tx)) tree(ts, tx, rand(3, 6.5)); } }
     if (D.along) for (const R_ of S.RIB || []) { let side_ = Math.random() < .5 ? 1 : -1; for (let i = 4; i < R_.pts.length - 1; i++) { if ((R_.pts[i][3] / D.along | 0) === (R_.pts[i - 1][3] / D.along | 0)) continue; side_ = -side_;
@@ -353,6 +363,7 @@ function bkBuild(L, TH) {
     for (let k = 0, n = 0; k < 8000 && n < D.tufts; k++) { const s = rand(-C, C), x = rand(-C, C), d = route(s, x); if (d < D.band[0] || d > D.band[1] || !inField(s, x) || at(s, x) < wy || slope(s, x) > 1.4 || [[0, 0], [.9, 0], [-.9, 0], [0, .9], [0, -.9]].some(([a, b]) => onWay(s + a, x + b))) continue; n++;
       tuft(s, x); if (Math.random() < .4) { const a = rand(0, TAU); tuft(s + Math.cos(a) * .5, x + Math.sin(a) * .5, undefined, rand(.35, .5)); } }
     if (bt.length) nkTrees(bt, { seed: 3 }); }
+  if (elf) elf.done();
   // --- the rock, all placed: one batch per look and height
   for (const [g, [sh, ns]] of OC) { if (sh.length) { const m = nkInst(g, rockM, sh); m.castShadow = m.receiveShadow = true; } if (ns.length) nkInst(g, rockM, ns).receiveShadow = true; }
   // --- the merlons (rounded) and balusters, one batch each; lamps on their newel posts; the pines; grass; ivy; moss (or snow) along the walls' tops

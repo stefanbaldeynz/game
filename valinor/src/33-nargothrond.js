@@ -471,7 +471,8 @@ function buildNargothrond(L, TH) {
     const tx = utTex(K, tn, [1.6, .66]), m = ps1(new THREE.MeshLambertMaterial({ map: tx, alphaTest: .45, side: THREE.DoubleSide, emissive: 0x1a2c0e })); m.color.setRGB(1.35, 1.45, 1.15);   /* (brighter than UT2004 had them: Valinor's bright green) */
     m.onBeforeCompile = sh => { ps1Compile(sh); sh.fragmentShader = sh.fragmentShader.replace('gl_FrontFacing ) ? vLightFront : vLightBack', 'gl_FrontFacing ) ? vLightFront : vLightFront').replace('gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'gl_FrontFacing ) ? vIndirectFront : vIndirectFront'); };
     m.customProgramCacheKey = () => 'ngUTLeaf'; UTL.set(tn, m); return { mat: m }; };
-  const utTree = (list, s, x, h, y) => { const [K, n] = list[(Math.random() * list.length) | 0], p = K.pieces[n], sc = h / (p.b[5] - p.b[2]); utPut(K, n, s, x, (y ?? at(s, x)) - .25 - p.b[2] * sc, rand(0, TAU), sc, utLook(K)); };
+  const elf = elfBirches();   // (Rivendell's birches in place of the broad trees, on your own computer: see elfBirches)
+  const utTree = (list, s, x, h, y) => { if (elf && list === UT_BROAD) return elf(s, x, y ?? at(s, x), h * 1.05); const [K, n] = list[(Math.random() * list.length) | 0], p = K.pieces[n], sc = h / (p.b[5] - p.b[2]); utPut(K, n, s, x, (y ?? at(s, x)) - .25 - p.b[2] * sc, rand(0, TAU), sc, utLook(K)); };
   // --- the courtyard's garden: a round fountain in its middle, the lawn round it open and flat, trees on it; and the plaza's foes come in round it
   const yardTrees = [[-17.5, 3.6], [-17.5, 21], [-2.2, 3], [-1.4, 22.4], [3.2, 7.6]];
   { const [cs, cx, cy] = NG.YARD, wM = lam(0x6ad0c8, { emissive: 0x104a48 }); cyl(cs, cx, cy - .2, 2.4, 2.6, .85, stoneHi, 28); cyl(cs, cx, cy + .45, 2.1, 2.1, .08, wM, 28); cyl(cs, cx, cy, .5, .7, 2.4, stone, 14); cyl(cs, cx, cy + 2.4, 1.1, .5, .3, stoneHi, 16); cone(cs, cx, cy + 2.7, .4, .9, stoneHi);
@@ -529,7 +530,7 @@ function buildNargothrond(L, TH) {
   const spire = (s, x) => s > ngRiver(x) + NG.RW + 1 && x < ngEast(s) - NG.EW - 1, slope = (s, x) => Math.abs(at(s + 1, x) - at(s - 1, x)) + Math.abs(at(s, x + 1) - at(s, x - 1));
   { const tr = [], pn = [], tuft = [], TINT = [0xffffff, 0xe8f4d0, 0xfff4d4, 0xdcecd4], tint = () => TINT[(Math.random() * TINT.length) | 0];
     const ledge = (s, x) => spire(s, x) && slope(s, x) < 1.8 && at(s, x) > 4 && clearOf(s, x, 2.4);
-    const tree = (s, x, cw) => { if (UT_BROAD.length) return utTree(UT_BROAD, s, x, cw * rand(1.5, 1.9) + 2.5); const q = tw(s, x, at(s, x)); tr.push([q.x, q.y, q.z, cw, cw * rand(1.15, 1.5), tint()]); };
+    const tree = (s, x, cw) => { if (elf) return elf(s, x, at(s, x), cw * rand(1.5, 1.9) + 3); if (UT_BROAD.length) return utTree(UT_BROAD, s, x, cw * rand(1.5, 1.9) + 2.5); const q = tw(s, x, at(s, x)); tr.push([q.x, q.y, q.z, cw, cw * rand(1.15, 1.5), tint()]); };
     const pine = (s, x, h) => { if (UT_TALL.length) return utTree(UT_TALL, s, x, h * 1.35); const q = tw(s, x, at(s, x)); pn.push([q.x, q.y - .3, q.z, h * .8, h, h * .8, rand(0, 6)]); };
     for (let k = 0, n = 0; k < 8000 && n < 60; k++) { const s = rand(-44, 70), x = rand(-56, 46); if (!ledge(s, x)) continue; n++; const m = UT_BROAD.length ? 1 + (Math.random() * 2 | 0) : 2 + (Math.random() * 3 | 0); for (let j = 0; j < m; j++) { const ts = s + rand(-3, 3), tx = x + rand(-3, 3); if (ledge(ts, tx)) tree(ts, tx, rand(3, 7)); } }
     { const R_ = NG_RIB.find(r => r.id === 'high'); for (let i = 6; i < R_.pts.length; i += 11) { const p = R_.pts[i], nb = R_.pts[Math.min(i + 1, R_.pts.length - 1)], ds = nb[0] - p[0], dx = nb[1] - p[1], l = Math.hypot(ds, dx) || 1; let os = -dx / l, ox = ds / l; if (os < 0) { os = -os; ox = -ox; }   /* (on its far side from the courtyard) */
@@ -544,7 +545,7 @@ function buildNargothrond(L, TH) {
     for (let k = 0, n = 0; k < 3000 && n < 34; k++) { const s = rand(-26, 6), x = rand(-8, 32); if (!lawn(s, x)) continue; n++; sprig(s, x, NG.YARD[2]); }
     for (let k = 0, n = 0; k < 6000 && n < 160; k++) { const s = rand(-40, 70), x = rand(-50, 46); if (!wild(s, x)) continue; n++; sprig(s, x, at(s, x)); }
     for (let k = 0, n = 0; k < 3000 && n < 60; k++) { const s = rand(-99, -50), x = rand(-99, 60); if (at(s, x) < 2 || s > ngRiver(x) - NG.RW - 2 || onWay(s, x)) continue; n++; sprig(s, x, at(s, x)); }   // (before the bridge)
-    nkTrees(tr, { seed: 1 }); nkTufts(tuft, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: 0xd4eca8 });
+    nkTrees(tr, { seed: 1 }); if (elf) elf.done(); nkTufts(tuft, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: 0xd4eca8 });
     if (pn.length) { const pm = nkFoliageMat({ vc: true, sway: .015, rim: .14, leafy: 30 }), c = new THREE.Color(), im = instanced(ngPineGeo(6, 12), pm, pn); for (let i = 0; i < im.count; i++) im.setColorAt(i, c.set([0xffffff, 0xd8ecd8, 0xc8dcc0][(Math.random() * 3) | 0])); im.instanceColor.needsUpdate = true; im.castShadow = true; } }  // --- ivy: thick curtains hanging off the rocks' tops, the ramparts' outer faces, the tiers' fronts and the round building; swaying slowly
   nkIvy(ivy.map(([s, x, top, len, a, wid]) => { const q = tw(s, x, top), d = tw(s + Math.cos(a), x + Math.sin(a), top).sub(q); return [q.x, q.y, q.z, len, Math.atan2(d.z, d.x), wid > 1.2 ? wid : 1 + wid * 2.4]; }));
   // --- moss: soft along the tops of the ramparts, the parapets and the balustrades, tongues hanging over their edges; in cushions where walls meet the ground
