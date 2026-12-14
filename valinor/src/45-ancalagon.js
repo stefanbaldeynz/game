@@ -17,7 +17,7 @@ const ANC = { SPEED: 14, EASE: 3.2, CLIMB: 10, DASH: 12, DASH_T: .24, DASH_CD: .
   PEAK: [78, 84, 30], SIDE: [[46, -105, 40, 46], [46, 105, 40, 44]], SC: 16, SINK: 7, PITCH: -.78, TURN: .45, FACE: Math.PI, SHIP_R: 118, SHIP_Y: 118, SHIP_SP: .11, SHOT: 4 };
 const ancOn = () => !!LV && LV.wrath && BK_LAYOUT !== 'ring';
 const AFL = { v: new V3(), y: 0, dashT: 0, dashCD: 0, dashV: null, lock: true, said: 0, warn: 0, healed: 0, ship: null, shipT: 0, shotT: 2, spires: [], lift: 0 };
-function ancReset() { Object.assign(AFL, { v: new V3(), y: 128, dashT: 0, dashCD: 0, dashV: null, lock: true, said: 0, warn: 0, healed: 0, shipT: 0, shotT: 2, lift: 0, sweep: 0 }); ancFightReset(); }
+function ancReset() { Object.assign(AG, { parts: [], cine: null, safe: null, said: 0 }); Object.assign(AFL, { v: new V3(), y: 128, dashT: 0, dashCD: 0, dashV: null, lock: true, said: 0, warn: 0, healed: 0, shipT: 0, shotT: 2, lift: 0, sweep: 0 }); ancFightReset(); }
 // --- the arena, in plain shapes (phase A): the plain of Anfauglith in a mesh of lava cracks, Thangorodrim's three black peaks, black spires
 //     rising from the plain to fly round, the storm's cloud over it all
 function ancBuild(L, TH) {
@@ -30,11 +30,12 @@ function ancBuild(L, TH) {
   const peak = (s, x, r, h, top = 0) => { const g = top ? new THREE.CylinderGeometry(top, r, h, 22, 8, true) : new THREE.ConeGeometry(r, h, 14, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + .12 * Math.sin(a * 5 + y * .1) + .06 * Math.sin(a * 11); if (top || y < h / 2 - .1) { p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } } g.computeVertexNormals();
     const q = tw(s, x, h / 2); part(g, rockM, scene, q.x, q.y, q.z); for (let k = 0; k < 4; k++) { const a = rand(0, TAU), gl = glowSprite(0xff5a10, r * .5, .55); tw(s + Math.cos(a) * r * .45, x + Math.sin(a) * r * .45, h * .45, gl.position); gl.userData.keep = true; scene.add(gl); } };
   // the middle peak: broad, its top a crater of fire he rises from to the waist (so nothing of him below it shows); lava pouring down its face
+  if (ancGroundOn()) ancgBuild(L, TH); else {   // (on foot: the peak's crown is the arena, 48-ancalagon-ground.js)
   peak(0, 0, ANC.PEAK[1], ANC.PEAK[0], ANC.PEAK[2]);
   { const lava = new THREE.Mesh(new THREE.CircleGeometry(ANC.PEAK[2] * 1.08, 24), new THREE.MeshBasicMaterial({ color: 0xff7a20 })); lava.rotation.x = -Math.PI / 2; lava.position.copy(tw(0, 0, ANC.PEAK[0] - 3)); scene.add(lava);
     for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, gl = glowSprite(k % 2 ? 0xff5010 : 0xffa040, 26, .7); tw(Math.cos(a) * ANC.PEAK[2], Math.sin(a) * ANC.PEAK[2], ANC.PEAK[0] + 2, gl.position); gl.userData.keep = true; scene.add(gl); }
     const runM = new THREE.MeshBasicMaterial({ color: 0xff6a18 }); for (let k = 0; k < 7; k++) { const a = ANC.FACE + (k - 3) * .38 + rand(-.1, .1), pts = []; for (let t = 0; t <= 1.001; t += .1) { const r = ANC.PEAK[2] + (ANC.PEAK[1] - ANC.PEAK[2]) * t + 1.2, w = a + Math.sin(t * 7 + k) * .05; pts.push(tw(Math.cos(w) * r, Math.sin(w) * r, ANC.PEAK[0] * (1 - t))); }
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 1.4 - k % 3 * .3, 5), runM)); } }   /* (the lava runs, down the face you see) */
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 1.4 - k % 3 * .3, 5), runM)); } } }   /* (the lava runs, down the face you see) */
   for (const [s, x, r, h] of ANC.SIDE) peak(s, x, r, h);
   // the spires: black, sharp, lava running down their faces in thin bright lines; some tall enough to fly round; solid (see ancFly)
   const runs = TX.ancRun || (TX.ancRun = mkTex(64, 128, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 128); for (let k = 0; k < 7; k++) { let x = sr() * 64; g.strokeStyle = sr() < .5 ? '#ff6a1a' : '#ffa040'; g.lineWidth = 1 + sr() * 1.5; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= 128; y += 8) { x += (sr() - .5) * 6; g.lineTo(x, y); } g.stroke(); } }));
@@ -107,13 +108,13 @@ const ancHead = () => { if (!WR.boss || !WR.boss.m) return tw(0, 0, ANC.PEAK[0] 
 function ancBody(b) {
   const m = b.m, K = m.skin && m.skin.obj, W = o => o.getWorldPosition(new V3());
   if (K && !m.bones) { const f = n => { let r = null; K.traverse(o => { if (o.name === n) r = o; }); return r; }, ws = [];
-    m.bones = { head: f('BAT_HEAD'), neck: ['BAT_NECK01', 'BAT_NECK02', 'BAT_NECK03'].map(f).filter(Boolean), chest: f('B_CHEST'), hips: f('B_HIPS'), wings: [] };
+    m.bones = { head: f('BAT_HEAD'), neck: ['BAT_NECK01', 'BAT_NECK02', 'BAT_NECK03'].map(f).filter(Boolean), chest: f('B_CHEST'), hips: f('B_HIPS'), claws: ['BAT_FLFOOT', 'BAT_FRFOOT'].map(f), wings: [] };
     K.traverse(o => { if (/^BAT_WING\d+$/.test(o.name)) ws.push(o); }); m.root.updateMatrixWorld(true); const lx = o => m.root.worldToLocal(W(o)).x;
     for (const side of [ws.filter(o => lx(o) < 0), ws.filter(o => lx(o) > 0)]) { const mx = Math.max(0, ...side.map(o => Math.abs(lx(o)))); side.sort((p, q) => Math.abs(Math.abs(lx(p)) - mx * .5) - Math.abs(Math.abs(lx(q)) - mx * .5)); m.bones.wings.push(side[0] || null); }
     if (!m.bones.head || !m.bones.chest || !m.bones.hips) m.bones = { none: true }; }
-  const B = K && m.bones && !m.bones.none ? m.bones : null, H = (B ? MODEL_SLOTS.dragon.height : 7) * ANC.SC;
-  if (B) return { head: W(B.head), neck: B.neck.map(W), chest: W(B.chest), hips: W(B.hips), wings: B.wings.map((o, i) => o ? W(o) : m.wings[i].localToWorld(new V3((i ? 1 : -1) * 3.2, .3, -.6))), rHead: H * .075, rNeck: H * .055, rChest: H * .12, rHips: H * .11 };
-  return { head: m.head.localToWorld(new V3(0, 0, .4)), neck: [m.neck.localToWorld(new V3(0, .8, 1.2))], chest: m.body.localToWorld(new V3(0, 2.7, 1.4)), hips: m.body.localToWorld(new V3(0, 2.5, -1.4)), wings: m.wings.map((w, i) => w.localToWorld(new V3((i ? 1 : -1) * 3.2, .3, -.6))), rHead: 13, rNeck: 10, rChest: 21, rHips: 20 };
+  const B = K && m.bones && !m.bones.none ? m.bones : null, sc = b.sc || ANC.SC, H = (B ? MODEL_SLOTS.dragon.height : 7) * sc, k_ = sc / 16;   // (b.sc: his size, smaller on the ground (48-ancalagon-ground.js))
+  if (B) return { head: W(B.head), neck: B.neck.map(W), chest: W(B.chest), hips: W(B.hips), wings: B.wings.map((o, i) => o ? W(o) : m.wings[i].localToWorld(new V3((i ? 1 : -1) * 3.2, .3, -.6))), claws: B.claws.map((o, i) => o ? W(o) : m.legs[i].localToWorld(new V3(0, -1.8, 0))), rHead: H * .075, rNeck: H * .055, rChest: H * .12, rHips: H * .11 };
+  return { head: m.head.localToWorld(new V3(0, 0, .4)), neck: [m.neck.localToWorld(new V3(0, .8, 1.2))], chest: m.body.localToWorld(new V3(0, 2.7, 1.4)), hips: m.body.localToWorld(new V3(0, 2.5, -1.4)), wings: m.wings.map((w, i) => w.localToWorld(new V3((i ? 1 : -1) * 3.2, .3, -.6))), claws: [0, 1].map(i => m.legs[i].localToWorld(new V3(0, -1.8, 0))), rHead: 13 * k_, rNeck: 10 * k_, rChest: 21 * k_, rHips: 20 * k_ };
 }
 // your own model's skin as it moves: some 700 points taken off its surface (posed by its bones) a few times a second, so his snout, claws and wings
 // are solid too, not just the round masses along his spine
@@ -197,6 +198,7 @@ function ancCam(dt) {
 // --- Vingilot, your ally: wide weaving loops round him at changing heights, Eärendil loosing the Silmaril's light at him every few seconds; once a phase,
 //     when you're low, a wash of light that heals you. She can't be hurt, and she rises out of the way when she'd come between you and his head
 function ancUpdate(dt, TH) {
+  if (ancGround()) ancgUpdate(dt);   // (on foot: him, his weak points, the rim: 48-ancalagon-ground.js)
   if (state !== 'play') { if (AFT.label) AFT.label.style.display = 'none'; if (AFT.marks) for (const id in AFT.marks) AFT.marks[id].ring.visible = AFT.marks[id].star.visible = false; }   // (the win screen, the pause menu: no lock label or marks)
   const sh = TH.ship; AFL.shipT += dt * ANC.SHIP_SP; const t = AFL.shipT, shipAt = t => { const a = ANC.FACE + (ANC.ARC + .2) * Math.sin(t), r = ANC.SHIP_R + 24 * Math.sin(t * 1.7); return [Math.cos(a) * r, Math.sin(a) * r, ANC.SHIP_Y + 35 * Math.sin(t * 2 + 1)]; };   // (sweeping to and fro across the sky before him)
   let [s, x, y] = shipAt(t);
@@ -211,7 +213,7 @@ function ancUpdate(dt, TH) {
   // Eärendil's bolts at his head: small harm
   if (state === 'play' && (AFL.shotT -= dt) <= 0 && WR.boss && !WR.boss.gone) { AFL.shotT = ANC.SHOT; const from = sh.star.getWorldPosition(new V3()), g = glowSprite(0xe0f0ff, 5, 1), b = WR.boss; g.position.copy(from); g.material.map = vfxTex('star'); S.zap();
     khFx(g, (f, dt) => { const tgt = ancHead(), d = tgt.clone().sub(g.position), L = d.length(); g.position.addScaledVector(d.normalize(), Math.min(L, 140 * dt)); vfx({ tex: 'flare', p: g.position, life: .3, s0: 3, s1: .2, c0: 0xffffff, c1: 0x8ac8ff });
-      if (L < 5) { ancHarm(b, ancPoints(b)[0], ANCB.SHIP, true); return false; } return f.t < 3; }); }
+      if (L < 5) { if (ancGround()) ancgHarm(b, 'head', ANCB.SHIP, false); else ancHarm(b, ancPoints(b)[0], ANCB.SHIP, true); return false; } return f.t < 3; }); }
   // the heal: once a phase, when you're below a third
   const ph = WR.boss ? (WR.boss.hp > WR.boss.max * 2 / 3 ? 1 : WR.boss.hp > WR.boss.max / 3 ? 2 : 3) : 1;
   if (state === 'play' && KH.hp < KH.max / 3 && AFL.healed < ph) { AFL.healed = ph; KH.hp = Math.min(KH.max, KH.hp + KH.max * .6); flashV = Math.max(flashV, .4); banner("EÄRENDIL'S LIGHT!", 1.6, true); for (let q = 0; q < 30; q++) vfx({ tex: 'star', p: tw(P.s, P.x, P.y + 1).add(vRand(3)), v: vRand(4), life: 1, s0: 1.4, s1: .1, c0: 0xffffff, c1: 0x9ac8ff }); }
@@ -224,6 +226,6 @@ function ancUpdate(dt, TH) {
   // a cool rim of the Silmaril's light on you, so you always read against the fire
   if (!AFL.rim) { AFL.rim = new THREE.PointLight(0xcfe4ff, 1.4, 16, 2); AFL.rim.userData.keep = true; scene.add(AFL.rim); } AFL.rim.visible = true; AFL.rim.position.copy(camera.position).lerp(tw(P.s, P.x, P.y + 1.5), .7);
   // the phone's buttons: JUMP climbs here, and DOWN appears beside it
-  document.body.classList.toggle('flying', state === 'play'); const tj = document.getElementById('tJump'); if (tj && tj.textContent !== 'UP') tj.textContent = 'UP';
+  if (!ancGround()) { document.body.classList.toggle('flying', state === 'play'); const tj = document.getElementById('tJump'); if (tj && tj.textContent !== 'UP') tj.textContent = 'UP'; }
 }
-function ancOff() { if (AFL.rim) AFL.rim.visible = false; if (AFT.label) AFT.label.style.display = 'none'; if (AFT.marks) for (const id in AFT.marks) AFT.marks[id].ring.visible = AFT.marks[id].star.visible = false; if (document.body.classList.contains('flying')) { document.body.classList.remove('flying'); const tj = document.getElementById('tJump'); if (tj) tj.textContent = 'JUMP'; } }
+function ancOff() { if (AFL.rim) AFL.rim.visible = false; ancgOff(); if (AFT.label) AFT.label.style.display = 'none'; if (AFT.marks) for (const id in AFT.marks) AFT.marks[id].ring.visible = AFT.marks[id].star.visible = false; if (document.body.classList.contains('flying')) { document.body.classList.remove('flying'); const tj = document.getElementById('tJump'); if (tj) tj.textContent = 'JUMP'; } }

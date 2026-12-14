@@ -197,7 +197,7 @@ function ancBats(dt) {
   AFT.bats = AFT.bats.filter(q => !q.dead);
 }
 // --- the reaction commands
-function ancReact(cmd) {
+function ancReact(cmd) { if (ancGround()) return ancgReact(cmd);
   const b = WR.boss; if (!b) return; KH.invT = Math.max(KH.invT, 1.2);
   if (cmd === 'silmaril') { b.a = null; b.charging = false; b.state = 'stun'; b.t = 0; b.stunT = 4; b.heartT = Math.max(b.heartT, 4); AFL.sweep = 1.6; flashV = .9; S.zap(); ancHarm(b, { ...ancPoints(b)[0], open: true, k: 1 }, ANCB.REACT.silmaril); banner('THE SILMARIL BLAZES! HE IS BLINDED!', 2, true); }
   if (cmd === 'ret') { const R = b.reactRock; if (R && !R.dead) { R.back = true; S.smash(); skinClip(hob, khc(KH_SORA.air[3], 'attack_e'), .5); ancSay('RETURN!', .8); } b.reactRock = null; }
