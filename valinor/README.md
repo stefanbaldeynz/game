@@ -148,37 +148,31 @@ When it falls: "YOU SHALL NOT PASS!", the fire wall goes out and the gate at the
 
 ### Ancalagon the Black (the War of Wrath)
 
-Ancalagon rears up out of the crater of Thangorodrim's middle peak from the waist, black, with molten veins glowing in his cracks and his wings across the sky. He never leaves the peak: he turns from the waist to follow you, and the fight is laid out like Kingdom Hearts II's Genie Jafar. You fly in the air in front of him, borne up by the Silmaril's light: in at him and back out, up and down, side to side round the front of him, but never behind him and never into his body. The camera is always behind you, looking in at him. Vingilot sweeps to and fro across the sky before him: Eärendil looses the Silmaril's light at him, comes to you for the big moments, and once a phase, when you're low, heals you with a wash of light.
+You fight Ancalagon on foot, on the crown of Thangorodrim. You stand on the black rim round the crater at the middle peak's top. The rim is a horseshoe of rock open towards him, with stone ledges to jump up onto and pillars to hide behind. He rises out of the crater from the waist, about twenty times your height, black with molten veins in his cracks. He never leaves it: he turns from the waist to follow you and bows to bring his head down onto the rim. The camera is always behind you, looking in at him. Vingilot sweeps across the sky before him: Eärendil looses the Silmaril's light at his head, comes to you for the big moments, and once a phase, when you're low, heals you with a wash of light.
 
-| Key (phone) | Flying |
-| --- | --- |
-| **W** / **S** (stick) | Fly in at him, or back away. Let go and you hover. |
-| **A** / **D** (stick) | Fly round the front of him, left or right. |
-| **L** (UP) | Fly up |
-| **C** (DOWN) | Fly down |
-| **J** or **Space** (GUARD) | Air dash: a quick burst the way you're going. Nothing touches you during it. |
-| **G** | Lock on: each press steps to his next open weak point, then lets go. |
-| **K** (ATTACK) | Near a weak point: the air combo, three cuts and a finisher, closing in to just outside him. The finisher throws you back off him so you see it land. |
-| **F** / **H**, MAGIC | A bolt at the weak point you're locked on. Thunder and light hit hard, fire weakly. |
-| **I** (the green prompt) | The reaction command, at its moment (below). |
+The controls are the usual Kingdom Hearts ones: move, jump and glide, the combo, magic, guard and roll, and the reaction command.
 
-- **His weak points** are the only places that take harm, and each has a ring on it you can see through him: gold when it's open, grey when it isn't. The one you're locked on is bigger, with a turning star. His **HEAD** always takes harm, twice over while he gathers fire. His **HEART** opens in glowing chevrons on his chest after each breath from his second bar on. Each **WING** has its own small bar: break one and he can't beat his wings for a while, and he reels with his head and heart open.
-- **Every blow shows:** a burst of light his size where it lands, his veins flash white-hot, he rocks back, and the harm rises off him in numbers (gold for big blows).
+- **His weak points** are the only places that take harm. Each has a ring on it you can see through him: gold when it's open, grey when it isn't. Your combo and magic go for the nearest.
+  - **His claws** grip the crater's lip either side of him and can always be struck, though not hard. Break one and he slumps forward, his head down and his heart open, until it mends.
+  - **His head**, whenever it's down on the rim: after a slam, while he gathers fire to breathe, and while he's stunned or slumped. It takes double harm while it's down.
+  - **His heart** sits at the crater's lip and opens in glowing chevrons after his breath. Jump from the rim's edge and use the air combo on it.
+- **Every blow shows:** a burst of light where it lands, his veins flash white-hot, he rocks back, and the harm rises off him in numbers.
 - **His attacks**, each warned first in a line under his bar:
-  - **Breath:** fly clear, or strike his head while he gathers.
-  - **Lava rocks:** they arc at you, red marks along their way.
-  - **Wing gust:** go over or under the ring.
-  - **Claw:** a red arc shows where it will pass.
-  - **Tail:** fly high.
-  - From his second bar: **lightning** down white columns (get out of them), **the gulf** that drags you at his jaws (fly hard away), and **bat swarms** (two blows each; the eagles take some).
-  - At his last bar he's in a fury: the same attacks, quicker.
+  - **Slam:** he rears up, a red ring marks where his head will fall, then it comes down. Get out from under it, then strike his head while it lies on the rim.
+  - **Breath:** he lowers his head to gather fire (strike it), then a stream sweeps across the rim. Get behind a pillar.
+  - **Lava rocks:** red rings show where each will land. RETURN one into his face.
+  - **Tail:** it lashes round the rim at knee height. Jump it.
+  - From his second bar:
+    - **Wing beat:** a ring of storm rolls out over the rim. Jump it or guard.
+    - **Lightning:** it falls in white rings. Get out of them.
+    - **The gulf:** it drags you towards his jaws. Run.
 - **Reaction commands:**
-  - **SILMARIL:** while he gathers breath and Vingilot is near, she sweeps across his face and blinds him.
+  - **SILMARIL:** while he gathers fire and Vingilot is near, she sweeps across his face and blinds him.
   - **RETURN:** strike a lava rock back into his face.
-  - **MORNING STAR:** caught in the gulf, Vingilot dives in and the light bursts in his throat.
-  - **THE FALL:** at the end, down his throat line in a blaze of light, and he falls into Thangorodrim.
-- Past the edges of the air in front of him you're held, with a shimmer of light where you touch them. Fly too low over the lava and the fires burn you and lift you up. The black spires and the peaks are solid.
-- `?layout=ring` gives the old fight, steering Vingilot round him on a ring.
+  - **MORNING STAR:** when the gulf has dragged you near his jaws, the light bursts in his throat and throws you clear.
+  - **THE FALL:** at the end, up his throat line in a blaze of light, and he falls into the crater.
+- Fall off the rim or into the crater and the fire burns you, and you're put back where you last stood.
+- `?layout=fly` gives the fight in the air (#88), flying in front of him. `?layout=ring` gives the old fight, steering Vingilot round him on a ring.
 
 ### How the places are built
 
@@ -235,7 +229,7 @@ Open the game in the phone's browser. It plays sideways or upright, and goes ful
 
 - **Left thumb:** touch anywhere on the left side and drag to move. The stick appears where you put your thumb.
 - **Right thumb:** **JUMP** (green; hold for a higher jump, tap again in mid-air to double jump), **SPIN** (purple) and **FIRE** (red, with your rocket count).
-- **Flying (Ancalagon):** **JUMP** becomes **UP**, and a blue **DOWN** button appears above the stick.
+- **Flying (Ancalagon with `?layout=fly`):** **JUMP** becomes **UP**, and a blue **DOWN** button appears above the stick.
 - **Pause** is the button at the top left. The pause screen has Resume, Restart, Quit, Music and the cheat buttons.
 - **The map:** on GitHub Pages your own BFME files aren't there, so the map is Valinor's own little diorama of Middle-earth. Beleriand is painted on in the same look (green land, grey and white mountains, cone-tree woods) west of the Blue Mountains: walk Gandalf over the west coast into it, or tap a place there.
 - **Fighting:** without your own models, Gandalf is Valinor's own figure, and every blow of the combo is a sweep of his blade.
