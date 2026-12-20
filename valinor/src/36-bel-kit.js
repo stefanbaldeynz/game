@@ -25,9 +25,9 @@ const BK_PLACES = {};
 // (s, x, y, h) gathering them by leaf colour, then .done() puts them all in, one batch each; null without Overlord's models (then UT2004's or the
 // nature kit's trees stand instead). leaves: the colours they're dealt in turn
 const ELF_BIRCH = ['ov_birch1', 'ov_birch2', 'ov_birch3'], ELF_LEAVES = [0x80d8b4, 0xa8e070, 0xffd860, 0x80d8b4, 0xa8e070, 0xffb0d4];
-function elfBirches(leaves = ELF_LEAVES) {
+function elfBirches(leaves = ELF_LEAVES, lift = 0) {   // (lift: the leaves lit this much by their own picture, where the light is low)
   const B_ = propsOf(ELF_BIRCH); if (!B_.length) return null; const L = new Map(); let n = 0;
-  const put = (s, x, y, h) => { const b = B_[n % B_.length], c = leaves[(n++ / B_.length | 0) % leaves.length], nm = propTint(b, b + '_elf' + c.toString(16), c), q = tw(s, x, y - .2); if (!L.has(nm)) L.set(nm, []); L.get(nm).push([q.x, q.y, q.z, h, rand(0, TAU)]); };
+  const put = (s, x, y, h) => { const b = B_[n % B_.length], c = leaves[(n++ / B_.length | 0) % leaves.length], nm = propTint(b, b + '_elf' + c.toString(16) + (lift || ''), c), q = tw(s, x, y - .2); if (!L.has(nm)) { L.set(nm, []); if (lift) for (const p of PROPS[nm].parts) if (p.leaf && p.m.map && !p.m.userData.lit) { p.m.userData.lit = 1; p.m.emissive.setScalar(lift); const im = p.m.map.image, g = im.getContext('2d'), d = g.getImageData(0, 0, im.width, im.height), v = d.data, k = new THREE.Color(c), m = [k.r, k.g, k.b]; for (let i = 0; i < v.length; i += 4) for (let j = 0; j < 3; j++) v[i + j] = 255 * m[j] * Math.pow(Math.min(1, v[i + j] / 255 / Math.max(.05, m[j])), .5); g.putImageData(d, 0, 0); p.m.map.needsUpdate = true; } } L.get(nm).push([q.x, q.y, q.z, h, rand(0, TAU)]); };
   put.done = () => { for (const [nm, l] of L) propScatter(nm, l, 'h'); L.clear(); }; return put;
 }
 const bkOwn = loc => !!BK_PLACES[loc] && BK_LAYOUT !== BK_OLD[loc] && BK_LAYOUT !== 'classic';
@@ -379,7 +379,7 @@ function bkBuild(L, TH) {
     if (merl.length) { const m = instanced(mg, stoneHi, merl.map(([s, x, y, a, k]) => { const q = tw(s, x, y), q2 = tw(s + Math.cos(a), x + Math.sin(a), y); return [q.x, q.y, q.z, k, k, k, Math.atan2(q2.x - q.x, q2.z - q.z)]; })); m.castShadow = m.receiveShadow = true; }
     const vase = new THREE.LatheGeometry([[0, 0], [.1, 0], [.1, .06], [.06, .1], [.09, .25], [.11, .38], [.07, .5], [.05, .58], [.08, .62], [.1, .62], [0, .62]].map(([r, y]) => new THREE.Vector2(r, y)), 6);
     if (balu.length) { const m = instanced(vase, stoneHi, balu.map(([s, x, y]) => { const q = tw(s, x, y); return [q.x, q.y, q.z, 1, 1, 1, 0]; })); m.receiveShadow = true; }
-    for (const [s, x, y] of lamps) { cyl(s, x, y - 1.1, .3, .34, 1.5, stoneHi, 12); const q = tw(s, x, y + .78); part(new THREE.SphereGeometry(.26, 10, 8), lampM, scene, q.x, q.y, q.z); cone(s, x, y + 1.02, .3, .4, stoneHi); glow(s, x, y + .8, 0xffe0a0, 2.4, .85); } }
+    for (const [s, x, y] of lamps) { cyl(s, x, y - 1.1, .3, .34, 1.5, stoneHi, 12); const q = tw(s, x, y + .78); part(new THREE.SphereGeometry(.26, 10, 8), lampM, scene, q.x, q.y, q.z); cone(s, x, y + 1.02, .3, .4, stoneHi); glow(s, x, y + .8, 0xffe0a0, 2.4, .85 * (S.lampGlow ?? 1)); } }
   if (firs.length) { const pm = nkFoliageMat({ vc: true, sway: .015, rim: .14, leafy: 30 }), c = new THREE.Color(), im = instanced(S.snow ? bkSnowPine(6, 12) : ngPineGeo(6, 12), pm, firs); for (let i = 0; i < im.count; i++) im.setColorAt(i, c.set([0xffffff, 0xd8ecd8, 0xc8dcc0][(Math.random() * 3) | 0])); im.instanceColor.needsUpdate = true; im.castShadow = true; }
   if (tufts.length) nkTufts(tufts, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: S.tuftC ?? 0xd4eca8 });
   if (ivy.length) BKT.ivy = nkIvy(ivy.map(([s, x, top, len, a, wid]) => { const q = tw(s, x, top), d = tw(s + Math.cos(a), x + Math.sin(a), top).sub(q); return [q.x, q.y, q.z, len, Math.atan2(d.z, d.x), wid > 1.2 ? wid : 1 + wid * 2.4]; }));

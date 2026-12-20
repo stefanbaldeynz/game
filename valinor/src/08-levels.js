@@ -163,7 +163,7 @@ const GD_FALL = new URLSearchParams(location.search).get('layout') === 'fall';  
 const BELV = [
   { loc: 'gondolin', name: 'GONDOLIN', sub: GD_FALL ? 'THE HIDDEN CITY OF TURGON · THE FALL' : 'THE HIDDEN CITY OF TURGON', land: 'vale', mark: 'city', ground: 'meadow',
     env: GD_FALL ? { sky: [0x3a7ad8, 0x7ab4f0, 0xe8f0ff, 0xfff0c8], fog: [160, 700], fogC: 0xc8dcf4, amb: [0x98a4c0, .58], hemi: [0xeef4ff, 0x5a7a4a, .62], sun: [0xfff0d8, 1.08], east: [0xffd8a0, .22], cloud: 0xffffff, bloom: .22 }
-      : { sky: [0x58a6d0, 0x9acad2, 0xf8dca6, 0xffc46a], fog: [240, 980], fogC: 0xc6dce4, amb: [0x8ea6c0, .4], hemi: [0xf2f4ff, 0x7a8a78, .36], sun: [0xffe6c0, .8], east: [0x7aa8e0, .2], bloom: .22, sunDir: [80, 62, -60] },   /* (golden hour, as concept/gondolin-causeway.jpeg: a clear sky, the low sun from the west-south-west) */
+      : { sky: [0x4a9cc6, 0xa6ccc2, 0xfad99a, 0xffc060], fog: [240, 980], fogC: 0xdcdcc8, amb: [0xa4a8b4, .46], hemi: [0xfff6ea, 0x8c8a70, .4], sun: [0xffe2b4, .74], east: [0x7aa8e0, .2], bloom: .22, sunDir: [80, 62, -60] },   /* (golden hour, as concept/gondolin-causeway.jpeg: a clear sky, the low sun from the west-south-west) */
     waves: [[['o', 'o', 'o', 'w']], [['o', 'M', 'w', 'w'], ['u', 'u', 'M']], [['R', 'o', 'o'], ['w', 'w', 'u']]], boss: ['B'], bossT: 'GOTHMOG, LORD OF BALROGS!', win: GD_FALL ? 'THE KING\'S TOWER HOLDS!' : 'WELCOME TO GONDOLIN!' },
   { loc: 'nargo', name: 'NARGOTHROND', sub: 'FINROD\'S FORTRESS ABOVE THE NAROG', land: 'gorge', mark: 'gates', ground: 'grass',
     env: NG_ADARA ? { sky: [0x3a5a8a, 0x7a9ac0, 0xd8e0e8, 0xffe0b0], fog: [90, 480], fogC: 0xb0c0c8, amb: [0x909aa8, .7], hemi: [0xdfe8f0, 0x4a5a3a, .7], sun: [0xfff0d8, 1.05], east: [0xffc890, .3], cloud: 0xf0f0f8, bloom: .3 }
