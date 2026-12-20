@@ -153,7 +153,7 @@ function wcSwan(M) {
 //  mirrored: use C.tw); C.flush() draws it all; C.update() each frame
 // =====================================================================
 function wcCity(K, o = {}) {
-  const c0 = tw(0, 0, 0), mat = wcMat(K.sky), KIND = new Map(), cells = new Map(), CELL = o.cell || 60, NEAR = o.near || 62;
+  const c0 = tw(0, 0, 0), mat = wcMat(K.sky), KIND = new Map(), cells = new Map(), CELL = o.cell || 60, NEAR = o.near || (COARSE ? 30 : 62);
   const make = (k, far) => { const M = wcMesh(far), m = /^([1-7])([abc])$/.exec(k); if (m) WC_HOUSES[m[1]](M, 'abc'.indexOf(m[2])); else if (WC_BAYS[k]) WC_BAYS[k](M); else if (k === 'swan') wcSwan(M); else WC_PIECES[k](M); return M.done(); };
   const C = { mat, c0, KIND,
     tw(s, x, y) { return [-x, y, s]; },   // (a point of the level as the still stonework has it)
@@ -165,7 +165,7 @@ function wcCity(K, o = {}) {
     piece(fn, s, x, y, a = 0, k = 1) { const M = wcMesh(); fn(M); const g = M.done(), T_ = C.st(s, x); T_.raw(g, _wcM.compose(_wcP.set(-x, y, s), _wcQ.setFromAxisAngle(UPV, -a), _wcS.set(k, k, k))); g.dispose(); },
     flush() { for (const M of cells.values()) { if (!M.n) continue; const g = M.done(), m = new THREE.Mesh(g, mat); m.position.copy(c0); m.userData.keep = m.userData.cast = true; m.receiveShadow = m.castShadow = true; m.updateMatrixWorld(true); scene.add(m); }
       for (const [k, e] of KIND) { const both = !/^(lamp|swan|banner)$/.test(k); e.near = new THREE.InstancedMesh(make(k, false), mat, e.l.length); e.far = both ? new THREE.InstancedMesh(make(k, true), mat, e.l.length) : null; e.tints = true;   /* (every batch has its tints: three.js picks one program for a material, with them or without) */
-        for (const m of [e.near, e.far]) if (m) { m.frustumCulled = false; m.position.copy(c0); m.userData.keep = true; m.receiveShadow = true; if (m === e.far) m.userData.noCast = true; if (e.tints) { m.setColorAt(0, _wcC.set(0xffffff)); } m.count = 0; m.updateMatrixWorld(true); scene.add(m); } }
+        for (const m of [e.near, e.far]) if (m) { m.frustumCulled = false; m.position.copy(c0); m.userData.keep = true; m.userData.home = [c0.x, c0.z]; m.receiveShadow = true; if (m === e.far) m.userData.noCast = true; if (e.tints) { m.setColorAt(0, _wcC.set(0xffffff)); } m.count = 0; m.updateMatrixWorld(true); scene.add(m); } }
       C.at_ = null; C.update(true); },
     update(force) { const p = _wcV.copy(camera.position).sub(c0); if (!force && C.at_ && C.at_.distanceToSquared(p) < 16) return; C.at_ = p.clone(); const cp = C.at_;
       for (const [k, e] of KIND) { let a = 0, b = 0; const R2 = (k === 'lamp' || k === 'swan' ? 130 : NEAR) ** 2; for (const q of e.l) { const n = q.p.distanceToSquared(cp) < R2, m = n ? e.near : e.far; if (!m) continue; const i = n ? a++ : b++; m.setMatrixAt(i, q.m); if (e.tints) m.setColorAt(i, _wcC.set(q.tint ?? 0xffffff)); }
