@@ -28,6 +28,16 @@ const gcCause = (() => { const [s0, s1, , n, land] = GC.CAUSE, L = s1 - s0, fl =
 // the ways in by height: the stair's two flights, each two lanes with the cascade's channel between them
 const GC_STAIR = [[[29.5, 1.8], [50.5, 6.2], 33, 43.3], [[52.5, 6.8], [70, 13.4], 43.3, 52]];
 const gcLane = ([a, b, y0, y1], sd, id) => { const ds = b[0] - a[0], dx = b[1] - a[1], l = Math.hypot(ds, dx), o = 4.7 * sd; return { id, hw: 3.2, edge: 'bal', pts: [[a[0] - dx / l * o, a[1] + ds / l * o, y0], [b[0] - dx / l * o, b[1] + ds / l * o, y1]] }; };
+// the canals, running out from the courts and the King's rock to the wall (and over the cliff): [s, x] each, the water's height worked out from the land's
+// (gcCanals: [s, x, level]); CAN: half the channel's width, how far its water lies under the streets
+const GC_CANAL = [[[-43.5, -18.5], [-47, -30], [-50, -40], [-53.5, -51]], [[-43.5, 18.5], [-47, 30], [-50, 40], [-53.5, 51]], [[21, -15], [24, -30], [22, -52], [15, -78], [8, -105]], [[21, 15], [26, 30], [30, 46], [32, 64], [27, 84], [18, 107]],
+  [[66, -22], [66, -44], [68, -78], [64, -111]], [[58, 52], [62, 70], [64, 92], [60, 112]], [[104, -24], [112, -46], [122, -66], [130, -78]], [[112, 52], [120, 66], [128, 79]]], GC_CAN = [1.7, 1.15];
+function gcCanals(S) { if (S.CAN) return S.CAN; S.CAN = []; const out = GC_CANAL.map(P_ => { const c = new THREE.CatmullRomCurve3(P_.map(([s, x]) => new V3(s, 0, x))), n = Math.ceil(c.getLength() / 1.2), pts = []; let lv = 1e9; for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n); lv = Math.min(lv, gcCity(S, p.x, p.z)[0] - GC_CAN[1]); pts.push([p.x, p.z, Math.max(lv, GC.Y - GC_CAN[1])]); } return pts; }); return S.CAN = out; }
+// how far (s, x) is from the nearest canal's middle, and the water's height there
+function gcCanalAt(S, s, x) { let d = 99, y = 0; for (const P_ of gcCanals(S)) for (let i = 0; i + 1 < P_.length; i++) { const A = P_[i], Bq = P_[i + 1]; if (Math.abs(A[0] - s) > 9 || Math.abs(A[1] - x) > 9) continue; const ds = Bq[0] - A[0], dx = Bq[1] - A[1], k = clamp(((s - A[0]) * ds + (x - A[1]) * dx) / (ds * ds + dx * dx), 0, 1), e = Math.hypot(s - A[0] - ds * k, x - A[1] - dx * k); if (e < d) { d = e; y = lerp(A[2], Bq[2], k); } } return [d, y]; }
+// the radial streets through the rest of the city (by their heading from its middle), and its gardens: more than 0 where one is
+const GC_RAD = [-1.95, 1.95, -1.32, 1.32, -.62, .72], gcGard = (s, x) => Math.sin(s * .13 + 2) * Math.sin(x * .12 + 1) + .45 * Math.sin(s * .07 - x * .09) - .6;
+const gcRadD = (s, x) => { const r = gcCR(s, x), a = Math.atan2(x - GC.HC[1], s - GC.HC[0]); let d = 99; for (const b of GC_RAD) { const e = angDiff(a, b); if (Math.abs(e) < 1 && r > 52) d = Math.min(d, Math.abs(Math.sin(e)) * r); } return d; };
 const GC_UP = new Set(['upA-1', 'upA1', 'upB-1', 'upB1', 'landing', 'square', 'hallst']);   // (the raised ways: on their own walls over the streets)
 BK_PLACES.gondolin = {
   C: 360, floor: GC.BED, start: [-315, -254], startH: 1.7, peaceful: true, chunks: 72, tile: 24, bakeChunk: 90, padBox: [[28, 72, -4, 20], [-180, -120, 45, 105]],
@@ -79,7 +89,7 @@ BK_PLACES.gondolin = {
   checkpoints: [[-307, -152, 13, 9], [-326, -84, 9, 8], [-277, 0, 16, 9], [-59, 0, 28, 7], [21, -7, 33, 9], [75, 15, 52, 12]],
   goal: [111.8, 15, 56, 2.6],
   way: [[-315, -254], [-314, -246], [-324, -232], [-326, -219], [-320, -208], [-316, -201], [-316, -185], [-315, -178], [-310, -168], [-306, -158], [-309, -152], [-310, -146], [-323, -134], [-333, -121], [-337, -107], [-330, -90], [-329, -84], [-330, -80], [-339, -63], [-343, -49], [-329, -35], [-329, -30], [-339, -18], [-339, -6], [-333.5, 0], [-281, 0], [-275, 6], [-266, 22], [-253, 36], [-240, 34], [-230, 20], [-219, 7], [-206, 0], [-205, 0], [-66, 0], [-59, 0], [-49, 0], [-43, -7], [-36, -8], [-28, -5], [-23, 0], [9.5, 0],
-    [15, -6], [23, -7.5], [29, -5], [34, -2], [48.5, 1.1], [52, 1.6], [56, 3], [68, 7.6], [75, 7.5], [86, 6], [98, 10], [104.5, 15], [111.8, 15]],
+    [15, -6], [22, -6.2], [27, -4.4], [34, -2], [48.5, 1.1], [52, 1.6], [56, 3], [68, 7.6], [75, 7.5], [86, 6], [98, 10], [104.5, 15], [111.8, 15]],
   // rewards off the main way: in the caves' side tunnel, under the causeway's arches, in the side lanes, at the Golden Flower's far end
   crates: [['su', -294, -117], ['su', -299, -142.5], ['su', -138, -31], ['su', -53, -25], ['su', -40, 35], ['su', -13, -37], ['su', 10, 73]],
   // out of the place (and put back): in the moat or the round pool, or off the streets among the houses
@@ -94,7 +104,7 @@ BK_PLACES.gondolin = {
   far(s, x, d) { const a = Math.atan2(x, s), r = Math.hypot(s, x), rg = 1 - Math.abs(Math.sin(s * .0102 + Math.sin(x * .0081) * 1.7 + 1)) * .5 - Math.abs(Math.sin(x * .0118 + Math.sin(s * .0093) * 1.9)) * .5, y = 62 + 175 * gcSS(0, 280, d) * (.2 + 1.15 * rg) + 22 * Math.sin(s * .031 + a) * Math.cos(x * .027) + 9 * Math.sin(s * .083) * Math.sin(x * .071);
     return [y, y < 95 ? [.66, .8, .5] : [.86, .82, .78]]; },
   // (the ground's colours; all three near 2: bare pale stone, for the city and under the steps; red alone near 2: rock underfoot, for the caves: see gcGround)
-  gcolAt(k, sl, y, s, x) { if (s < -284) { if (k !== 'm') return [1.9, .95, x < -14 ? .7 : .9]; } else if (k === 'p' || k === 's' || gcCR(s, x) < GC.WALL[0] + 2) return [2, 1.94, 1.8];
+  gcolAt(k, sl, y, s, x) { if (s < -284) { if (k !== 'm') return [1.9, .95, x < -14 ? .7 : .9]; } else if (k === 'p' || k === 's' || gcCR(s, x) < GC.WALL[0] + 2) return k === 'g' && gcGard(s, x) > 0 && gcRadD(s, x) > 3.4 ? [.86, 1.16, .62] : [2, 1.94, 1.8];
     if (k === 'w') return [.62, .9, .88]; if (k === 'c') return [1.02, .93, .8];
     const v = .5 + .5 * Math.sin(s * .023 + Math.sin(x * .031) * 2); return sl > 1 ? [1.02, .95, .86] : y > 30 ? [.68, .8, .5] : [.98 + .18 * v, 1.2 + .12 * v, .64 + .06 * v]; },
   groundMat: t => gcGround(t),
@@ -117,7 +127,7 @@ function gcCut(S, s, x, roof) {
 function gcNatural(s, x) {
   const n = gcN(s, x), rp = Math.hypot(s, x), rc = gcCR(s, x), ac = Math.atan2(x - GC.HC[1], s - GC.HC[0]), w = gcWob(ac);
   // Amon Gwareth: the city on its flat top, the cliff, the moat round its foot and the bank beyond
-  if (rc < GC.HILL[0] + w) return rc < GC.WALL[0] + 2 ? gcCity(this, s, x) : [GC.Y, 'g', false];
+  if (rc < GC.HILL[0] + w) return rc < GC.WALL[0] + 2 ? (gcCanals(this), gcCity(this, s, x)) : [GC.Y, 'g', false];
   if (rc < GC.HILL[1] + w) { const t = (rc - GC.HILL[0] - w) / (GC.HILL[1] - GC.HILL[0]); return [lerp(GC.Y, GC.BED, Math.pow(gcSS(0, 1, t), .8)), 'c', false]; }
   const mo = GC.MOAT + gcWob(ac * 1.3 + 2) * 1.4; let y = n, k = 'g';
   if (rc < mo + 12) { const bank = gcSS(mo - 4, mo + 1.5, rc); y = lerp(GC.BED, Math.max(-.2, n), bank); if (bank < .6) return [y, 'w', false]; }
@@ -140,7 +150,9 @@ function gcCity(S, s, x) {
   for (const c of S.courts) if (c.s > -70) near(c.id, Math.max(0, (bkOvalR(c, s, x) - 1) * (c.a + c.b) / 2), c.y);
   const H = GC.HALL, dh = Math.hypot(Math.max(H[0] - 3 - s, 0, s - H[1] - 6), Math.max(H[2] - 8 - x, 0, x - H[3] - 8)); if (dh < d2 + 3) { d2 = Math.min(d2, dh); y2 = Math.max(y2, 56); }
   const base = GC.Y + 30 * gcSS(-24, 88, s) * gcSS(112, 88, gcCR(s, x)); let y = base; if (d2 < 40) y = Math.max(y, y2 - 5.5 - d2 * .72); if (d2 < 12) y = Math.min(y, y2 - 4 + Math.max(0, d2 - 1.5) * .9);
-  if (d1 < 16) y = lerp(y1 - .05, y, gcSS(3.5, 16, d1) * (d2 < 4 ? gcSS(0, 3, d1) : 1)); y = Math.min(y, GC.Y + Math.max(0, 110.5 - gcCR(s, x)) * 2.2); return [y, 'g', false];
+  if (d1 < 16) y = lerp(y1 - .05, y, gcSS(3.5, 16, d1) * (d2 < 4 ? gcSS(0, 3, d1) : 1)); y = Math.min(y, GC.Y + Math.max(0, 110.5 - gcCR(s, x)) * 2.2);
+  if (S.CAN && S.CAN.length) { const [d, l] = gcCanalAt(S, s, x); if (d < 6) return d < GC_CAN[0] + 1.15 ? [l - 1.5, 'w', false] : [lerp(Math.max(l + .5, Math.min(y, l + 1.2)), y, gcSS(3.2, 6, d)), 'g', false]; }
+  return [y, 'g', false];
 }
 
 // =====================================================================
