@@ -13,14 +13,14 @@
 // spiral-wound towers (s, x, height; the two tallest keep their open lanterns); BAY: the deep water by the quay (s, x, radius); CAVE: the grotto
 // (s, x, its radii) and LEDGE: the ledge to it along the cliff's foot (its s, from x to x, the gaps to jump); MON: Ulmo's scrolls standing as monuments
 // (s, x, the top of their plinths, how high, which way they face); ROWS: the heights the houses' terraces follow round the headland
-const VN = { H: [16, -26], COVE: [-36, 2, 17], HALL: [46, -22, 34, 16, 15], SEA: 0, STREAM: [[80, 66], [40, 58], [12, 50], [-8, 44], [-16.5, 41.2]],
+const VN = { H: [16, -26], COVE: [-36, 2, 17], HALL: { F: [46, -22], W: 24, L: 34, H: 15, GH: 12, AP: 9 }, FY: 34, SEA: 0, STREAM: [[80, 66], [40, 58], [12, 50], [-8, 44], [-16.5, 41.2]],
   GORGE: [[-16.5, 41.2, 4, 2.6], [-23, 39, 3.6, 2.8], [-22, 28, 2.8, 3.6], [-24, 16, 2, 4.6], [-27.5, 6, 1.2, 6]],
-  TOWERS: [[-9, -1, 30], [0, -52, 40], [26, -46, 44], [40, -4, 38], [-16, -38, 26], [56, -42, 34]], BAY: [-52, -10, 8],
+  TOWERS: [[-9, -1, 30], [0, -52, 40], [26, -46, 44], [46.5, -6.8, 36], [-16, -38, 26], [46.5, -37.2, 42]], BAY: [-52, -10, 8],
   CAVE: [-38, -34.5, 4.6, 4.2], LEDGE: [-43.6, -19, -35.7, [[-25.6, -27.4], [-29.8, -31.6]]],
   MON: [[-16, -16.5, 15.5, 9, 2.4], [-15.5, -8, 16, 6.5, 3.4], [-2.4, -29.2, 18.6, 7, .6], [6.2, -25, 18.6, 7, .4]], ROWS: [6.5, 10.5, 14.5, 18.5, 22.5, 26.5, 30.5] };
 // the city's looks over the white city kit's: Vinyamar's warm stone, its roofs and caps all green, the windows dark (the city is empty), no gold
 const VN_PAL = { mar: [0xfff0d4, 0], hi: [0xfff8e8, 0], lo: [0xe8d4ac, 0], sh: [0xb4a486, 4], gold: [0xf6e8c8, 0], goldL: [0xfff4dc, 0], goldD: [0xdcc49c, 0], roof: [0x4e8a6a, 3], cone: [0x4e8a6a, 3],
-  glass: [0x34444a, 4], wood: [0xb08a60, 4], woodD: [0x7a5a3a, 4], green: [0x6aa84a, 4] };
+  glass: [0x34444a, 4], wood: [0xb08a60, 4], woodD: [0x7a5a3a, 4], green: [0x6aa84a, 4], door: [0xc0a080, 4], winG: [0xb89868, 7], ochre: [0xc9a45a, 4] };
 const vnSS = ngSS;
 const vnStreamD = (s, x) => { let d = 1e9; for (let i = 1; i < VN.STREAM.length; i++) d = Math.min(d, ngSeg(s, x, VN.STREAM[i - 1], VN.STREAM[i])); return d; };
 // the gorge: how far from its line, its floor and its half width there; nothing upstream of the lip, so the fall drops sheer
@@ -35,7 +35,7 @@ BK_PLACES.vinyamar = {
   water: { y: VN.SEA, shal: 0x5ec4bc, deep: 0x1e6a66, spec: 0x302418, shine: 30, fres: .1, glint: .2 }, farTrees: 1600, treeLine: 90, noUTTrees: true, dress: { clumps: 12, along: 0, woods: 22, tufts: 170, pine: .5 },
   leaf: [0x8ad8a0, 0xa8e070, 0x80d0b4, 0xc8e070],
   walks: [
-    { id: 'cliffA', hw: 2.1, edge: 'low', pts: [[-28, 63, 30], [-22, 56.5, 27], [-17.6, 52, 24.5], [-20.5, 45, 22]] },   // (coming onto the bridge in its line)
+    { id: 'cliffA', hw: 2.5, edge: 'low', pts: [[-28, 63, 30], [-22, 56.5, 27], [-17.6, 52, 24.5], [-20.5, 45, 22]] },   // (coming onto the bridge in its line)
     { id: 'cliffB', hw: 2.5, edge: 'low', pts: [[-25.5, 33, 22], [-26.8, 29.8, 22], [-29, 25, 17.5], [-32.5, 20.5, 10.5], [-36.5, 13.5, 3.5], [-36.5, 8, 1.5]] },
     { id: 'quay', hw: 2.7, edge: false, pts: [[-27, -6, 1.5], [-24.5, -12.5, 4.5], [-21.5, -18, 8], [-17.5, -22, 12], [-13, -23.5, 15.5], [-8.5, -21, 18]] },
     { id: 'flight1', hw: 3, edge: 'bal', pts: [[-4, -14, 18], [2, -27, 22], [8, -40, 26]] },
@@ -47,16 +47,17 @@ BK_PLACES.vinyamar = {
   ],
   courts: [
     { id: 'bastion', s: -26, x: 70, y: 30, a: 7.5, b: 7.5, p: 2, edge: 'bal' },
+    { id: 'abutNE', s: -20.1, x: 45.9, y: 22, a: 3.4, b: 3.4, p: 2.2, edge: 'low' }, { id: 'abutSW', s: -25.9, x: 32.1, y: 22, a: 3.4, b: 3.4, p: 2.2, edge: 'low' },   // (a landing at each end of the bridge, walled over the gorge)
     { id: 'quayc', s: -39, x: -12, y: 1.8, a: 5.5, b: 10, p: 3.2, edge: false },   // (the stone quay, before the cove's sand)
     { id: 'cove', s: -32, x: 3, y: 1.5, a: 10, b: 9, p: 2, k: 'l', pave: false, edge: false },
     { id: 'square', s: -4, x: -14, y: 18, a: 10, b: 10, p: 2.2, edge: false },
     { id: 'landing', s: 8, x: -40, y: 26, a: 5, b: 5, p: 2, edge: 'bal' },   // (the grand stair's landing, where it turns back)
-    { id: 'forecourt', s: 30, x: -22, y: 34, a: 12, b: 13, p: 2.4, edge: 'bal' },
+    { id: 'forecourt', s: 30, x: -22, y: 34, a: 15, b: 16, p: 3.2, edge: false },   // (broad and nearly square, as in its painting: its walls, cloisters and tracery are its own)
     { id: 'lookout', s: -8, x: -49.5, y: 20, a: 4.6, b: 5, p: 2.2, edge: 'bal' },
     { id: 'eastc', s: 15, x: 5, y: 22, a: 4.4, b: 4.8, p: 2.2, edge: false },
   ],
-  bridges: [{ s0: -20.5, x0: 45, s1: -25.5, x1: 33, y: 22, hw: 2.2, ia: 'the cliff path', ib: 'the way down' }],
-  plazas: [[-32, 3, 1.5, 10, [-38, 14]], [-4, -14, 18, 10, [-6.6, -29]], [30, -22, 34, 12, [40, -34]]],
+  bridges: [{ s0: -20.5, x0: 45, s1: -25.5, x1: 33, y: 22, hw: 2.6, ia: 'the cliff path', ib: 'the way down' }],
+  plazas: [[-32, 3, 1.5, 10, [-38, 14]], [-4, -14, 18, 10, [-6.6, -29]], [30, -22, 34, 12, [43, -22]]],
   way: [[-26, 70], [-28, 63], [-22, 56.5], [-17.6, 52], [-20.5, 45], [-25.5, 33], [-26.8, 29.8], [-29, 25], [-32.5, 20.5], [-36.5, 13.5], [-36.5, 8], [-33, 0], [-27, -6], [-24.5, -12.5], [-21.5, -18], [-17.5, -22], [-13, -23.5], [-8.5, -21], [-4, -14], [2, -27], [8, -40], [19, -34], [30, -22]],
   crates: [['su', -8.3, -51.6], ['su', 16.4, 6.6], ['su', -35.2, -34.5]],   // (the rewards: at the lookout, in the upper town's court, in the sea cave)
   // the ledge to the sea cave along the cliff's foot (two gaps in it to jump), in through the mouth to the grotto's back ledge
@@ -74,9 +75,11 @@ BK_PLACES.vinyamar = {
     if (land < 3 && rc > VN.COVE[2] - 2) land = lerp(-7, land, vnSS(0, 3, land));   // (the sea floor off the shore)
     if (rc < VN.COVE[2] + 1 && s < VN.COVE[0] - 6) land = Math.min(land, lerp(-4, 1.2, vnSS(VN.COVE[0] - 18, VN.COVE[0] - 8, s)));   // (the cove opening south to the sea)
     { const rb = Math.hypot((s - VN.BAY[0]) / 1.25, x - VN.BAY[1]); if (rb < VN.BAY[2] + 8) land = Math.min(land, lerp(-3.2, land, vnSS(VN.BAY[2], VN.BAY[2] + 8, rb))); }   // (deep by the quay, for ships)
+    { const A = [8, -40], ls = 8.6, lx = 7, t = clamp(((s - A[0]) * ls + (x - A[1]) * lx) / (ls * ls + lx * lx), 0, 1), e = Math.hypot(s - A[0] - ls * t, x - A[1] - lx * t); if (e < 15) land = Math.min(land, lerp(21.5 + 8 * t, land, vnSS(4.5, 15, e))); }   // (the grand stair's last flight standing clear of the hill, on its walls)
+    let pl = false; { const u = s - VN.HALL.F[0], v = Math.abs(x - VN.HALL.F[1]); if (u > -6 && v < 24) { const f = vnSS(24, 15, v) * vnSS(-6, 0, u); if (f > 0) { land = Math.max(land, lerp(land, VN.FY + .3 + 14 * vnSS(46, 58, u) * vnSS(16, 6, v), f)); pl = f > .05; } } }   // (solid ground under the hall, rising behind it towards Mount Taras)
     const cv = vnCave(s, x, land); if (cv !== null) land = cv;
-    const kind = land < .3 ? 'w' : cv !== null && land > 4 ? 'k' : rc < VN.COVE[2] + 2 && land < 3.5 ? 'r' : land > 4 && rH < 58 ? 'c' : 'g';
-    return [land, kind, cv === null && rH < 58 && land > 3];
+    const kind = land < .3 ? 'w' : cv !== null && land > 4 || vnGorge(s, x)[0] < vnGorge(s, x)[2] + 2.5 && s > -30 ? 'k' : rc < VN.COVE[2] + 2 && land < 3.5 ? 'r' : land > 4 && rH < 58 ? 'c' : 'g';
+    return [land, kind, cv === null && !pl && rH < 58 && land > 3];
   },
   // beyond the level: the mountains of Nevrast inland (north and east) with falls and cloud; the sea west and south
   far(s, x, d) {
@@ -228,14 +231,79 @@ function vnBuild(K) {
         C.put(k, s, x, hy - .15, a, 1, 1 + (kn % 3) * .06, f, [0xffffff, 0xfff4e6, 0xf6f0e6][kn % 3]); { const [p, q] = fwd(a, -Math.min(d, 9) * .25); keep(s + p, x + q, Math.min(w, d * .5) / 2 + .2, 'c'); } n++; kn++; l += w + (kn % 4 === 0 ? 2.6 : .25); } }
     S.nHouses = n; }
 
-  // Turgon's hall: long, a steep green roof, tall pointed windows, a great arched door facing the forecourt, towers at its ends with green caps
-  const prism = new THREE.Shape(); prism.moveTo(-.5, 0); prism.lineTo(.5, 0); prism.lineTo(0, .7); prism.lineTo(-.5, 0); const roofG = new THREE.ExtrudeGeometry(prism, { depth: 1, bevelEnabled: false }); roofG.translate(0, 0, -.5);
-  { const [s, x, len, dep, h] = VN.HALL, y0 = 34 - .2, sF = s - dep / 2;
-    wall(sF, x - len / 2, sF, x + len / 2, y0 - 6, h + 6, 1.6, { blind: [[len / 2, 2.6, 16, 'point', K.doorM], ...[-11, -6, 6, 11].map(o => [len / 2 + o, 1.3, 15, 'point'])], bands: [6.6, h + 5.4], cap: true });   // (the great arched door into the hall, tall pointed windows either side)
-    wall(sF + dep, x - len / 2, sF + dep, x + len / 2, y0 - 6, h + 6, 1.6, { bands: [h + 5.4], cap: true }); for (const sd of [-1, 1]) wall(sF, x + sd * len / 2, sF + dep, x + sd * len / 2, y0 - 6, h + 6, 1.6, { bands: [h + 5.4], cap: true });
-    const q = tw(s, x, 0), rf = part(roofG, roofM, scene, q.x, y0 + h, q.z, dep + 2.2, dep * .95, len + 1.4); rf.rotation.y = PI / 2;
-    K.gable(sF, x - 4, sF, x + 4, y0 + h, 7, 1.4); for (const sd of [-1, 1]) { K.roundTower(s, x + sd * (len / 2 + 2.4), y0 - 6, h + 12, 3.2, { wins: 4 }); scroll(sF - .9, x + sd * 4.4, y0 + h + .2, 1.8, PI); }
-    glow(sF - .5, x, y0 + 4, 0xffd890, 8, .25); }
+  // --- Turgon's hall after the forecourt painting and the plan: its gable front to the forecourt, running back north to a rounded apse set against the rising
+  //     ground under Mount Taras. The porch with its three pointed doorways (the middle one the way in), the great traceried window over it with a rose in its
+  //     head, buttresses between the bays each topped by a slender pinnacle ending in Ulmo's scroll, cresting up the gable's edges, scrolls at its feet and peak;
+  //     five bays of tall two-light windows down each side, a steep green roof with a carved ridge; the windows glowing faintly from within (all one piece of
+  //     the city's stonework). Local to it: x east, z south (its front at z 0), y from its floor
+  { const { F, W, L, H, GH, AP } = VN.HALL, hw = W / 2, th = 1.2, Y = VN.FY, GL = [], P_ = (lx, lz) => [F[0] - lz, F[1] + lx];
+    C.piece(M => {
+      const shp = (outline, holes) => { const sh = new THREE.Shape(); sh.moveTo(...outline[0]); for (const p of outline.slice(1)) sh.lineTo(...p); for (const [cx, y0, w, h] of holes) { const pts = mgArchPts(w, h, 6), p = new THREE.Path(); p.moveTo(cx + pts[0][0], y0 + pts[0][1]); for (const q of pts.slice(1)) p.lineTo(cx + q[0], y0 + q[1]); sh.holes.push(p); } return sh; };
+      const slab = (outline, holes, d, L_, x = 0, y = 0, z = 0, ry = 0) => M.at(new THREE.ExtrudeGeometry(shp(outline, holes), { depth: d, bevelEnabled: false, curveSegments: 3 }).translate(0, 0, -d), L_, x, y, z, 1, 1, 1, ry);
+      const fill = (cx, y0, w, h, z, L_, ry = 0) => M.at(mgArchFill(w, h), L_, cx, y0, z, 1, 1, 1, ry), ring = (cx, y0, w, h, t, d, z, ry = 0) => M.at(mgArchRing(w, h, t, d), 'hi', cx, y0, z, 1, 1, 1, ry);
+      const scr = (x, y, z, k, ry = 0) => M.at('scroll', 'hi', x, y, z, k, k, k, ry), pin = (x, y, z, k = 1) => { M.at('cyl', 'hi', x, y, z, .42 * k, 2.2 * k, .42 * k); M.at('cone', 'hi', x, y + 2.2 * k, z, .5 * k, 1.4 * k, .5 * k); scr(x, y + 3.4 * k, z, 1.15 * k); };
+      // the front, and the great window over the porch: three lights under a rose, glowing; the doors behind the porch
+      const GW = [0, 9.8, 3, 10.4]; slab([[-hw, -4], [hw, -4], [hw, H], [0, H + GH], [-hw, H]], [[0, 0, 2, 8], [-5, 0, 1.25, 6], [5, 0, 1.25, 6], GW, [-10.3, 1.4, .72, 5.2], [10.3, 1.4, .72, 5.2], [-10.3, 9.4, .72, 4.6], [10.3, 9.4, .72, 4.6]], th, 'mar');
+      fill(0, GW[1], GW[2], GW[3], -th + .15, 'winG'); ring(0, GW[1], GW[2], GW[3], .42, .5, -.1); for (const x of [-1, 1]) M.at('box', 'hi', x, GW[1], -.4, .2, 6.2, .3); for (const x of [-2, 0, 2]) ring(x, GW[1] + 3.8, .78, 2.4, .14, .26, -.35);
+      { const ry_ = GW[1] + 7.5, r = 1.45; M.at(new THREE.TorusGeometry(r, .16, 6, 24), 'hi', 0, ry_, -.35); for (let k = 0; k < 8; k++) M.at('box', 'hi', 0, ry_, -.35, .12, r, .12, 0, 0, k / 8 * TAU); M.at(new THREE.TorusGeometry(.5, .12, 6, 16), 'hi', 0, ry_, -.3); }
+      for (const [x, w, h] of [[0, 2, 8], [-5, 1.25, 6], [5, 1.25, 6]]) { fill(x, 0, w, h, -th * .6, 'door'); ring(x, 0, w, h, .32, .3, .05); M.at('box', 'woodD', x, 0, -th * .6 + .05, .1, h * .82, .08); }
+      for (const x of [-10.3, 10.3]) for (const [y, h] of [[1.4, 5.2], [9.4, 4.6]]) { fill(x, y, .72, h, -th + .15, 'winG'); ring(x, y, .72, h, .2, .3, 0); }
+      // the porch: three pointed doorways, a gable over the middle one, buttresses at its corners with pinnacles and scrolls
+      const PD = 3.6; slab([[-7, -4], [7, -4], [7, 9.4], [-7, 9.4]], [[0, 0, 2, 8], [-5, 0, 1.25, 6], [5, 0, 1.25, 6]], .8, 'mar', 0, 0, PD); for (const [x, w, h] of [[0, 2, 8], [-5, 1.25, 6], [5, 1.25, 6]]) { ring(x, 0, w, h, .45, .4, PD + .1); }
+      for (const sd of [-1, 1]) { M.at('box', 'mar', sd * 6.6, -4, PD / 2, .8, 13.4, PD); M.at('box', 'hi', sd * 7.4, -4, PD - .4, 1, 15.2, 1); pin(sd * 7.4, 11.2, PD - .4, .9); }
+      M.at('box', 'hi', 0, 9.3, PD / 2, 14.6, .45, PD + .4); wcGable(M, 0, 9.7, PD + .15, 6.6, 3.9, .7); scr(0, 13.7, PD - .1, 1.4); for (let x = -6.4; x <= 6.41; x += 1.6) M.at('spike', 'hi', x, 9.75, PD + .1, .12, .6, .12);
+      // the buttresses between the front's bays and at its corners, pinnacles ending in scrolls; cresting up the gable, scrolls at its feet and peak
+      for (const x of [-12.4, -8.6, 8.6, 12.4]) { M.at('box', 'hi', x, -4, .8, 1.3, 9 + 4, 1.6); M.at('box', 'mar', x, 9, .55, 1.1, H - 9 + 2.2, 1.1); pin(x, H + 2.2, .55, Math.abs(x) > 10 ? 1.1 : .95); }
+      for (const sd of [-1, 1]) { for (let k = 1; k < 9; k++) { const t = k / 9, x = sd * hw * (1 - t), y = H + GH * t + .55; M.at('spike', 'hi', x, y, -.3, .14, .7, .14); M.at('ball', 'hi', x, y + .05, -.3, .16); } scr(sd * (hw + .3), H + .2, .25, 1.6, sd > 0 ? 0 : Math.PI); }
+      scr(0, H + GH + .3, -.4, 2.4); M.at('box', 'hi', 0, H - .4, -.4, W + .6, .5, .9);
+      // the back gable over the apse, plain; the side walls in five bays, a two-light window in each under a little rose, buttresses between with scrolls
+      slab([[-hw, -4], [hw, -4], [hw, H], [0, H + GH], [-hw, H]], [], th, 'mar', 0, 0, -L, Math.PI);
+      const nb = 5, bay = (L - 2.4) / nb; for (const sd of [-1, 1]) { const ry = sd * Math.PI / 2;
+        M.at('box', 'mar', sd * (hw - th / 2), -4, -L / 2, th, 8.4, L); M.at('box', 'hi', sd * (hw + .1), H - .5, -L / 2, .9, .55, L + .4); M.at('box', 'hi', sd * (hw + .05), 4.15, -L / 2, .7, .3, L);
+        for (let k = 0; k < nb; k++) { const z = -1.2 - (k + .5) * bay; M.at(wcPlate(+bay.toFixed(2), H - 4.4, 1.55, 8.6, th), 'mar', sd * hw, 4.4, z, 1, 1, 1, ry); fill(sd * (hw - th + .3), 4.4, 1.55, 8.6, z, 'winG', ry); M.at('box', 'hi', sd * (hw - .35), 4.4, z, .4, 5.6, .2); for (const o of [-.78, .78]) ring(sd * (hw - .4), 4.4 + 3.4, .66, 2.2, .12, .3, z + o, ry); M.at(new THREE.TorusGeometry(.5, .11, 6, 16), 'hi', sd * (hw - .35), 4.4 + 6.9, z, 1, 1, 1, ry); }
+        for (let k = 0; k <= nb; k++) { const z = -1.2 - k * bay; M.at('box', 'hi', sd * (hw + .7), -4, z, 1.6, 4 + H * .55, 1.1); M.at('box', 'mar', sd * (hw + .45), H * .55, z, 1.1, H * .45 + 1.6, .95); pin(sd * (hw + .45), H + 1.6, z, .85); } }
+      // the roof: steep, green, its ridge carved; the apse's half-cone below it
+      { const ta = Math.atan2(GH, hw), u = (hw + 1) / 2; for (const sd of [-1, 1]) M.at('box', 'roof', sd * u, H + GH - u * Math.tan(ta) + .05, -L / 2 + .3, (hw + 1) / Math.cos(ta) + .3, .45, L + 1.4, 0, 0, -sd * ta);
+        M.at('box', 'hi', 0, H + GH + .1, -L / 2 + .3, .5, .45, L + 1.6); for (let z = .4; z > -L; z -= 1.3) { M.at('spike', 'hi', 0, H + GH + .5, z, .13, .8, .13); M.at('ball', 'hi', 0, H + GH + .55, z, .15); } }
+      { const n = 7, r = AP; for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI, a1 = (k + 1) / n * Math.PI, am = (a0 + a1) / 2, w = 2 * r * Math.sin(Math.PI / n / 2) + .1, x = Math.cos(am) * r * Math.cos(Math.PI / n / 2), z = -L - Math.sin(am) * r * Math.cos(Math.PI / n / 2), ry = Math.atan2(Math.cos(am), -Math.sin(am));   /* (facing out from the apse) */
+          M.at(wcPlate(+w.toFixed(2), H + 4, .55, 11, 1), 'mar', x, -4, z, 1, 1, 1, ry); fill(x - Math.sin(ry) * .7, 2.2, .55, 8.8, z - Math.cos(ry) * .7, 'winG', ry); if (k) { M.at('box', 'hi', Math.cos(a0) * (r + .4), -4, -L - Math.sin(a0) * (r + .4), 1, H + 4.6, 1, -a0); pin(Math.cos(a0) * (r + .4), H + .6, -L - Math.sin(a0) * (r + .4), .8); } }
+        M.at(new THREE.LatheGeometry([[r + .9, 0], [r * .7, 3.2], [r * .38, 6.2], [0, 8.6]].map(p => new THREE.Vector2(...p)), 14, Math.PI / 2, Math.PI), 'roof', 0, H - .1, -L); }
+    }, F[0], F[1], Y, Math.PI);
+    // the hall solid, its porch too; the windows' glow from within, in one batch
+    B.push([F[0], F[0] + L + AP, F[1] - hw - .8, F[1] + hw + .8, Y + H, 'wall', Y - 4], [F[0] - 3.9, F[0], F[1] - 7.6, F[1] + 7.6, Y + 9.5, 'wall', Y - 4]);
+    for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) GL.push([F[0] + 1.2 + (k + .5) * (L - 2.4) / 5, F[1] + sd * (hw + .6), Y + 9, 5.5, 0xffd8a0, .22]);
+    GL.push([F[0] - .4, F[1], Y + 15, 9, 0xffd8a0, .26]); K.S.hallGlow = mgGlows(GL, C.c0); }
+  // --- the forecourt after its painting: paved in courses, Ulmo's spirals inlaid in gold-ochre with ribbons curving from them to the stair and the door;
+  //     a balustrade of pierced pointed tracery along its open south side with a scroll on every post; cloisters of pointed arches on slender columns down
+  //     its west side, the city and the sea through them, and its east, green lean-to roofs over them, their floor the court's. Its walls below are the kit's
+  { const fc = CRT('forecourt'), y = fc.y, ring = ringPts(fc), M = C.st(fc.s, fc.x), P3 = (s, x, yy) => [-x, yy, s], other = p => { for (const d of [.8, 1.6, 2.6]) { const q = bkPadExact(S, p[0] + p[2] * d, p[1] + p[3] * d); if (q && q[2] !== 'forecourt') return true; } return !!bkOnBridge(S, p[0] + p[2] * 1.2, p[1] + p[3] * 1.2); };
+    edgeWalls(ring.map(p => [p[0], p[1], p[2], p[3], y]), 'forecourt', () => y, () => 'none');
+    const along = (pts, st) => { const o = [], L_ = [0]; for (let i = 1; i < pts.length; i++) L_.push(L_[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const T = L_[L_.length - 1], n = Math.max(1, Math.round(T / st)); for (let k = 0; k <= n; k++) { const l = k / n * T; let i = 1; while (i < pts.length - 1 && L_[i] < l) i++; const f = clamp((l - L_[i - 1]) / (L_[i] - L_[i - 1] || 1), 0, 1), A = pts[i - 1], Bq = pts[i], ns = lerp(A[2], Bq[2], f), nx = lerp(A[3], Bq[3], f), m = Math.hypot(ns, nx) || 1; o.push([lerp(A[0], Bq[0], f), lerp(A[1], Bq[1], f), ns / m, nx / m]); } return o; };
+    const solidAt = (s, x, r, top) => B.push([s - r, s + r, x - r, x + r, top, 'wall', y - 2]);
+    // a stretch of the pierced tracery balustrade between two points on the edge (o: how far in from it)
+    const tracery = (a, b, o = .3) => { const as = a[0] - a[2] * o, ax = a[1] - a[3] * o, bs = b[0] - b[2] * o, bx = b[1] - b[3] * o, l = Math.hypot(bs - as, bx - ax); if (l < .5) return; const h = Math.atan2(bx - ax, bs - as) + Math.PI / 2, ms = (as + bs) / 2, mx = (ax + bx) / 2, n = Math.max(1, Math.round(l / .72));
+      C.at('box', 'hi', ms, mx, y, l + .02, .2, .46, h); C.at('box', 'hi', ms, mx, y + .96, l + .06, .18, .4, h); for (let k = 0; k < n; k++) { const f = (k + .5) / n; C.at(wcPlate(+(l / n + .01).toFixed(2), .78, l / n * .28, .66, .14), 'mar', lerp(as, bs, f), lerp(ax, bx, f), y + .18, 1, 1, 1, h); }
+      for (let u = 0; u <= l; u += .7) solidAt(lerp(as, bs, u / l), lerp(ax, bx, u / l), .28, y + 1.2); };
+    const post = (p, o = .3, k = 1) => { const s = p[0] - p[2] * o, x = p[1] - p[3] * o, h = Math.atan2(p[3], p[2]); C.at('box', 'hi', s, x, y, .46, 1.18, .46, h); C.at('box', 'hi', s, x, y + 1.14, .56, .14, .56, h); C.at('scroll', 'hi', s, x, y + 1.24, .78 * k, .78 * k, .78 * k, h + Math.PI / 2); solidAt(s, x, .3, y + 1.4); };
+    // the cloisters: a row of columns along the edge and one 4.6 m in, pointed arches between, a lean-to roof sloping to the court
+    const cloister = (pts, open) => { const out = along(pts, 2.9), D = 4.6, top = 4.7; out.forEach((p, i) => { const s = p[0] - p[2] * .35, x = p[1] - p[3] * .35, is = p[0] - p[2] * (D + .35), ix = p[1] - p[3] * (D + .35);
+        wcCol(M, -x, y, s, top - .3, .24); wcCol(M, -ix, y, is, top - .6, .22); solidAt(s, x, .3, y + 4); solidAt(is, ix, .3, y + 4); if (i === 0 || i === out.length - 1) for (const [a, b] of [[s, x], [is, ix]]) C.at('scroll', 'hi', a, b, y + top + .45, 1.1, 1.1, 1.1, Math.atan2(p[3], p[2]) + Math.PI / 2);
+        if (!i) return; const q = out[i - 1], qs = q[0] - q[2] * .35, qx = q[1] - q[3] * .35, qis = q[0] - q[2] * (D + .35), qix = q[1] - q[3] * (D + .35), bw = Math.hypot(s - qs, x - qx), iw = Math.hypot(is - qis, ix - qix), ho = Math.atan2(p[3] + q[3], p[2] + q[2]);
+        C.at(wcPlate(+(bw + .02).toFixed(2), top - .1, bw * .36, top - .8, .34), 'mar', (s + qs) / 2, (x + qx) / 2, y, 1, 1, 1, ho); C.at(wcPlate(+(iw + .02).toFixed(2), top - .4, iw * .35, top - 1.1, .3), 'mar', (is + qis) / 2, (ix + qix) / 2, y, 1, 1, 1, ho + Math.PI);
+        const cs = (s + qs + is + qis) / 4, cx = (x + qx + ix + qix) / 4; C.at('box', 'roof', cs, cx, y + top - .05, bw + .3, .3, D + 1.4, ho, -Math.atan(.8 / D)); C.at('box', 'hi', (s + qs) / 2, (x + qx) / 2, y + top - .25, bw + .08, .34, .62, ho); C.at('box', 'hi', (is + qis) / 2, (ix + qix) / 2, y + top - .65, iw + .08, .3, .5, ho);
+        if (open) tracery([qs, qx, q[2], q[3]], [s, x, p[2], p[3]], 0); else { C.at(wcPlate(+(bw + .02).toFixed(2), top - .1, .01, .01, .3), 'lo', (s + qs) / 2 + p[2] * .25, (x + qx) / 2 + p[3] * .25, y, 1, 1, 1, ho); for (let u = 0; u <= 1; u += .25) solidAt(lerp(qs, s, u), lerp(qx, x, u), .3, y + 4); } }); };
+    const W_ = ring.filter(p => p[3] < -.74 && p[0] > 20 && p[0] < 43.2 && !other(p)).sort((a, b) => a[0] - b[0]), E_ = ring.filter(p => p[3] > .74 && p[0] > 18 && p[0] < 43.2 && !other(p)).sort((a, b) => a[0] - b[0]);
+    if (W_.length > 4) cloister(W_, true); if (E_.length > 4) cloister(E_, false);
+    // the south side and its corners, open over the city: the tracery, posts every two metres and more
+    { const inC = p => W_.includes(p) || E_.includes(p); let run = []; const done = () => { if (run.length > 2) { const ps = along(run, 2.3); ps.forEach((p, i) => { post(p); if (i) tracery(ps[i - 1], p); }); } run = []; };
+      const order = ring.map((p, i) => i), start = ring.findIndex(p => p[2] > .9); for (let k = 0; k < ring.length; k++) { const p = ring[(start + k) % ring.length]; if (p[2] > .25 || inC(p) || other(p)) done(); else run.push(p); } done(); }
+    // Ulmo's spirals in the paving, and the ribbons linking them to the stair and the door
+    const strip = (pts, w) => M.loft(pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ns = -(b[1] - a[1]) / l * w / 2, nx = (b[0] - a[0]) / l * w / 2; return [P3(p[0] + ns, p[1] + nx, y + .12), P3(p[0] - ns, p[1] - nx, y + .12)]; }), ['ochre']);
+    const roundel = (cs, cx, R, a0) => { const sp = []; for (let k = 0; k <= 150; k++) { const t = k / 150, a = a0 + t * 2.6 * TAU, r = R * .9 * (1 - t * .92); sp.push([cs + Math.cos(a) * r, cx + Math.sin(a) * r]); } strip(sp, .2); const rg = []; for (let k = 0; k <= 64; k++) { const a = k / 64 * TAU; rg.push([cs + Math.cos(a) * R, cx + Math.sin(a) * R]); } strip(rg, .26); const r2 = rg.map(([s, x]) => [cs + (s - cs) * 1.12, cx + (x - cx) * 1.12]); strip(r2, .1); };
+    const curve = (ctl, n = 60) => { const c = new THREE.CatmullRomCurve3(ctl.map(([s, x]) => new V3(s, 0, x))); return Array.from({ length: n + 1 }, (_, k) => { const p = c.getPointAt(k / n); return [p.x, p.z]; }); };
+    const ribbon = (ctl) => { const P_ = curve(ctl), N_ = P_.map((p, i) => { const a = P_[Math.max(0, i - 1)], b = P_[Math.min(P_.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }); for (const o of [-.38, .38]) strip(P_.map((p, i) => [p[0] + N_[i][0] * o, p[1] + N_[i][1] * o]), .12); };
+    const R1 = [22.5, -28, 2.6], R2 = [33.5, -14.5, 2.3], R3 = [37, -29.5, 2.9]; for (const [s, x, r] of [R1, R2, R3]) roundel(s, x, r, s * .7);
+    ribbon([[17.4, -32.4], [19.6, -30.4], [R1[0] - 1.6, R1[1] - 1.9]]); ribbon([[R1[0] + 2, R1[1] + 1.6], [27, -23.5], [32, -22], [37.5, -22], [42.2, -22]]); ribbon([[27.6, -23.3], [29.8, -19], [R2[0] - 1.9, R2[1] - 1.2]]); ribbon([[33.4, -22.1], [34.4, -25.5], [R3[0] - 1.6, R3[1] + 2.3]]); }
   // the cove: the old wooden pier, broken, on its south side; boats drawn up on the sand; a line of posts along the beach, ropes sagging between them
   const wood = lam(0x8a6a48, { emissive: 0x140c06 });
   { const [s0, x0, len, a] = [-45, 12, 12, -PI * .45]; for (let u = 0; u < len; u += .9) { if (Math.random() < .3 || u > 5 && u < 7.4) continue; const s = s0 + Math.cos(a) * u, x = x0 + Math.sin(a) * u, pl = box(s, x, 1.1 - (u > 7.4 ? .25 : 0), 2.6, .18, .8, wood, a); pl.rotation.z = rand(-.08, .08); }
