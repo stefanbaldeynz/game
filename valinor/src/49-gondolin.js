@@ -103,11 +103,11 @@ BK_PLACES.gondolin = {
   coarse(s, x) { return Math.hypot(s, x) > GC.PLAIN + 45 && !(s < -225 && x < 40) ; },
   natural: gcNatural,
   far(s, x, d) { const a = Math.atan2(x, s), r = Math.hypot(s, x), rg = 1 - Math.abs(Math.sin(s * .0102 + Math.sin(x * .0081) * 1.7 + 1)) * .5 - Math.abs(Math.sin(x * .0118 + Math.sin(s * .0093) * 1.9)) * .5, y = 62 + 175 * gcSS(0, 280, d) * (.2 + 1.15 * rg) + 22 * Math.sin(s * .031 + a) * Math.cos(x * .027) + 9 * Math.sin(s * .083) * Math.sin(x * .071);
-    return [y, y < 95 ? [.66, .8, .5] : [.86, .82, .78]]; },
+    return [y, y < 95 ? [.66, .82, .48] : [1.02, .86, .7]]; },
   // (the ground's colours; all three near 2: bare pale stone, for the city and under the steps; red alone near 2: rock underfoot, for the caves: see gcGround)
   gcolAt(k, sl, y, s, x) { if (s < -284) { if (k !== 'm') return [1.9, .95, x < -14 ? .7 : .9]; } else if (k === 'p' || k === 's' || gcCR(s, x) < GC.WALL[0] + 2) return k === 'g' && gcGard(s, x) > 0 && gcRadD(s, x) > 3.4 ? [.86, 1.16, .62] : [2, 1.94, 1.8];
     if (k === 'w') return [.62, .9, .88]; if (k === 'c') return [1.02, .93, .8];
-    const v = .5 + .5 * Math.sin(s * .023 + Math.sin(x * .031) * 2); return sl > 1 ? [1.02, .95, .86] : y > 30 ? [.68, .8, .5] : [.98 + .18 * v, 1.2 + .12 * v, .64 + .06 * v]; },
+    const v = .5 + .5 * Math.sin(s * .023 + Math.sin(x * .031) * 2); return sl > 1 ? (y > 12 ? [.96, .84, .74] : [1.02, .95, .86]) : y > 26 ? [.66, .86, .46] : [1.06 + .18 * v, 1.38 + .14 * v, .66 + .08 * v]; },
   groundMat: t => gcGround(t),
   prep() { gcTextures(); this.groundTex = TX.meadow; this.paveTex = TX.gcPave; this.paveRings = true; this.stoneTex = TX.gcStone; },
   build: K => gcBuild(K),
@@ -129,6 +129,7 @@ function gcNatural(s, x) {
   const n = gcN(s, x), rp = Math.hypot(s, x), rc = gcCR(s, x), ac = Math.atan2(x - GC.HC[1], s - GC.HC[0]), w = gcWob(ac);
   // Amon Gwareth: the city on its flat top, the cliff, the moat round its foot and the bank beyond
   if (rc < GC.HILL[0] + w) return rc < GC.WALL[0] + 2 ? (gcCanals(this), gcCity(this, s, x)) : [GC.Y, 'g', false];
+  const nf = 1 - gcSS(.03, .085, gcFallD(this, ac));   /* (where a fall comes down, the cliff drops sheer) */ if (nf > 0 && rc < GC.HILL[1] + w && rc > GC.HILL[0] - 1) { const t = (rc - GC.HILL[0] - .6) / lerp(GC.HILL[1] - GC.HILL[0], 2.4, nf); if (rc > GC.HILL[0] + .4) return [lerp(GC.Y - 2, GC.BED, gcSS(0, 1, t)), 'c', false]; }
   if (rc < GC.HILL[1] + w) { const t = (rc - GC.HILL[0] - w) / (GC.HILL[1] - GC.HILL[0]); return [lerp(GC.Y, GC.BED, Math.pow(gcSS(0, 1, t), .8)), 'c', false]; }
   const mo = GC.MOAT + gcWob(ac * 1.3 + 2) * 1.4; let y = n, k = 'g';
   if (rc < mo + 12) { const bank = gcSS(mo - 4, mo + 1.5, rc); y = lerp(GC.BED, Math.max(-.2, n), bank); if (bank < .6) return [y, 'w', false]; }
@@ -165,7 +166,7 @@ function gcCity(S, s, x) {
 function gcGround(t) {
   const m = slopeGround(t, TX.ngRock, 1 / 12, BK_PLACES.gondolin.snowY), was = m.onBeforeCompile, mine = { value: TX.rrRock };   /* (and in the caves the mines' own rock, its colours marked by less blue) */
   m.onBeforeCompile = sh => { was(sh); sh.uniforms.mineMap = mine; sh.fragmentShader = 'uniform sampler2D mineMap;\n' + sh.fragmentShader.replace('diffuseColor *= texelColor;', `float gP = smoothstep(.95, 1.3, vColor.b), gR = smoothstep(1.28, 1.55, vColor.r) * (1.0 - gP);
-      if (gR > .01 && vColor.b < .82) { vec3 mr = (texture2D(mineMap, vWP.zy / 8.0) * bw.x + texture2D(mineMap, vWP.xz / 8.0) * bw.y + texture2D(mineMap, vWP.xy / 8.0) * bw.z).rgb; rk.rgb = mr * mix(vec3(1.06, .98, 1.14), vec3(1.5, 1.36, 1.46), smoothstep(.6, .9, vWN.y)); } texelColor.rgb = mix(texelColor.rgb, rk.rgb * vec3(.56, 1.1, 1.16), gR); texelColor.rgb = mix(texelColor.rgb, vec3(.43, .42, .4) * (.9 + .16 * rk.r), gP);
+      if (gR > .01 && vColor.b < .82) { vec3 mr = (texture2D(mineMap, vWP.zy / 8.0) * bw.x + texture2D(mineMap, vWP.xz / 8.0) * bw.y + texture2D(mineMap, vWP.xy / 8.0) * bw.z).rgb; rk.rgb = mr * mix(vec3(1.06, .98, 1.14), vec3(1.5, 1.36, 1.46), smoothstep(.6, .9, vWN.y)); } texelColor.rgb = mix(texelColor.rgb, rk.rgb * vec3(.56, 1.1, 1.16), gR); texelColor.rgb = mix(texelColor.rgb, vec3(.43, .42, .4) * (.9 + .16 * rk.r), gP); texelColor.rgb *= 1.0 - 1.5 * gP * (1.0 - gP) - .9 * gR * (1.0 - gR) * step(.8, vColor.g);
       diffuseColor *= texelColor;`); };
   m.customProgramCacheKey = () => 'gcGround'; return m;
 }

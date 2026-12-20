@@ -8,7 +8,7 @@
 // =====================================================================
 const GC_TUN = ['t1', 't2', 't3', 't4', 't5', 't6'];
 function gcCaves(K) {
-  const { S, L, B, at, sky, BKT, glow } = K, PI = Math.PI, rock = rockMat({ size: 8, color: 0x9c958a, side: THREE.DoubleSide }), wood = surf(TX.rrWood, { sky, color: 0xe8d4b8, rough: .85, bump: 2.6, env: .1 }), iron = lam(0x3a3634), court = id => S.courts.find(c => c.id === id), rib = id => S.RIB.find(R => R.id === id);
+  const first = scene.children.length, { S, L, B, at, sky, BKT, glow } = K, PI = Math.PI, rock = rockMat({ size: 8, color: 0x9c958a, side: THREE.DoubleSide }), wood = surf(TX.rrWood, { sky, color: 0xe8d4b8, rough: .85, bump: 2.6, env: .1 }), iron = lam(0x3a3634), court = id => S.courts.find(c => c.id === id), rib = id => S.RIB.find(R => R.id === id);
   L.glows = L.glows || []; const light = (s, x, y, c, i) => L.glows.push({ p: tw(s, x, y), c, i }), inst = (g, m, l) => { if (l.length) { const im = instanced(g, m, l); im.receiveShadow = true; im.userData.noCast = true; } }, tunnel = (s, x) => bkPad(S, s, x);
   const dir = (R_, i) => { const a = R_.pts[Math.max(0, i - 1)], b = R_.pts[Math.min(R_.pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   // --- the roof: the rock arching over it all, meeting the walls
@@ -38,7 +38,7 @@ function gcCaves(K) {
     const line = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .5); return Array.from({ length: n + 1 }, (_, k) => [lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n), a[2]]); }, e = (id, k) => { const p = rib(id).pts; return p[k ? p.length - 1 : 0]; };
     lay([...line([-306, -152, 13], e('t3', 0)), ...rib('t3').pts, ...line(e('t3', 1), [-326, -84, 9]), ...line([-326, -84, 9], e('t5', 0)), ...rib('t5').pts]); inst(GEO_BOX, iron, rl); inst(GEO_BOX, wood, sl); }
   { const barrelM = surf(TX.rrBarrel, { sky, rough: .7, bump: 2 }), crateM = surf(TX.rrCrate, { sky, rough: .8, bump: 2.2 }), plate = surf(TX.rrPlate, { sky, color: 0x9a8a78, rough: .6, metal: .3, bump: 2 }), bG = new THREE.CylinderGeometry(.55, .55, 1.3, 12), wG = new THREE.CylinderGeometry(.24, .24, .1, 12);
-    for (const [k, s, x, h] of [['barrel', -307, -257], ['barrel', -308.6, -258.2], ['crate', -320, -257], ['crate', -318.6, -258.6], ['cart', -322, -249, 1], ['crate', -315, -163], ['barrel', -313.5, -162], ['cart', -316, -141, .9], ['cart', -335.6, -86, .4], ['cart', -318, -77.5, 2.2], ['barrel', -320, -93], ['crate', -318.4, -92], ['barrel', -334, -76.5], ['crate', -335, -78.4]]) { const y = at(s, x), q = tw(s, x, y); if (k !== 'cart') B.push([s - .7, s + .7, x - .7, x + .7, y + 1.4, 'wall', y - 1]); else B.push([s - 1, s + 1, x - 1, x + 1, y + 1.4, 'wall', y - 1]);
+    for (const [k, s, x, h] of [['barrel', -307, -257], ['barrel', -308.6, -258.2], ['crate', -320, -257], ['crate', -318.6, -258.6], ['cart', -322, -249, 1], ['crate', -315, -163], ['barrel', -313.5, -162], ['cart', -317.5, -149, .5], ['cart', -335.6, -86, .4], ['cart', -318, -77.5, 2.2], ['barrel', -320, -93], ['crate', -318.4, -92], ['barrel', -334, -76.5], ['crate', -335, -78.4]]) { const y = at(s, x), q = tw(s, x, y); if (k !== 'cart') B.push([s - .7, s + .7, x - .7, x + .7, y + 1.4, 'wall', y - 1]); else B.push([s - 1, s + 1, x - 1, x + 1, y + 1.4, 'wall', y - 1]);
       if (k === 'barrel') part(bG, barrelM, scene, q.x, q.y + .65, q.z); else if (k === 'crate') part(GEO_BOX, crateM, scene, q.x, q.y + .7, q.z, 1.4, 1.4, 1.4).rotation.y = rand(0, 1);
       else { const g = new THREE.Group(); place(g, s, x, y + .1, h); scene.add(g); part(GEO_BOX, plate, g, 0, .85, 0, 1.3, .9, 2.2); part(GEO_BOX, bas(0x14100c), g, 0, 1.28, 0, 1.08, .04, 1.9); for (const a of [-.8, .8]) for (const b of [-.62, .62]) part(wG, iron, g, b, .24, a).rotation.z = PI / 2; for (let n = 0; n < 7; n++) part(GEO.sph, lam(n % 3 ? 0x5a5a58 : 0xd8e8f0), g, rand(-.4, .4), 1.36, rand(-.8, .8), .22, .16, .22); } } }
   // --- the crystals: blue-white clusters burning in the walls round the caverns and along the tunnels
@@ -62,6 +62,8 @@ function gcCaves(K) {
     for (const g of [-1, 1]) { const ps = s - ds * 1.8 - dx * g * 3.1, px = x - dx * 1.8 + ds * g * 3.1; C.put('lamp', ps, px, at(ps, px), a); glow(ps, px, at(ps, px) + 2.9, 0xe8f0ff, 2.4, .5); light(ps, px, at(ps, px) + 2.8, 0xdce8ff, .7); B.push([ps - .3, ps + .3, px - .3, px + .3, y + 3, 'wall', y - 1]); } }
   // --- behind where you come in: the way you came, fallen in; a lamp on the workings' post
   { const c = court('in'); for (const [ds, dx] of [[2, -6.4], [-5, 1]]) shore(c.s + ds, c.x + dx, c.y, .01, 1, 0, true); }
+  // --- all of it baked on its own and kept in a list, so it isn't drawn while you're out in the vale or the city (see gcCaveLight)
+  bakeScenery(scene.children.slice(first)); BKT.gcCave = scene.children.slice(first); for (const o of BKT.gcCave) o.userData.keep = true;
 }
 // in the caves: dark but for the lamps and the crystals, a haze of blue far off; it brightens as you come out. dark: 0 outside to 1 deep in
 const GC_HAZE = new THREE.Color(0x0a1418);
@@ -69,5 +71,6 @@ function gcCaveLight(S, dt, Z) {
   const inC = P.s < -284 && P.x < -12 && gcCut(S, P.s, P.x)[0] < 1.5 ? 1 - ngSS(-34, -12, P.x) : 0, e = ENV; Z.dark = Z.dark === undefined ? inC : damp(Z.dark, inC, 2.2, dt); const k = Z.dark;
   amb.intensity = lerp(e.amb[1], .62, k); hemi.intensity = lerp(e.hemi[2], .36, k); mordorL.intensity = lerp(e.east[1], .04, k); moon.intensity = lerp(e.sun[1], .02, k);
   scene.fog.near = lerp(e.fog[0], 16, Math.sqrt(k)); scene.fog.far = lerp(e.fog[1], 95, Math.sqrt(k)); scene.fog.color.setHex(LV.fog ?? e.fogC).lerp(GC_HAZE, k); if (Z.gcStream) Z.gcStream.offset.y -= dt * .22;
+  const near = P.s < -296 && P.x < 34; if (Z.gcNear !== near) { Z.gcNear = near; for (const o of Z.gcCave) o.visible = near; }
   if (k > .5) { if (Math.random() < dt * 10) fx.spawn(...tw(P.s + rand(-12, 12), P.x + rand(-12, 12), P.y + rand(.5, 7)).toArray(), rand(-.15, .15), rand(-.1, .1), rand(-.15, .15), rand(2, 4), .05, .05, [.9, .85, .7], [.5, .45, .35], 0, 0); if (Math.random() < dt * 2) fx.spawn(...tw(P.s + rand(-10, 10), P.x + rand(-10, 10), P.y + 7).toArray(), 0, -6, 0, .9, .07, .05, [.7, .85, 1], [.6, .8, 1], 9, 0); }
 }
