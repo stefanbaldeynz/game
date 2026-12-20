@@ -159,10 +159,12 @@ function rivendellLayout() {
 // =====================================================================
 const ANG = { LAVA: 0, G: [58, 0], TY: 11, WAY: [[-70, 0, 4, 3], [-58, -4, 4, 3.2], [-46, -12, 4.4, 3.4], [-34, -8, 4, 3], [-26, 4, 3.6, 3], [-18, 12, 3.4, 3.4], [-8, 13, 3.6, 3.6], [1, 9, 3.4, 3.6], [8, 2, 3.6, 3.6], [12, 0, 4, 4], [27, 0, 4.4, 10.8], [38, 0, 5, 11], [52, 0, 6, 11]] };   // (Angband's: see angbandLayout)
 const NG_ADARA = new URLSearchParams(location.search).get('layout') === 'adara';   // (?layout=adara: Nargothrond as it was, on the whole of UT2004's DM-Adara: see NARGOTHROND)
+const GD_FALL = new URLSearchParams(location.search).get('layout') === 'fall';   // (?layout=fall: Gondolin as it was, its Fall with Gothmog at the King's Square; else the white city at peace: see 49-gondolin.js)
 const BELV = [
-  { loc: 'gondolin', name: 'GONDOLIN', sub: 'THE HIDDEN CITY OF TURGON · THE FALL', land: 'vale', mark: 'city', ground: 'meadow',
-    env: { sky: [0x3a7ad8, 0x7ab4f0, 0xe8f0ff, 0xfff0c8], fog: [160, 700], fogC: 0xc8dcf4, amb: [0x98a4c0, .58], hemi: [0xeef4ff, 0x5a7a4a, .62], sun: [0xfff0d8, 1.08], east: [0xffd8a0, .22], cloud: 0xffffff, bloom: .22 },
-    waves: [[['o', 'o', 'o', 'w']], [['o', 'M', 'w', 'w'], ['u', 'u', 'M']], [['R', 'o', 'o'], ['w', 'w', 'u']]], boss: ['B'], bossT: 'GOTHMOG, LORD OF BALROGS!', win: 'THE KING\'S TOWER HOLDS!' },
+  { loc: 'gondolin', name: 'GONDOLIN', sub: GD_FALL ? 'THE HIDDEN CITY OF TURGON · THE FALL' : 'THE HIDDEN CITY OF TURGON', land: 'vale', mark: 'city', ground: 'meadow',
+    env: GD_FALL ? { sky: [0x3a7ad8, 0x7ab4f0, 0xe8f0ff, 0xfff0c8], fog: [160, 700], fogC: 0xc8dcf4, amb: [0x98a4c0, .58], hemi: [0xeef4ff, 0x5a7a4a, .62], sun: [0xfff0d8, 1.08], east: [0xffd8a0, .22], cloud: 0xffffff, bloom: .22 }
+      : { sky: [0x58a6d0, 0x9acad2, 0xf8dca6, 0xffc46a], fog: [240, 980], fogC: 0xc6dce4, amb: [0x8ea6c0, .4], hemi: [0xf2f4ff, 0x7a8a78, .36], sun: [0xffe6c0, .8], east: [0x7aa8e0, .2], bloom: .22, sunDir: [80, 62, -60] },   /* (golden hour, as concept/gondolin-causeway.jpeg: a clear sky, the low sun from the west-south-west) */
+    waves: [[['o', 'o', 'o', 'w']], [['o', 'M', 'w', 'w'], ['u', 'u', 'M']], [['R', 'o', 'o'], ['w', 'w', 'u']]], boss: ['B'], bossT: 'GOTHMOG, LORD OF BALROGS!', win: GD_FALL ? 'THE KING\'S TOWER HOLDS!' : 'WELCOME TO GONDOLIN!' },
   { loc: 'nargo', name: 'NARGOTHROND', sub: 'FINROD\'S FORTRESS ABOVE THE NAROG', land: 'gorge', mark: 'gates', ground: 'grass',
     env: NG_ADARA ? { sky: [0x3a5a8a, 0x7a9ac0, 0xd8e0e8, 0xffe0b0], fog: [90, 480], fogC: 0xb0c0c8, amb: [0x909aa8, .7], hemi: [0xdfe8f0, 0x4a5a3a, .7], sun: [0xfff0d8, 1.05], east: [0xffc890, .3], cloud: 0xf0f0f8, bloom: .3 }
       : { sky: [0x1e5b6d, 0x285e62, 0x9ab8a0, 0xfed786], fog: [80, 430], fogC: 0x285e62, amb: [0x3a6a66, .42], hemi: [0xf4e6c8, 0x3a6a66, .36], sun: [0xffe4b8, .94], east: [0x7ab8b0, .18], cloud: 0xfed786, bloom: .2, sunDir: [45, 90, -80] },   /* (golden hour, as in the painting: the low sun from the west-south-west warm on the lit sides, the shade teal; the stone cream and grey, not mustard) */
@@ -206,8 +208,8 @@ const BELV = [
 //     on the slip). pil: the pillars (beech, marble, stone, dwarf, iron, timber); roof: vault, cave or timber; feat: river, lava or sea; end: what stands at the far end
 function envIn(fogC, amb, hemi, sun, bloom = .45, o = {}) { return { sky: [fogC, fogC, fogC, fogC], fog: [45, 260], fogC, amb: [amb, .5], hemi: [hemi[0], hemi[1], .55], sun: [sun, .55], east: [sun, .2], bloom, sunDir: [20, 80, 30], ...o }; }
 const BELIN = {
-  gondolin: { name: 'THE KING\'S HALL', sub: 'TURGON\'S HALL UNDER THE TOWER, AS THE CITY BURNS', pil: 'marble', roof: 'vault', end: 'throne', floor: 'marble', fcol: [1, .99, .96], st: [0xfffaf0, 0xeee9e2, 0xdcdae0], rib: 'gold', glow: 0xfff0c0, win: 0x8ac8ff, runner: 0x2a5ab8,
-    env: envIn(0xe8e0d0, 0xd0c8b8, [0xfff8e8, 0x9a8a6a], 0xfff4e0, .35), bossT: 'GOTHMOG IN THE KING\'S HALL!', winT: 'THE KING\'S HALL IS HELD!' },
+  gondolin: { name: 'THE KING\'S HALL', sub: GD_FALL ? 'TURGON\'S HALL UNDER THE TOWER, AS THE CITY BURNS' : 'TURGON\'S HALL UNDER THE TOWER', peace: GD_FALL ? null : [52, 0, 0, 5],   /* (at peace: no foes, the throne's dais ends it) */ pil: 'marble', roof: 'vault', end: 'throne', floor: 'marble', fcol: [1, .99, .96], st: [0xfffaf0, 0xeee9e2, 0xdcdae0], rib: 'gold', glow: 0xfff0c0, win: 0x8ac8ff, runner: 0x2a5ab8,
+    env: envIn(0xe8e0d0, 0xd0c8b8, [0xfff8e8, 0x9a8a6a], 0xfff4e0, .35), bossT: 'GOTHMOG IN THE KING\'S HALL!', winT: GD_FALL ? 'THE KING\'S HALL IS HELD!' : 'TURGON WELCOMES YOU!' },
   nargo: { name: 'THE HALLS OF FINROD', sub: 'GLAURUNG\'S HOARD IN THE DEEP HALLS OF NARGOTHROND', pil: 'marble', roof: 'vault', end: 'hoard', floor: 'marble', fcol: [.9, .88, .82], st: [0xd8d0c0, 0xc8c0b0, 0xb8b0a0], rib: 'stone', glow: 0xffc870, win: 0x9ad890, runner: 0x2a7a4a,
     env: envIn(0x7a6a52, 0xb89a70, [0xffe8c0, 0x5a4a32], 0xffd8a0, .55), bossT: 'GLAURUNG\'S HOST ON THE HOARD!', winT: 'THE HALLS OF NARGOTHROND ARE FREE!' },
   menegroth: { name: 'THE THOUSAND CAVES', sub: 'THINGOL\'S HALL OF STONE BEECHES OVER THE ESGALDUIN', pil: 'beech', roof: 'cave', feat: 'river', end: 'throne', floor: 'marble', green: true, fcol: [.86, .8, .68], st: [0xe8dcc0, 0xd8c8a8, 0xc8b898], rcol: [.62, .56, .48], glow: 0xffd890, runner: 0x2a7a5a,

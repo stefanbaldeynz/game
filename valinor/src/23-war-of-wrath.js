@@ -324,7 +324,7 @@ function belInLayout(c) {
   const px = sea ? -5 : 0, W_ = c.waves, wv = [W_[1] || W_[0], W_[2] || W_[0], W_[0]];
   const plazas = [[-40, 13], [16, 13], [44, 15]].map(([s, r], i) => { const last = i === 2, w = wv[i];
     return { s, x: px, y: 0, r: sea ? 11 : r, waves: last ? [...w, I.boss || c.boss] : w, title: last ? I.bossT : I.name + ': THEY COME!', names: last ? [...w.map(() => 'MORE ARE COMING!'), I.bossT] : null, boss: last, last, breach: [s + 10, px], bossTo: [s + 6, px], bossHp: 900, noAdds: true }; });
-  return { field: [-80, 80, -80, 80], start: [-58, px], terrain: { w: N, h: N, hs, cx: C, cy: C, sea: -999, g }, layout: { blocks: [], plazas, belin: c, HW, CH, hw, SB } };
+  return { field: [-80, 80, -80, 80], start: [-58, px], terrain: { w: N, h: N, hs, cx: C, cy: C, sea: -999, g }, layout: { blocks: [], plazas: I.peace ? [] : plazas, belin: c, HW, CH, hw, SB, ...(I.peace ? { peace: { goal: I.peace, checkpoints: [], keep: null } } : {}) } };
 }
 // a pillar carved as a beech of stone (Menegroth's): strands of trunk twisting up from spreading roots, gold bands, boughs reaching out at its head with leaves of gold
 // or silver glowing among them, lanterns hung from the boughs. o: { bark, gold, leaf, r, reach, rise, boughs, lamp }
@@ -483,6 +483,7 @@ function belInBuild(L, TH) {
 }
 function updateBelIn(dt) {
   if (!LV || !LV.layout || !LV.layout.belin || state === 'map' || state === 'title') return; const TH = THEMES[LV.theme], I = BELIN[LV.layout.belin.loc];
+  if (LV.layout.peace) peaceUpdate(dt);   /* (Gondolin at peace: the throne's dais is the way out) */
   if (LV.layout.menegrothIn) { updateMenegrothIn(dt, TH); return; }
   if (TH.flow) { TH.flow.offset.x += dt * (I.feat === 'lava' ? .02 : .03); TH.flow.offset.y += dt * .012; }
   if (TH.inFire && Math.random() < dt * 18) bfire(tw(TH.inFire[0] + rand(-.6, .6), TH.inFire[1] + rand(-1.6, 1.6), .6), rand(.8, 1.6), rand(1.5, 3));

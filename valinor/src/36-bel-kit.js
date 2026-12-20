@@ -12,8 +12,14 @@
 //   edge }]; pad(s, x): any other ground laid exactly ([height, kind, id] or null); natural(s, x): the land itself [height, kind, falls away from the
 //   ways]; far(s, x): beyond the level [height, colour]; bridges [{ s0, x0, s1, x1, y, hw }]; plazas [[s, x, y, r, breach [s, x]]]; way: the route as
 //   points [s, x]; water { y, shal, deep } or lava { y }; pal: its colours; snow; build(K) and update(dt, K): its own landmarks
+// For a peaceful place (Gondolin): peaceful: true (no plazas, no foes); checkpoints [[s, x, y, radius]]: where you are is kept as you pass; goal [s, x, y,
+//   radius]: reaching it ends the level; keep(s, x, y): true where you've fallen out of the place, and are put back (see peaceUpdate)
+// For a big one: padBox [[s from, s to, x from, x to]]: where pad() lays ground, so only there and by the ways is it asked; chunks: the ground drawn in
+//   squares that many metres across (2 * C a whole number of them), made of tiles (tile: how wide) each as fine as its land needs, coarse(s, x) true where it's only ever seen from afar, groundMat(picture) its material,
+//   gcolAt(kind, slope, height, s, x) its colour; paveRings: its own paving laid in rings on the courts, as the kit's is; bakeChunk: how wide a patch of buildings is drawn at once. roofAt(s, x): a cave's roof there, for the camera; camGap: how
+//   far the camera keeps off walls. A bridge may slope: yAt(0 to 1 along it) for y
 const BK_LAYOUT = new URLSearchParams(location.search).get('layout');
-const BK_OLD = { tolsirion: 'goopgod', vinyamar: 'desertisle', hithlum: 'grassyknoll', angband: 'anfauglith', himring: 'arctic', sirion: 'dawn', belegost: 'frostbite', nogrod: 'antalus' };
+const BK_OLD = { tolsirion: 'goopgod', vinyamar: 'desertisle', hithlum: 'grassyknoll', angband: 'anfauglith', himring: 'arctic', sirion: 'dawn', belegost: 'frostbite', nogrod: 'antalus', gondolin: 'fall' };
 const BK_PLACES = {};
 // Rivendell's trees (Overlord's birches, as 25-gondolin.js plants them), their leaves tinted: Stefan wants them in every Beleriand place. A planter
 // (s, x, y, h) gathering them by leaf colour, then .done() puts them all in, one batch each; null without Overlord's models (then UT2004's or the
@@ -37,7 +43,7 @@ const bkOvalR = (c, s, x) => Math.pow(Math.pow(Math.abs(s - c.s) / c.a, c.p || 2
 // the ground laid exactly where (s, x) is on a way or a court: [height, kind ('p' paved, 's' stair, 'l' lawn), which], else null
 function bkPadExact(S, s, x) {
   for (const R_ of S.RIB) { const b = R_.box; if (s < b[0] || s > b[1] || x < b[2] || x > b[3]) continue; const q = ngOnRib(R_, s, x); if (q[0] < R_.hw) return [q[1], q[3] > .2 ? 's' : 'p', R_.id]; }
-  for (const c of S.courts) if (bkOvalR(c, s, x) < 1) return [c.y, c.k || 'p', c.id];
+  for (const c of S.courts) if (Math.abs(s - c.s) < c.a && Math.abs(x - c.x) < c.b && bkOvalR(c, s, x) < 1) return [c.y, c.k || 'p', c.id];
   return S.pad ? S.pad(s, x) : null;
 }
 function bkPad(S, s, x) { if (!S.PADG) return bkPadExact(S, s, x); const C = S.C, n = C * 4 + 1, i = Math.round((x + C) * 2), j = Math.round((s + C) * 2); if (i < 0 || j < 0 || i >= n || j >= n) return null; return S.PADG[j * n + i]; }
@@ -46,6 +52,7 @@ function bkGround(S, s, x) { if (!S.HS) { const q = bkPadExact(S, s, x); return 
   return [(H[j * N + i] * (1 - u) + H[j * N + i + 1] * u) * (1 - v) + (H[(j + 1) * N + i] * (1 - u) + H[(j + 1) * N + i + 1] * u) * v, S.HS.g[Math.round(fj) * N + Math.round(fi)]]; }
 // on a bridge's deck: the bridge, else null
 const bkOnBridge = (S, s, x) => (S.bridges || []).find(b => { const L_ = Math.hypot(b.s1 - b.s0, b.x1 - b.x0), u = ((s - b.s0) * (b.s1 - b.s0) + (x - b.x0) * (b.x1 - b.x0)) / (L_ * L_); return u >= -.02 && u <= 1.02 && ngSeg(s, x, [b.s0, b.x0], [b.s1, b.x1]) < b.hw; });
+const bkBrY = (b, s, x) => { if (!b.yAt) return b.y; const L2 = (b.s1 - b.s0) ** 2 + (b.x1 - b.x0) ** 2; return b.yAt(clamp(((s - b.s0) * (b.s1 - b.s0) + (x - b.x0) * (b.x1 - b.x0)) / L2, 0, 1)); };   // (a bridge's deck there, level or sloping)
 function bkLayout(c, S) {
   const C = S.C, N = S.N = C * 2 + 1, hs = new Float32Array(N * N), g = new Array(N * N), cap = new Float32Array(N * N).fill(1e9), rocky = new Uint8Array(N * N); S.courts = S.courts || []; S.HS = null;
   // a way that runs into a court ends on the court's edge, at its height (so there's no step and no wall where it comes in)
@@ -53,27 +60,27 @@ function bkLayout(c, S) {
     const e = w.pts.length - 1, p = w.pts[e], q = w.pts[e - 1], c = inC(p); if (!end) w.pts.reverse(); if (!c) continue; const ei = end ? e : 0;
     let lo = 0, hi = 1; for (let it = 0; it < 24; it++) { const m = (lo + hi) / 2; if (bkOvalR(c, lerp(q[0], p[0], m), lerp(q[1], p[1], m)) < 1) hi = m; else lo = m; } w.pts[ei] = [lerp(q[0], p[0], hi), lerp(q[1], p[1], hi), c.y]; }
   S.RIB = bkRibs(S.walks);
-  { const n = C * 4 + 1; S.PADG = new Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) S.PADG[j * n + i] = bkPadExact(S, j / 2 - C, i / 2 - C); }
+  { const n = C * 4 + 1; S.PADG = new Array(n * n); if (S.padBox) { S.PADG.fill(null); for (const b of [...S.RIB.map(R => R.box), ...S.courts.map(c => [c.s - c.a, c.s + c.a, c.x - c.b, c.x + c.b]), ...S.padBox]) { const lim = v => clamp(Math.round((v + C) * 2), 0, n - 1); for (let j = lim(b[0]); j <= lim(b[1]); j++) for (let i = lim(b[2]); i <= lim(b[3]); i++) S.PADG[j * n + i] = S.PADG[j * n + i] || bkPadExact(S, j / 2 - C, i / 2 - C); } } else for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) S.PADG[j * n + i] = bkPadExact(S, j / 2 - C, i / 2 - C); }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const s = C - j, x = C - i, k = j * N + i, q = bkPad(S, s, x); if (q) { hs[k] = q[0]; g[k] = q[1]; cap[k] = q[0] - (q[1] === 'l' || q[1] === 'g' || q[1] === 'r' ? .25 : 2.7); } else { const [y, kd, rk] = S.natural(s, x); hs[k] = y; g[k] = kd; rocky[k] = rk ? 1 : 0; } }
   // the rock never stands over a way beside it: it falls away from every court and way (their walls hide where), rising again away from them
   { const o = 2.5, dg = 3.54; for (let pass = 0; pass < 2; pass++) for (let jj = 0; jj < N; jj++) for (let ii = 0; ii < N; ii++) { const j = pass ? N - 1 - jj : jj, i = pass ? N - 1 - ii : ii, k = j * N + i; let v = cap[k];
       for (const [dj, di, w] of pass ? [[1, 0, o], [0, 1, o], [1, 1, dg], [1, -1, dg]] : [[-1, 0, o], [0, -1, o], [-1, -1, dg], [-1, 1, dg]]) { const j2 = j + dj, i2 = i + di; if (j2 < 0 || i2 < 0 || j2 >= N || i2 >= N) continue; v = Math.min(v, cap[j2 * N + i2] + w); } cap[k] = v; } }
   for (let k = 0; k < N * N; k++) if (rocky[k] && hs[k] > cap[k]) hs[k] = Math.max(cap[k], S.floor ?? -60);
-  for (const b of S.bridges || []) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; if (g[k] === 'p' || g[k] === 's' || g[k] === 'l') continue; if (ngSeg(C - j, C - i, [b.s0, b.x0], [b.s1, b.x1]) < b.hw + 1.2) hs[k] = Math.min(hs[k], b.y - .7); }   // (the ground under a bridge's deck kept just below it, so the deck is what you walk on)
+  for (const b of S.bridges || []) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; if (g[k] === 'p' || g[k] === 's' || g[k] === 'l') continue; if (ngSeg(C - j, C - i, [b.s0, b.x0], [b.s1, b.x1]) < b.hw + 1.2) hs[k] = Math.min(hs[k], bkBrY(b, C - j, C - i) - .7); }   // (the ground under a bridge's deck kept just below it, so the deck is what you walk on)
   S.HS = { hs, g };
   // the three fights, the last with the champion (BELV)
   const w = c.waves, last = w[w.length - 1];
   const P = (q, i, o = {}) => ({ s: q[0], x: q[1], y: q[2], r: q[3], waves: w[i], title: c.name + ': THEY COME!', names: null, boss: false, last: false, breach: q[4], bossTo: [lerp(q[4][0], q[0], .6), lerp(q[4][1], q[1], .6)], bossHp: 900, noAdds: true, ...o });
-  const plazas = [P(S.plazas[0], 0), P(S.plazas[1], 1), P(S.plazas[2], 2, { waves: [...last, c.boss], title: c.bossT, names: [...last.map(() => 'MORE ARE COMING!'), c.bossT], boss: true, last: true })];
+  const plazas = S.peaceful ? [] : [P(S.plazas[0], 0), P(S.plazas[1], 1), P(S.plazas[2], 2, { waves: [...last, c.boss], title: c.bossT, names: [...last.map(() => 'MORE ARE COMING!'), c.bossT], boss: true, last: true })];
   // the way through, a point every .4 m [s, x, y, half width] (for &qa=1 and &autofight=1's walk from fight to fight)
   const way = S.way, path = [];
-  const put = (s, x) => { const br = bkOnBridge(S, s, x), [y, kd] = bkGround(S, s, x); path.push([s, x, br ? br.y : y, br ? Math.min(1.4, br.hw - .3) : kd === 's' || kd === 'w' ? 1.4 : 3]); };
+  const put = (s, x) => { const br = bkOnBridge(S, s, x), [y, kd] = bkGround(S, s, x); path.push([s, x, br ? bkBrY(br, s, x) : y, br ? Math.min(1.4, br.hw - .3) : kd === 's' || kd === 'w' ? 1.4 : 3]); };
   for (let i = 0; i + 1 < way.length; i++) { const [s0, x0] = way[i], [s1, x1] = way[i + 1];
     const R_ = S.RIB.find(R => ngOnRib(R, s0, x0)[0] < R.hw + .5 && ngOnRib(R, s1, x1)[0] < R.hw + .5);   // (both on one way: along its curve, not straight across)
     if (R_) { const la = ngOnRib(R_, s0, x0)[2], lb = ngOnRib(R_, s1, x1)[2], pts = R_.pts.filter(p => p[3] > Math.min(la, lb) && p[3] < Math.max(la, lb)); if (la > lb) pts.reverse(); put(s0, x0); let ps = s0, px = x0; for (const p of pts) { if (Math.hypot(p[0] - ps, p[1] - px) < .4) continue; put(p[0], p[1]); ps = p[0]; px = p[1]; } continue; }
     const m = Math.max(1, Math.ceil(Math.hypot(s1 - s0, x1 - x0) / .4)); for (let k = 0; k < m; k++) put(lerp(s0, s1, k / m), lerp(x0, x1, k / m)); }
   for (const p of plazas) p.pi = path.reduce((b, q, i) => Math.hypot(q[0] - p.s, q[1] - p.x) + Math.abs(q[2] - p.y) * 3 < Math.hypot(path[b][0] - p.s, path[b][1] - p.x) + Math.abs(path[b][2] - p.y) * 3 ? i : b, 0);
-  return { camWalls: true, camBlocks: true, field: [-C, C, -C, C], start: S.start, terrain: { w: N, h: N, hs, cx: C, cy: C, sea: -99, g }, layout: { blocks: [], plazas, path, bel: c, bk: S } };
+  return { camWalls: true, camBlocks: true, field: [-C, C, -C, C], start: S.start, ...(S.startH !== undefined ? { startH: S.startH } : {}), ...(S.camGap ? { camGap: S.camGap } : {}), terrain: { w: N, h: N, hs, cx: C, cy: C, sea: -99, g }, layout: { blocks: [], plazas, path, bel: c, bk: S, ...(S.roofAt ? { roofAt: (s, x) => S.roofAt(s, x) } : {}), ...(S.peaceful ? { peace: { goal: S.goal, checkpoints: S.checkpoints || [], keep: S.keep ? (s, x, y) => S.keep(s, x, y) : null } } : {}) } };
 }
 // --- the kit's own pictures: snow, soft and blue in its hollows
 function bkTextures() {
@@ -93,7 +100,8 @@ function bkBuild(L, TH) {
   const pic = (map, o = {}) => ps1(new THREE.MeshLambertMaterial({ map, ...o })), bay = pic(TX.ngNiche, { color: pal.niche ?? 0xffffff }), doorM = pic(TX.ngDoor, { color: pal.door ?? 0xf0e0d0 });
   const ivy = [], merl = [], balu = [], mossRuns = [], lamps = [], firs = [], tufts = [], OC = new Map();
   // --- the ground: the land's own look (S.gcol by kind), the rock where it's steep
-  { let vi = 0; groundMesh(T_, S.groundTex || TX.ngMoss, k => { const x = C - vi % W; vi++; return S.gcol ? S.gcol(k, x) : k === 'w' ? [.35, .45, .42] : k === 'p' || k === 's' ? [1.2, 1.1, .95] : k === 'l' ? [1.05, 1.22, .86] : k === 'r' ? [1.1, 1.05, .9] : k === 'g' ? [.9, .96, .86] : [1, 1, .95]; }, 6, t => slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4)); }
+  if (S.chunks) bkChunkGround(S, T_, t => S.groundMat ? S.groundMat(t) : slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4));
+  else { let vi = 0; groundMesh(T_, S.groundTex || TX.ngMoss, k => { const x = C - vi % W; vi++; return S.gcol ? S.gcol(k, x) : k === 'w' ? [.35, .45, .42] : k === 'p' || k === 's' ? [1.2, 1.1, .95] : k === 'l' ? [1.05, 1.22, .86] : k === 'r' ? [1.1, 1.05, .9] : k === 'g' ? [.9, .96, .86] : [1, 1, .95]; }, 6, t => slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4)); }
   // --- the paving, laid in courses along each way and round each court, never square by square
   const paveM = (() => { const m = surf(S.paveTex || TX.hdPlate || TX.ngStone, { sky, color: pal.pave ?? 0xe4dccc, rough: .8, bump: 1.2, env: .1, vc: true, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })();
   const edgeC = new THREE.Color(pal.paveEdge ?? 0x9ab070), paleC = new THREE.Color(0xffffff);
@@ -106,7 +114,7 @@ function bkBuild(L, TH) {
     for (let i = 0; i <= n; i++) { const p = crv.getPointAt(i / n), t = crv.getTangentAt(i / n), row = []; for (let a = 0; a <= A; a++) { const w = (a / A - .5) * 2 * hw, s = p.x - t.z * w, x = p.z + t.x * w; row.push([s, x, yAt(s, x) + .06, (w + hw) / 2.2, i / n * len / 2.2, ngSS(.55, 1, Math.abs(w) / hw) * edge]); } V.push(row); } paveGrid(V); };
   const paveOval = (cs, cx, y, a, b, p, r0 = 0, edge = 0) => { const NR = Math.ceil(Math.max(a, b) * (1 - r0) / .7), NA = Math.ceil(2 * PI * Math.max(a, b) / .8), V = [], m = (a + b) / 2;
     for (let i = 0; i <= NR; i++) { const rho = lerp(Math.max(r0, .002), 1, i / NR) * .995, row = []; for (let j = 0; j <= NA; j++) { const t = j / NA * 2 * PI, c = Math.cos(t), sn = Math.sin(t), ce = Math.sign(c) * Math.pow(Math.abs(c), 2 / p), se = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / p);
-      { const ps = cs + a * rho * ce, px = cx + b * rho * se; row.push([ps, px, y + .06, S.paveTex ? px / 2.6 : t * rho * m / 2.2, S.paveTex ? ps / 2.6 : rho * m / 2.2, edge * ngSS(.8, 1, rho)]); }   /* (a place's own irregular flags laid flat; the kit's plates in rings) */ } V.push(row); } paveGrid(V); };
+      { const ps = cs + a * rho * ce, px = cx + b * rho * se; row.push([ps, px, y + .06, S.paveRings ? t / (2 * PI) * Math.max(1, Math.round(m * 1.7)) : S.paveTex ? px / 2.6 : t * rho * m / 2.2, S.paveTex && !S.paveRings ? ps / 2.6 : rho * m / 2.2, edge * ngSS(.8, 1, rho)]); }   /* (a place's own irregular flags laid flat; the kit's plates in rings) */ } V.push(row); } paveGrid(V); };
   for (const R_ of S.RIB) { if (R_.pave === false) continue; const P_ = R_.pts, A = Math.max(4, Math.round(R_.hw * 2)), V = [];
     for (let i = 0; i < P_.length; i++) { const [s, x, y, l, st] = P_[i], nb = P_[Math.min(i + 1, P_.length - 1)], pb = P_[Math.max(i - 1, 0)], ds = nb[0] - pb[0], dx = nb[1] - pb[1], L_ = Math.hypot(ds, dx) || 1, ns = -dx / L_, nx = ds / L_;
       if (st > .2) { V.push(null); continue; } const row = []; for (let a = 0; a <= A; a++) { const w = (a / A - .5) * 2 * (R_.hw - .05); row.push([s + ns * w, x + nx * w, y, (w + R_.hw) / 2.2, l / 2.2, ngSS(.75, 1, Math.abs(w) / R_.hw) * .35]); } V.push(row); }
@@ -145,7 +153,7 @@ function bkBuild(L, TH) {
           diffuseColor.rgb = wc; diffuseColor.a = mix(.8, .95, smoothstep(.2, 2.0, d)) + foam * .1;`)
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(normal + vec3(nR1 - .5 + (nR3 - .5) * .7, 0.0, nR2 - .5 - (nR3 - .5) * .5) * .6);'); };
     mat.customProgramCacheKey = () => 'bkwater' + sh_.getHex() + '|' + dp_.getHex() + '|' + (WT.fres ?? .4) + (WT.glint ?? .6);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), mat); m.rotation.x = -PI / 2; tw(0, 0, WT.y, m.position); m.userData.keep = true; scene.add(m); BKT.water = U_.uT; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), mat); m.rotation.x = -PI / 2; tw(0, 0, WT.y, m.position); m.userData.keep = true; scene.add(m); BKT.water = U_.uT; BKT.waterMat = mat; }
   if (S.lava) { const flow = TX.lavaFlow.clone(); flow.needsUpdate = true; flow.wrapS = flow.wrapT = THREE.RepeatWrapping; flow.repeat.set(70, 70); TH.flow = flow;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(640, 640), new THREE.MeshBasicMaterial({ map: flow, color: 0xffe0c8, fog: true })); m.rotation.x = -PI / 2; tw(0, 0, S.lava.y, m.position); m.userData.keep = true; scene.add(m); }
   // --- the building kit, as Nargothrond's: walls with pointed or round openings and blind arches, gables, rounded blocks, drums, conical caps with a ball (never a pyramid)
@@ -365,7 +373,7 @@ function bkBuild(L, TH) {
     if (bt.length) nkTrees(bt, { seed: 3 }); }
   if (elf) elf.done();
   // --- the rock, all placed: one batch per look and height
-  for (const [g, [sh, ns]] of OC) { if (sh.length) { const m = nkInst(g, rockM, sh); m.castShadow = m.receiveShadow = true; } if (ns.length) nkInst(g, rockM, ns).receiveShadow = true; }
+  for (const [g, [sh, ns]] of OC) { if (sh.length) { const m = nkInst(g, rockM, sh); m.castShadow = m.receiveShadow = true; } if (ns.length) { const m = nkInst(g, rockM, ns); m.receiveShadow = true; if (S.chunks) m.userData.noCast = true; } }
   // --- the merlons (rounded) and balusters, one batch each; lamps on their newel posts; the pines; grass; ivy; moss (or snow) along the walls' tops
   { const sh = new THREE.Shape(); sh.moveTo(-.42, 0); sh.lineTo(.42, 0); sh.lineTo(.42, .45); sh.absarc(0, .45, .42, 0, PI); sh.lineTo(-.42, 0); const mg = new THREE.ExtrudeGeometry(sh, { depth: .36, bevelEnabled: true, bevelThickness: .07, bevelSize: .07, bevelSegments: 1, curveSegments: 5 }); mg.translate(0, 0, -.18);
     if (merl.length) { const m = instanced(mg, stoneHi, merl.map(([s, x, y, a, k]) => { const q = tw(s, x, y), q2 = tw(s + Math.cos(a), x + Math.sin(a), y); return [q.x, q.y, q.z, k, k, k, Math.atan2(q2.x - q.x, q2.z - q.z)]; })); m.castShadow = m.receiveShadow = true; }
@@ -377,9 +385,40 @@ function bkBuild(L, TH) {
   if (ivy.length) BKT.ivy = nkIvy(ivy.map(([s, x, top, len, a, wid]) => { const q = tw(s, x, top), d = tw(s + Math.cos(a), x + Math.sin(a), top).sub(q); return [q.x, q.y, q.z, len, Math.atan2(d.z, d.x), wid > 1.2 ? wid : 1 + wid * 2.4]; }));
   if (mossRuns.length) nkMossStrip(mossRuns, mossT, S.snow ? { lit: 0xffffff, dark: 0xbccce0, tongue: .3 } : {});   // (snow cushions along the walls' tops where it's snowy)
   for (const o of scene.children.slice(first)) if (o.isMesh && o.children.length) { o.updateMatrixWorld(true); [...o.children].forEach(c => scene.attach(c)); }
-  bakeScenery(scene.children.slice(first));
+  bakeScenery(scene.children.slice(first), S.bakeChunk);
   recentreLevel(first);
 }
+// the ground of a big place, laid in squares (S.chunks metres across), so only what's in view is drawn: each square on the metre grid where the land
+// needs it or a way crosses it, or every 2, 3 or 6 metres where that comes within a hand's breadth of it (or wherever S.coarse says it's only seen from afar); its edges
+// hang down a little, so no crack shows between a fine square and a coarse one
+function bkChunkGround(S, T_, matOf) {
+  const C = S.C, N = S.N, H = T_.hs, G = T_.g, BIG = S.chunks, CH = S.tile || BIG, o = tw(0, 0, 0), t = (S.groundTex || TX.ngMoss).clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; const mat = matOf(t);
+  const h = (j, i) => H[clamp(j, 0, N - 1) * N + clamp(i, 0, N - 1)], colOf = (j, i) => { j = clamp(j, 0, N - 1); i = clamp(i, 0, N - 1); const y = h(j, i); return S.gcolAt(G[j * N + i], Math.max(Math.abs(h(j, i + 1) - y), Math.abs(h(j + 1, i) - y)), y, C - j, C - i); };
+  const err = (j0, i0, q) => { let m = 0; for (let j = j0; j <= j0 + CH; j++) for (let i = i0; i <= i0 + CH; i++) { const a = Math.floor((j - j0) / q) * q + j0, b = Math.floor((i - i0) / q) * q + i0, v = (j - a) / q, u = (i - b) / q, e = Math.abs((h(a, b) * (1 - u) + h(a, b + q) * u) * (1 - v) + (h(a + q, b) * (1 - u) + h(a + q, b + q) * u) * v - h(j, i)); if (e > m) { m = e; if (m > .2) return m; } } return m; };
+  for (let J = 0; J < N - 1; J += BIG) for (let I = 0; I < N - 1; I += BIG) { const pos = [], nor = [], col = [], uv = [], idx = [];
+  for (let j0 = J; j0 < J + BIG; j0 += CH) for (let i0 = I; i0 < I + BIG; i0 += CH) { const at0 = pos.length / 3;
+    let far = !!S.coarse, way = false; for (let j = j0; j <= j0 + CH && !way; j++) for (let i = i0; i <= i0 + CH; i++) { const k = G[j * N + i]; if (k === 'p' || k === 's') { way = true; break; } } if (far) for (let a = 0; a <= 4 && far; a++) for (let b = 0; b <= 4; b++) if (!S.coarse(C - j0 - a * CH / 4, C - i0 - b * CH / 4)) { far = false; break; }
+    const q = far && !way ? 6 : way ? 1 : [6, 3, 2].find(v => CH % v === 0 && err(j0, i0, v) < .2) || 1, n = CH / q + 1;
+    const vert = (j, i, dn) => { const y = h(j, i), dX = (h(j, i + 1) - h(j, i - 1)) / 2, dZ = (h(j - 1, i) - h(j + 1, i)) / 2, l = Math.hypot(dX, 1, dZ), k = .94 + .12 * Math.abs(Math.sin(i * 12.9898 + j * 78.233) * 43758.5453 % 1), p = tw(C - j, C - i, y - dn); pos.push(p.x - o.x, p.y - o.y, p.z - o.z); nor.push(-dX / l, 1 / l, -dZ / l); uv.push(i / 6, j / 6);
+      const c = [0, 0, 0]; for (const [a, b, w] of [[0, 0, .4], [1, 0, .15], [-1, 0, .15], [0, 1, .15], [0, -1, .15]]) { const e = colOf(j + a, i + b); for (let z = 0; z < 3; z++) c[z] += e[z] * w; } col.push(c[0] * k, c[1] * k, c[2] * k); };
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { vert(j0 + a * q, i0 + b * q, 0); if (a < n - 1 && b < n - 1) { const k = at0 + a * n + b; idx.push(k, k + 1, k + n, k + 1, k + n + 1, k + n); } }
+    for (const e of [0, 1, 2, 3]) { const b0 = pos.length / 3; for (let a = 0; a < n; a++) { const [j, i] = e === 0 ? [0, a] : e === 1 ? [n - 1, a] : e === 2 ? [a, 0] : [a, n - 1]; vert(j0 + j * q, i0 + i * q, q > 1 ? 2.5 : .8); if (a < n - 1) { const t0 = at0 + j * n + i, t1 = e < 2 ? t0 + 1 : t0 + n, d = b0 + a, f = e === 0 || e === 3; if (f) idx.push(t0, d, t1, t1, d, d + 1); else idx.push(t0, t1, d, t1, d + 1, d); } } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, mat); m.position.copy(o); m.receiveShadow = true; m.userData.keep = m.userData.noCast = true; scene.add(m); }
+}
+// --- a peaceful place (a level's layout.peace): nothing to fight. Where you pass is kept as a checkpoint, quietly; step out of the place (keep) and you're
+//     back where you last stood on a way; reach the goal and the level's won. No banners
+function peaceUpdate(dt) {
+  const Z = LV.layout.peace; if (!Z || state !== 'play') return;
+  for (const [s, x, y, r] of Z.checkpoints) if (Math.hypot(P.s - s, P.x - x) < (r || 5) && Math.abs(P.y - y) < 4 && (gs.cp.s !== s || gs.cp.x !== x)) gs.cp = { s, x, y, t: gs.time, deaths: 0 };
+  const S = LV.layout.bk; if (S && P.ground) { Z.at = (Z.at || 0) - dt; if (Z.at <= 0) { Z.at = .25; if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => { const q = bkPad(S, P.s + a, P.x + b); return q && q[1] !== 'c' && Math.abs(q[0] - P.y) < 1.6; }) || bkOnBridge(S, P.s, P.x) && Math.abs(bkBrY(bkOnBridge(S, P.s, P.x), P.s, P.x) - P.y) < .5) Z.last = [LV, P.s, P.x, P.y]; } }
+  if (Z.keep && Z.keep(P.s, P.x, P.y)) { const b = Z.last && Z.last[0] === LV ? Z.last.slice(1) : [gs.cp.s, gs.cp.x, gs.cp.y]; P.s = b[0]; P.x = b[1]; P.y = b[2] + .05; P.vs = P.vx = P.vy = 0; P.invT = 1; cam.snap = true; gs.falls = (gs.falls || 0) + 1; if (SIMMING || AUTOFIGHT) console.log('peace: put back at ' + b.map(v => v.toFixed(1)).join()); }
+  const G_ = Z.goal; if (G_ && Math.hypot(P.s - G_[0], P.x - G_[1]) < G_[3] && Math.abs(P.y - G_[2]) < 3) roamWin(LV.winTitle);
+}
+// &autofight=1 in a peaceful place: along its way to the goal, never skipping ahead to where the way passes near itself
+function peaceNext() { const Y = LV.layout, Z = Y.peace, W_ = Y.path; if (!W_) return [Z.goal[0], Z.goal[1]];
+  if (Z.lv !== LV || Z.i === undefined) { Z.lv = LV; Z.i = W_.reduce((b, q, i) => Math.hypot(q[0] - P.s, q[1] - P.x) + Math.abs(q[2] - P.y) * 3 < Math.hypot(W_[b][0] - P.s, W_[b][1] - P.x) + Math.abs(W_[b][2] - P.y) * 3 ? i : b, 0); }
+  for (let i = Z.i; i < Math.min(W_.length, Z.i + 12); i++) if (Math.hypot(W_[i][0] - P.s, W_[i][1] - P.x) < 1.6) Z.i = i; return Z.i > W_.length - 6 ? [Z.goal[0], Z.goal[1]] : W_[Math.min(W_.length - 1, Z.i + 5)].slice(0, 2); }
 // beyond the level (S.far), meeting the level's own ground at its edge
 function bkFar(S, s, x) { const C = S.C, d = Math.max(Math.abs(s) - C, Math.abs(x) - C, 0); if (d <= 0) { const e = bkGround(S, clamp(s, -C, C), clamp(x, -C, C))[0]; return [Math.abs(s) >= C || Math.abs(x) >= C ? e : e - 1.5, [.8, .9, .8]]; }
   const edge = bkGround(S, clamp(s, -C, C), clamp(x, -C, C))[0], [y, c] = S.far(s, x, d); return [lerp(edge, y, ngSS(0, 50, d)), c]; }
@@ -394,5 +433,6 @@ function belkUpdate(dt, TH) {
   for (const c of B_.cols || []) { const H = Math.min(90, c.w * 11), n = c.sp.length; c.sp.forEach((m, k) => { const p = ((k / n + T * .035 + c.ph) % 1), q = tw(c.s + p * p * H * wS, c.x + p * p * H * wX, c.y + p * H); m.position.copy(q); const sc = c.w * (1.1 + p * 2.4); m.scale.set(sc, sc, 1); m.material.opacity = Math.min(1, p * 30) * Math.pow(1 - p, .5); }); }
   for (const sh of B_.shafts || []) { sh.m.material.opacity = sh.op * (.8 + .2 * Math.sin(T * .6 + sh.ph)); const p = sh.pts.geometry.attributes.position; for (let k = 0; k < p.count; k++) { let y = p.getY(k) - dt * .3; if (y < -sh.h / 2) y += sh.h; p.setY(k, y); p.setX(k, p.getX(k) + Math.sin(T * .4 + k) * dt * .06); } p.needsUpdate = true; }   /* (the light shafts breathing, their motes of dust drifting down) */
   if (S.update) S.update(dt, B_);
+  peaceUpdate(dt);
 }
 function bkDebug() { const q = new URLSearchParams(location.search).get('bkdbg'); if (!q || !LV || !LV.layout || !LV.layout.bk) return; const W_ = LV.layout.path; console.log('BKDBG walks', JSON.stringify(LV.layout.bk.walks.map(w => [w.id, w.pts.map(p => p.map(v => +v.toFixed(1)))]))); console.log('BKDBG plazas', JSON.stringify(LV.layout.plazas.map(p => [p.pi, W_[p.pi].map(v => +v.toFixed(1))])), W_.length); const [s, x] = q.split(',').map(Number); const B = LV.layout.blocks.filter(b => s + 3 > b[0] && s - 3 < b[1] && x + 3 > b[2] && x - 3 < b[3]); console.log('BKDBG blocks', JSON.stringify(B.map(b => b.map(v => typeof v === 'number' ? +v.toFixed(2) : v)))); const h = []; for (let ds = -2; ds <= 2; ds++) { const r = []; for (let dx = -2; dx <= 2; dx++) r.push(terrainAt(s + ds, x + dx, true).toFixed(1)); h.push(r.join(' ')); } console.log('BKDBG ground', h.join(' / '), 'pad', JSON.stringify(bkPadExact(LV.layout.bk, s, x))); }

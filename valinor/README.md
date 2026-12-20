@@ -146,6 +146,14 @@ On the Bridge of Khazad-dûm, Durin's Bane climbs out of the abyss beside the br
 
 When it falls: "YOU SHALL NOT PASS!", the fire wall goes out and the gate at the end opens.
 
+### Gondolin (a place to explore)
+
+There's nothing to fight in Gondolin: take your time and look round. You start in the caves under the Encircling Mountains. Follow the golden lanterns past the pool in the grotto, where the tunnel splits in two and meets again at the pillared cavern. The caves open into a ravine with the Seven Gates, and through the last of them you see the white city for the first time. A road winds down to the plain, past the round pool, to the long causeway over the moat. Inside the gate, the streets of the House of the Fountain and the House of the Harp climb to the grand stair, the King's Square and the door of Turgon's hall, where the level ends. In the hall itself, walk up to the throne.
+
+Six crates are hidden off the main way: in the caves' side tunnel, beyond the causeway's arches, in the side lanes and in the court of the Golden Flower. Where you've got to is saved as you go. If you fall in the moat you're put back where you last stood.
+
+This is the city laid out in plain shapes, to be dressed later. The old level, with its battles and Gothmog, is at `?layout=fall`.
+
 ### Ancalagon the Black (the War of Wrath)
 
 You fight Ancalagon on foot, on the crown of Thangorodrim. You stand on the black rim round the crater at the middle peak's top. The rim is a horseshoe of rock open towards him, with stone ledges to jump up onto and pillars to hide behind. He rises out of the crater from the waist, about twenty times your height, black with molten veins in his cracks. He never leaves it: he turns from the waist to follow you and bows to bring his head down onto the rim. The camera is always behind you, looking in at him. Vingilot sweeps across the sky before him: Eärendil looses the Silmaril's light at his head, comes to you for the big moments, and once a phase, when you're low, heals you with a wash of light.

@@ -40,7 +40,7 @@ if (window.SMOKE) SMOKE({ smoke: 'booted', levels: LEVELS.length, names: LEVELS.
     if (q.get('walkto')) WALKTO = q.get('walkto').split(',').map(Number);
     if (q.get('touch')) setTouch(true);   // (&touch=1: the phone's buttons, for testing)
     const ROUTE = (q.get('route') || '').split(';').filter(Boolean).map(r => r.split(',').map(Number));   // &route=t,s,x;t,s,x: at t seconds into &sim, walk to s,x (testing)
-    if (q.get('autofight')) AUTOFIGHT = { next: () => { const p = LV.layout.plazas.find(p => !p.done), W_ = LV.layout.path;
+    if (q.get('autofight')) AUTOFIGHT = { next: () => { if (LV.layout.peace) return peaceNext(); const p = LV.layout.plazas.find(p => !p.done), W_ = LV.layout.path;
       if (W_ && p && p.pi !== undefined && (Math.hypot(P.s - p.s, P.x - p.x) > p.r - 2 || Math.abs(P.y - p.y) > 3)) { let bi = 0, bd = 1e9; for (let i = 0; i < W_.length; i += 2) { const d = Math.hypot(W_[i][0] - P.s, W_[i][1] - P.x) + Math.abs(W_[i][2] - P.y) * 3; if (d < bd) { bd = d; bi = i; } } const ti = Math.min(p.pi, bi + 8); if (ti < p.pi - 1) return [W_[ti][0], W_[ti][1]]; }   // (along the way, at Helm's Deep)
       const dr = LV.layout.hall && LV.layout.hall.door; return p ? [p.s, p.x] : dr ? [dr.s, dr.x] : [P.s, P.x]; } };
     if (q.get('aimt') && bowAny()) { BOW.aim = true; BOW.yaw0 = LV.roam ? cam.yaw : 0; }
