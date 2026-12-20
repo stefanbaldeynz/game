@@ -30,7 +30,7 @@ const GC_STAIR = [[[29.5, 1.8], [50.5, 6.2], 33, 43.3], [[52.5, 6.8], [70, 13.4]
 const gcLane = ([a, b, y0, y1], sd, id) => { const ds = b[0] - a[0], dx = b[1] - a[1], l = Math.hypot(ds, dx), o = 4.7 * sd; return { id, hw: 3.2, edge: 'bal', pts: [[a[0] - dx / l * o, a[1] + ds / l * o, y0], [b[0] - dx / l * o, b[1] + ds / l * o, y1]] }; };
 // the canals, running out from the courts and the King's rock to the wall (and over the cliff): [s, x] each, the water's height worked out from the land's
 // (gcCanals: [s, x, level]); CAN: half the channel's width, how far its water lies under the streets
-const GC_CANAL = [[[-43.5, -18.5], [-47, -30], [-50, -40], [-53.5, -51]], [[-43.5, 18.5], [-47, 30], [-50, 40], [-53.5, 51]], [[21, -15], [24, -30], [22, -52], [15, -78], [8, -105]], [[21, 15], [26, 30], [30, 46], [32, 64], [27, 84], [18, 107]],
+const GC_CANAL = [[[-43.5, -18.5], [-47, -30], [-50, -40], [-53.5, -51]], [[-43.5, 18.5], [-47, 30], [-50, 40], [-53.5, 51]], [[21, -18], [24, -30], [22, -52], [15, -78], [8, -105]], [[21, 18], [26, 30], [30, 46], [32, 64], [27, 84], [18, 107]],
   [[66, -22], [66, -44], [68, -78], [64, -111]], [[58, 52], [62, 70], [64, 92], [60, 112]], [[104, -24], [112, -46], [122, -66], [130, -78]], [[112, 52], [120, 66], [128, 79]]], GC_CAN = [1.7, 1.15];
 function gcCanals(S) { if (S.CAN) return S.CAN; S.CAN = []; const out = GC_CANAL.map(P_ => { const c = new THREE.CatmullRomCurve3(P_.map(([s, x]) => new V3(s, 0, x))), n = Math.ceil(c.getLength() / 1.2), pts = []; let lv = 1e9; for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n); lv = Math.min(lv, gcCity(S, p.x, p.z)[0] - GC_CAN[1]); pts.push([p.x, p.z, Math.max(lv, GC.Y - GC_CAN[1])]); } return pts; }); return S.CAN = out; }
 // how far (s, x) is from the nearest canal's middle, and the water's height there
@@ -38,6 +38,7 @@ function gcCanalAt(S, s, x) { let d = 99, y = 0; for (const P_ of gcCanals(S)) f
 // the radial streets through the rest of the city (by their heading from its middle), and its gardens: more than 0 where one is
 const GC_RAD = [-1.95, 1.95, -1.32, 1.32, -.62, .72], gcGard = (s, x) => Math.sin(s * .13 + 2) * Math.sin(x * .12 + 1) + .45 * Math.sin(s * .07 - x * .09) - .6;
 const gcRadD = (s, x) => { const r = gcCR(s, x), a = Math.atan2(x - GC.HC[1], s - GC.HC[0]); let d = 99; for (const b of GC_RAD) { const e = angDiff(a, b); if (Math.abs(e) < 1 && r > 52) d = Math.min(d, Math.abs(Math.sin(e)) * r); } return d; };
+const GC_TERR = [[25.5, 0, [35, 40.4]], [34.5, 0, [40.2, 45.6]], [43.5, 0, [45.4, 50.6]]];   // (the terraces: each front's distance from the Harp court's middle, [the ground before it, its top])
 const GC_UP = new Set(['upA-1', 'upA1', 'upB-1', 'upB1', 'landing', 'square', 'hallst']);   // (the raised ways: on their own walls over the streets)
 BK_PLACES.gondolin = {
   C: 360, floor: GC.BED, start: [-315, -254], startH: 1.7, peaceful: true, chunks: 72, tile: 24, bakeChunk: 90, padBox: [[28, 72, -4, 20], [-180, -120, 45, 105]],
@@ -79,7 +80,7 @@ BK_PLACES.gondolin = {
     { id: 'lookout', s: -277, x: 0, y: 16, a: 10, b: 12, p: 2, edge: 'bal' },
     { id: 'gate', s: -59, x: 0, y: 28, a: 8, b: 11, p: 2.4 },
     { id: 'fountain', s: -37, x: 0, y: 28, a: 14, b: 18, p: 2 },
-    { id: 'harp', s: 21, x: 0, y: 33, a: 13, b: 13, p: 2 },
+    { id: 'harp', s: 21, x: 0, y: 33, a: 15, b: 16, p: 2 },
     { id: 'landing', s: 51.5, x: 6.5, y: 43.3, a: 3.6, b: 10.5, p: 2, edge: 'bal' },
     { id: 'square', s: 86, x: 15, y: 52, a: 20, b: 28, p: 2, edge: 'bal' },
     { id: 'flower', s: 10, x: 62, y: 32, a: 12, b: 14, p: 2 },
@@ -151,6 +152,8 @@ function gcCity(S, s, x) {
   const H = GC.HALL, dh = Math.hypot(Math.max(H[0] - 3 - s, 0, s - H[1] - 6), Math.max(H[2] - 8 - x, 0, x - H[3] - 8)); if (dh < d2 + 3) { d2 = Math.min(d2, dh); y2 = Math.max(y2, 56); }
   const base = GC.Y + 30 * gcSS(-24, 88, s) * gcSS(112, 88, gcCR(s, x)); let y = base; if (d2 < 40) y = Math.max(y, y2 - 5.5 - d2 * .72); if (d2 < 12) y = Math.min(y, y2 - 4 + Math.max(0, d2 - 1.5) * .9);
   if (d1 < 16) y = lerp(y1 - .05, y, gcSS(3.5, 16, d1) * (d2 < 4 ? gcSS(0, 3, d1) : 1)); y = Math.min(y, GC.Y + Math.max(0, 110.5 - gcCR(s, x)) * 2.2);
+  // the slope either side of the grand stair, cut in terraces round the Harp court (arcades along them: gcGrandStair)
+  if (s > 21 && s < 72) { const rr = Math.hypot(s - 21, x), f = Math.abs(Math.atan2(x - (s - 21) * .12, s - 21)); if (f < 1.3) for (const [r0, , top] of GC_TERR) if (rr < r0 + .3) { y = Math.min(y, top[0]); break; } }
   if (S.CAN && S.CAN.length) { const [d, l] = gcCanalAt(S, s, x); if (d < 6) return d < GC_CAN[0] + 1.15 ? [l - 1.5, 'w', false] : [lerp(Math.max(l + .5, Math.min(y, l + 1.2)), y, gcSS(3.2, 6, d)), 'g', false]; }
   return [y, 'g', false];
 }
