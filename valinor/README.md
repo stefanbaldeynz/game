@@ -164,7 +164,9 @@ There are three crates off the main way:
 - **The upper town:** take the east lane's steps up to a little court.
 - **The sea cave:** from the quay's far end, follow the ledge along the foot of the cliff to the cave. You have to jump two gaps in the ledge. If you fall in the sea, you're put back on the quay.
 
-The old level is at `?layout=desertisle`.
+Inside, the House of Turgon is a tall vaulted hall with Ulmo's arms on a table at the far end. The three fights come one after another as you go down the nave towards them.
+
+The old level is at `?layout=desertisle`, and its inside goes with it.
 
 ### Ancalagon the Black (the War of Wrath)
 
