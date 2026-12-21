@@ -101,7 +101,7 @@ function bkBuild(L, TH) {
   const ivy = [], merl = [], balu = [], mossRuns = [], lamps = [], firs = [], tufts = [], OC = new Map();
   // --- the ground: the land's own look (S.gcol by kind), the rock where it's steep
   if (S.chunks) bkChunkGround(S, T_, t => S.groundMat ? S.groundMat(t) : slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4));
-  else { let vi = 0; groundMesh(T_, S.groundTex || TX.ngMoss, k => { const x = C - vi % W; vi++; return S.gcol ? S.gcol(k, x) : k === 'w' ? [.35, .45, .42] : k === 'p' || k === 's' ? [1.2, 1.1, .95] : k === 'l' ? [1.05, 1.22, .86] : k === 'r' ? [1.1, 1.05, .9] : k === 'g' ? [.9, .96, .86] : [1, 1, .95]; }, 6, t => slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4)); }
+  else { let vi = 0; groundMesh(T_, S.groundTex || TX.ngMoss, k => { const x = C - vi % W; vi++; return S.gcol ? S.gcol(k, x) : k === 'w' ? [.35, .45, .42] : k === 'p' || k === 's' ? [1.2, 1.1, .95] : k === 'l' ? [1.05, 1.22, .86] : k === 'r' ? [1.1, 1.05, .9] : k === 'g' ? [.9, .96, .86] : [1, 1, .95]; }, 6, t => S.groundMat ? S.groundMat(t) : slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4)); }
   // --- the paving, laid in courses along each way and round each court, never square by square
   const paveM = (() => { const m = surf(S.paveTex || TX.hdPlate || TX.ngStone, { sky, color: pal.pave ?? 0xe4dccc, rough: .8, bump: 1.2, env: .1, vc: true, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })();
   const edgeC = new THREE.Color(pal.paveEdge ?? 0x9ab070), paleC = new THREE.Color(0xffffff);
