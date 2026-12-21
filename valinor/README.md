@@ -154,6 +154,18 @@ Seven crates are hidden off the main way: in the crystal cavern and the caves' s
 
 This is the city laid out in plain shapes, to be dressed later. The old level, with its battles and Gothmog, is at `?layout=fall`.
 
+### Vinyamar
+
+You start on the round bastion on the clifftop and go down the cliff path, over the great stone arch where the stream falls into its gorge, to the cove. The first fight is on the sand. Then up the quay stair through the lower town to the tower square for the second, and up the grand stair to Turgon's forecourt for the last and the shadows' champion.
+
+There are three crates off the main way:
+
+- **The lookout:** take the west lane from the tower square out to the lookout by the tower on the point.
+- **The upper town:** take the east lane's steps up to a little court.
+- **The sea cave:** from the quay's far end, follow the ledge along the foot of the cliff to the cave. You have to jump two gaps in the ledge. If you fall in the sea, you're put back on the quay.
+
+The old level is at `?layout=desertisle`.
+
 ### Ancalagon the Black (the War of Wrath)
 
 You fight Ancalagon on foot, on the crown of Thangorodrim. You stand on the black rim round the crater at the middle peak's top. The rim is a horseshoe of rock open towards him, with stone ledges to jump up onto and pillars to hide behind. He rises out of the crater from the waist, about twenty times your height, black with molten veins in his cracks. He never leaves it: he turns from the waist to follow you and bows to bring his head down onto the rim. The camera is always behind you, looking in at him. Vingilot sweeps across the sky before him: Eärendil looses the Silmaril's light at his head, comes to you for the big moments, and once a phase, when you're low, heals you with a wash of light.

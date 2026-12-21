@@ -359,7 +359,7 @@ function bkBuild(L, TH) {
     const wy = S.water ? S.water.y + .6 : -1e9, slope = (s, x) => Math.abs(at(s + 1, x) - at(s - 1, x)) + Math.abs(at(s, x + 1) - at(s, x - 1));
     const P_ = Y.path.filter((p, i) => i % 2 === 0), route = (s, x) => { let m = 1e9; for (const p of P_) { const d = (p[0] - s) ** 2 + (p[1] - x) ** 2; if (d < m) m = d; } return Math.sqrt(m); };
     const inField = (s, x) => Math.abs(s) < C - 3 && Math.abs(x) < C - 3, lava = (s, x) => !!S.lava && at(s, x) < S.lava.y + 1;
-    const ledge = (s, x, r = 2.4) => inField(s, x) && at(s, x) > wy && !lava(s, x) && slope(s, x) < 1.8 && clearOf(s, x, r);
+    const ledge = (s, x, r = 2.4) => inField(s, x) && at(s, x) > wy && !lava(s, x) && slope(s, x) < 1.8 && clearOf(s, x, r) && (!S.treeOK || S.treeOK(s, x, r));   // (treeOK: a place's own say, as where its houses stand)
     const broad = (s, x, cw) => { if (elf) return elf(s, x, at(s, x), cw * rand(1.5, 1.9) + 3); if (!S.snow && UT_FIR.length) return utFir(s, x, cw * rand(1.5, 1.9) + 2.5); if (S.snow) return fir(s, x, cw * 2.2); const q = tw(s, x, at(s, x)); bt.push([q.x, q.y, q.z, cw, cw * rand(1.15, 1.5), TINT[(Math.random() * TINT.length) | 0]]); };
     const tree = (s, x, cw) => S.start && Math.hypot(s - S.start[0], x - S.start[1]) < 14 ? null : !elf && Math.random() < D.pine ? fir(s, x, cw * rand(1.8, 2.6)) : broad(s, x, cw);
     for (let k = 0, n = 0; k < 9000 && n < D.clumps; k++) { const s = rand(-C, C), x = rand(-C, C), d = route(s, x); if (d < D.band[0] + 3 || d > D.band[1] || !ledge(s, x)) continue; n++;
