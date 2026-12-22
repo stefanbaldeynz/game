@@ -12,7 +12,8 @@
 // PLOTS: the ground of the halls, the gatehouse and the upper gateway, levelled out of the rock [s from, s to, x from, x to, y]; LOW: the rock between
 // the chasm and the ravine, kept low so the bridge is seen from the grand stair
 const BG = { CH: [-42, -22], RV: [10, 15, 8], FLOOR: -40, ROOF: 96, HOLES: [[22, -36, 24], [-34, -70, 16], [44, 22, 14], [8, 70, 11]], LOW: 11,
-  PLOTS: [[7, 21, 38, 50, 26], [-9, 29, 46, 64, 20], [47, 72, 40, 78, 40], [9, 27, -18, -6, 8], [43, 58, -22, -2, 34]] };
+  PLOTS: [[-16, 20, 50, 70, 20], [47, 72, 40, 78, 40], [12, 28, -16, 6, 8], [52, 64, -25, -10, 28], [26, 46, 66, 80, 40], [30, 50, 36, 46, 40]],
+  GAPS: [[47.6, -8.6], [48.2, -14.6]], GN: [49.4, 52, -21.5, -14.5] };   // (GAPS: where the upper gallery has broken away; GN: the notch the gateway's fall pours into, under its little bridge)
 const bgSS = ngSS;
 BK_PLACES.belegost = {
   C: 100, floor: BG.FLOOR, start: [-40, -75],
@@ -21,24 +22,32 @@ BK_PLACES.belegost = {
   walks: [
     { id: 'bastStair', hw: 2.6, edge: 'plain', pts: [[-40, -75, 0], [-25, -68, 3], [-8, -61, 6], [6, -57, 8], [12, -56, 8]] },
     { id: 'gate', hw: 2.4, edge: false, pts: [[18, -17, 8], [18, -8, 8]] },
-    { id: 'cliff1', hw: 2.6, edge: 'plain', pts: [[18, -8, 8], [12, -5, 11], [6.5, -5, 14]] },
+    { id: 'bastStairN', hw: 2, edge: 'plain', pts: [[26, -56, 8], [33, -57, 12], [35, -57.5, 12]] },   // (the bastion's other stair, up to a door that stays shut)
+    { id: 'cliff1', hw: 2.6, edge: 'plain', pts: [[15, -6.5, 8], [10, -5, 11], [6.5, -5, 14]] },
     { id: 'cliff2', hw: 2.6, edge: 'plain', pts: [[2, -6, 14], [-.6, -3.6, 14.6], [-2, -1.6, 16], [-3, .3, 17.4], [-4, 1.8, 18.7], [-5, 3.6, 19.8], [-5, 7, 20]] },
-    { id: 'grandA', hw: 4.2, edge: 'plain', pts: [[0, 28, 20], [12, 28, 25.5], [24, 28, 31]] },
-    { id: 'grandB', hw: 4.2, edge: 'plain', pts: [[28, 34, 31], [30, 42, 35.5], [32, 50, 40]] },
+    // the grand stair: one straight climb from the stair's foot to the royal forecourt, a level landing halfway up
+    { id: 'grand', hw: 4.6, edge: 'plain', pts: [[-3, 35.5, 20], [10.5, 44.6, 30], [15.5, 48, 30], [29, 57, 40]] },
+    // the upper gallery: a stair up the rock from the gatehouse court's north side, then west along the cliff, broken in two places (jump them), to the little bridge before the upper gateway
+    { id: 'galStair', hw: 1.6, edge: 'bal', pts: [[26.8, -2, 8], [32, -2, 12.5], [37, -2.5, 17], [41.5, -3, 21.5], [45.5, -3.5, 26], [47.2, -3.8, 28]] },
+    { id: 'galA', hw: 1.6, edge: 'bal', pts: [[47.2, -3.8, 28], [47.4, -6.2, 28]] },
+    { id: 'galB', hw: 1.6, edge: 'bal', pts: [[47.8, -11, 28], [48, -12.2, 28]] },
+    { id: 'galC', hw: 1.6, edge: 'bal', pts: [[48.4, -17, 28], [48.6, -18, 28]] },
   ],
   courts: [
     { id: 'bastion', s: 18, x: -56, y: 8, a: 9, b: 9, p: 2, edge: 'cren' },
+    { id: 'gatecourt', s: 20, x: -1, y: 8, a: 7, b: 8, p: 2.6, edge: 'plain' },   // (just inside the gatehouse: the first fight)
     { id: 'landing', s: 2, x: -6, y: 14, a: 2.6, b: 2.6, p: 2.4, edge: 'plain' },
     { id: 'stairfoot', s: -8, x: 28, y: 20, a: 10, b: 10, p: 3, edge: 'plain' },
-    { id: 'turn', s: 28, x: 28, y: 31, a: 5, b: 6, p: 3, edge: 'plain' },
     { id: 'royal', s: 36, x: 58, y: 40, a: 12, b: 13, p: 3, edge: 'plain' },
   ],
   bridges: [
-    { s0: 18, x0: -47.5, s1: 18, x1: -17, y: 8, hw: 2.6, ia: 'the bastion', ib: 'the gatehouse' },
+    { s0: 18, x0: -47.5, s1: 18, x1: -17, y: 8, hw: 3.6, ia: 'the bastion', ib: 'the gatehouse' },
     { s0: -5, x0: 7, s1: -5, x1: 19.5, y: 20, hw: 2.2, ia: 'the cliff stairs', ib: 'the grand stair' },
+    { s0: 48.6, x0: -18, s1: 52.6, x1: -18, y: 28, hw: 1.6, ia: 'the gallery', ib: 'the upper gateway', end: true },
   ],
-  plazas: [[18, -56, 8, 9, [6, -57]], [-8, 28, 20, 10, [-14, 34]], [36, 58, 40, 12, [44, 62]]],
-  way: [[-40, -75], [-25, -68], [-8, -61], [6, -57], [18, -56], [18, -47.5], [18, -17], [18, -8], [12, -5], [6.5, -5], [2, -6], [-.6, -3.6], [-2, -1.6], [-3, .3], [-4, 1.8], [-5, 3.6], [-5, 7], [-5, 19.5], [-8, 28], [0, 28], [12, 28], [24, 28], [28, 28], [28, 34], [30, 42], [32, 50], [36, 58]],
+  plazas: [[20, -1, 8, 7.5, [11, -5]], [-8, 28, 20, 10, [-14, 34]], [36, 58, 40, 12, [44, 62]]],
+  crates: [['su', 54.6, -18]],   // (the reward before the upper gateway's shut door)
+  way: [[-40, -75], [-25, -68], [-8, -61], [6, -57], [18, -56], [18, -47.5], [18, -17], [18, -8], [20, -1], [15, -6.5], [10, -5], [6.5, -5], [2, -6], [-.6, -3.6], [-2, -1.6], [-3, .3], [-4, 1.8], [-5, 3.6], [-5, 7], [-5, 19.5], [-8, 28], [-3, 35.5], [10.5, 44.6], [15.5, 48], [29, 57], [36, 58]],
   // the land: the cave's floor in the south-west rising to the bastion's rock; the great chasm down to the mist; the low rock beyond it where the cliff
   // stairs climb; the ravine of the falls; the Dwarves' rock rising high round their halls; the cavern's walls high in the north-west
   natural(s, x) {
@@ -48,6 +57,7 @@ BK_PLACES.belegost = {
     else y = s < 12 ? lerp(19 + n, 36 + n * 3, bgSS(40, 48, x)) : 36 + n * 3;   /* (low south of the halls, so the bridge is seen from the stair's foot) */
     for (const [z0, z1, w0, w1, zy] of BG.PLOTS) { const e = Math.max(z0 - s, s - z1, w0 - x, x - w1); if (e < 4) y = lerp(zy, y, bgSS(-1, 4, e)); }
     const dC = Math.min(x - c0, c1 - x), dR = s < rN ? Math.min(x - r0, r1 - x, rN - s) : -1;
+    for (const [gs, gx] of BG.GAPS) y -= 26 * bgSS(2.6, 1.2, Math.hypot(s - gs, x - gx));   /* (where the upper gallery has broken away) */ { const [n0, n1, w0, w1] = BG.GN; const e = Math.max(n0 - s, s - n1, w0 - x, x - w1); if (e < 0) y = Math.min(y, 20 + n); }
     if (dC > 0) y = lerp(y, BG.FLOOR, bgSS(0, 3.5, dC)); if (dR > 0) y = lerp(y, BG.FLOOR, bgSS(0, 2.2, dR));
     return [y, y < BG.FLOOR + 4 ? 'w' : 'c', true];
   },
@@ -57,6 +67,7 @@ BK_PLACES.belegost = {
   prep() { this.groundTex = TX.hdRock || TX.ngRock; this.rockTex = TX.hdRock || TX.ngRock; this.stoneTex = TX.hdPlate || TX.ngStone; },   // (the Dwarves' great smooth blocks)
   build: bgBuild,
   update: bgUpdate,
+  // off the upper gallery and you're put back on the landing at the top of the cliff stairs
 };
 // cool daylight falling from the openings above (a high, steep sun), a warm torch fill low down, soft blue haze in the chasm; snow falling through the openings
 if (bkOwn('belegost')) { const c = BELV.find(c => c.loc === 'belegost'); c.snow = true; c.env = THEMES.bel_belegost.env = { sky: [0x7ab0d8, 0xc8e8f4, 0xe8f4f8, 0xf4f0e4], fog: [80, 380], fogC: 0x7a90a0, amb: [0xa8a094, .7], hemi: [0xd8ecf8, 0x6a5a44, .62], sun: [0xfff4e0, 1.0], east: [0xffb040, .32], cloud: 0xffffff, bloom: .38, sunDir: [12, 95, 22] }; }
@@ -84,12 +95,18 @@ function bgBuild(K) {
     for (const sd of [-1, 1]) sconce(gs + sd * 2.7, gx - 2.7, gy + 2.6, W_); }
   // --- the halls: the great tiered hall rising east of the grand stair, many storeys, a tall round tower behind it with a conical roof; the king's
   //     hall behind the royal forecourt with the great door, towers either side; lesser halls stepping down beside the stair; the upper gateway up on the cliff
-  facade(10, 55, 20, [[12, 30, 12], [10, 26, 10], [9, 20, 9], [8, 14, 8]], W_);
+  facade(2, 60, 20, [[12, 30, 12], [10, 26, 10], [9, 20, 9], [8, 14, 8]], W_);
   roundTower(22, 66, 30, 52, 4, { wins: 6 }); roundTower(-4, 62, 26, 34, 3, { wins: 4 });
   facade(60, 58, 40, [[14, 30, 16], [11, 24, 12], [9, 16, 10]], S_, { door: 2.8 });
-  facade(14, 44, 26, [[8, 10, 8], [6, 7, 6]], W_, { towers: false });
-  facade(50, -12, 34, [[9, 14, 7], [7, 9, 6]], S_, { towers: false, door: 1.8 });
-  { const R_ = S.RIB.find(r => r.id === 'grandA'); for (const sd of [-1, 1]) for (let i = 6; i < R_.pts.length; i += 14) { const [s, x, y] = R_.pts[i]; const xx = x + sd * (R_.hw + .7); dblock(s, xx, y - 1, 1.2, 3.2, 1.2, stoneHi, N_); K.lantern(s, xx, y + 2.2, .5); } }   /* (great lamps on posts up the grand stair) */
+  facade(60, -17, 28, [[9, 12, 7], [7, 8, 6]], S_, { towers: false, door: 1.8 });
+  { const R_ = S.RIB.find(r => r.id === 'grand'); for (const sd of [-1, 1]) for (let i = 6; i < R_.pts.length; i += 14) { const [s, x, y] = R_.pts[i]; const xx = x + sd * (R_.hw + .7); dblock(s, xx, y - 1, 1.2, 3.2, 1.2, stoneHi, N_); K.lantern(s, xx, y + 2.2, .5); } }   /* (great lamps on posts up the grand stair) */
+  // the halls along the grand stair, plain chamfered blocks for now stepping up the rock with it on its north-west side, one on its south-east below the
+  // great hall; halls round the royal forecourt on its east and west; the bastion's other stair ending at a shut door in the rock
+  { const hall = (s, x, y, w, h, d, a) => { dblock(s, x, y, w, h, d, stone, a); dblock(s, x, y + h, w + .5, .6, d + .5, stoneHi, a); const r = Math.max(w, d) / 2; B.push([s - r, s + r, x - r, x + r, y + h, 'wall', y - 4]); };
+    for (const [t, w, h] of [[6, 7, 9], [14, 7, 11], [22, 7, 12], [30, 6.5, 10]]) { const R_ = S.RIB.find(r => r.id === 'grand'), p = R_.pts.reduce((b, q) => Math.abs(q[3] - t) < Math.abs(b[3] - t) ? q : b); hall(p[0] + .558 * 9.8, p[1] - .83 * 9.8, p[2] - 1, w, h, 8, 2.16); }
+    hall(-4.4, 46.4, 22, 7, 8, 7, 2.16 - PI); hall(36, 75, 39.5, 16, 12, 8, W_); hall(42, 41, 39.5, 10, 10, 7, E_);
+    carve(36.2, -57.5, 12, 4.4, 6, S_, { door: 1.3 }); dblock(38, -57.5, 11, 6, 8, 4, stoneLo, S_); B.push([35.6, 40, -60.5, -54.5, 20, 'wall', 8]); }
+  fall(52.4, -15.6, 27.6, 20.4, [-1, 0], 2.2);   // (the fall in front of the upper gateway, under its little bridge)
   // --- the falls: from the chasm's walls and the ravine's head into the mist far below; outcrops of the cave's rock in great masses round the walls
   for (const [s, x, d, w] of [[-60, BG.CH[0], [0, 1], 4], [44, BG.CH[0], [0, 1], 5.5], [-30, BG.CH[1], [0, -1], 3.6], [60, BG.CH[1], [0, -1], 3], [4, BG.CH[1], [0, -1], 2.6]]) fall(s, x, at(s, x - d[1] * 3) - .5, BG.FLOOR + 2, d, w);
   fall(BG.RV[2] + .5, (BG.RV[0] + BG.RV[1]) / 2, at(BG.RV[2] + 3, 12.5) - .5, BG.FLOOR + 2, [-1, 0], 3.6);
@@ -104,5 +121,6 @@ function bgBuild(K) {
 }
 // the chasm breathing mist: soft pale clouds rising slowly out of the depths along its length, thickest near you
 function bgUpdate(dt) {
+  if (state === 'play' && P.ground && LV.layout && LV.layout.bk === BK_PLACES.belegost && P.s > 26 && P.s < 64 && P.x > -26 && P.x < 6 && P.y > 9 && P.y < 26 && !bkPad(BK_PLACES.belegost, P.s, P.x)) { P.s = 20; P.x = -1; P.y = 8.1; P.vs = P.vx = P.vy = 0; P.invT = 1; cam.snap = true; gs.falls = (gs.falls || 0) + 1; }   // (off the upper gallery: back in the gatehouse court)
   for (const [s, x] of BK_PLACES.belegost.mists || []) if (Math.abs(s - P.s) < 70 && Math.random() < dt * .9) smoke.spawn(...tw(s + rand(-4, 4), x + rand(-7, 7), BG.FLOOR + rand(8, 22)).toArray(), rand(-.3, .3), rand(.8, 1.6), rand(-.3, .3), rand(7, 10), 6, 16, [.86, .92, .96], [.78, .86, .92], -.02, .1);
 }

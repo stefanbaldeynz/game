@@ -189,6 +189,14 @@ Inside, the Pits of Angband are a cross-shaped iron hall. All three fights are o
 
 The old level is at `?layout=anfauglith`, and its inside goes with it.
 
+### Belegost
+
+You start on the round bastion and cross the great bridge over the chasm to the gatehouse. The first fight is in the court just inside it. Climb the cliff stairs, cross the little bridge over the ravine's fall, and fight again at the foot of the grand stair. Then climb the grand stair straight up between the Dwarves' halls to the royal forecourt for the last fight and Morgoth's host.
+
+- **The upper gallery:** from the north side of the gatehouse court, a stair climbs the rock to a gallery along the cliff, up to the upper gateway with a chest before its shut door. The gallery has broken away in two places, so jump the gaps. If you fall, you're put back in the gatehouse court.
+
+The old level is at `?layout=frostbite`.
+
 ### Ancalagon the Black (the War of Wrath)
 
 You fight Ancalagon on foot, on the crown of Thangorodrim. You stand on the black rim round the crater at the middle peak's top. The rim is a horseshoe of rock open towards him, with stone ledges to jump up onto and pillars to hide behind. He rises out of the crater from the waist, about twenty times your height, black with molten veins in his cracks. He never leaves it: he turns from the waist to follow you and bows to bring his head down onto the rim. The camera is always behind you, looking in at him. Vingilot sweeps across the sky before him: Eärendil looses the Silmaril's light at his head, comes to you for the big moments, and once a phase, when you're low, heals you with a wash of light.
