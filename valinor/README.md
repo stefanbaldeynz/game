@@ -154,6 +154,14 @@ Seven crates are hidden off the main way: in the crystal cavern and the caves' s
 
 This is the city laid out in plain shapes, to be dressed later. The old level, with its battles and Gothmog, is at `?layout=fall`.
 
+### Tol Sirion
+
+You start on the cliff path on the mainland, cross the long bridge and pass through the bridgehead tower, where the first fight is. Climb the S-bends up the isle's face to the gatehouse in the curtain wall round the summit. The second fight is in the bailey just inside. Then go up the steps through the inner gate to the inner ward at the white tower's foot for the last fight and Draugluin.
+
+- **The postern path:** a small door in the north curtain leads down the isle's north face to a ledge over the river with a chest. The path has fallen away in two places, so jump the gaps. If you fall, you're put back in the bailey.
+
+The old level is at `?layout=goopgod`.
+
 ### Vinyamar
 
 You start on the round bastion on the clifftop and go down the cliff path, over the great stone arch where the stream falls into its gorge, to the cove. The first fight is on the sand. Then up the quay stair through the lower town to the tower square for the second, and up the grand stair to Turgon's forecourt for the last and the shadows' champion.
