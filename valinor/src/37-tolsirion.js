@@ -31,7 +31,7 @@ BK_PLACES.tolsirion = {
   // the steps up from the bailey through the inner gate; the postern path down the north face, broken in two places (jump them)
   walks: [
     { id: 'cliff', hw: 2.2, edge: 'low', pts: [[-38, -90, 18], [-34, -80, 18], [-30, -70, 18], [-27, -64.5, 18]] },
-    { id: 'climbA', hw: 2.2, edge: 'low', pts: [tsAt(45.5, -2.85, 18), tsAt(44.5, -3.05, 21.5), tsAt(44, -3.25, 25), tsAt(43, -3.45, 28.5), tsAt(42, -3.6, 32.5), tsAt(37, -3.92, 34)] },
+    { id: 'climbA', hw: 2.2, edge: 'cren', pts: [tsAt(45.5, -2.85, 18), tsAt(44.5, -3.05, 21.5), tsAt(44, -3.25, 25), tsAt(43, -3.45, 28.5), tsAt(42, -3.6, 32.5), tsAt(37, -3.92, 34)] },
     { id: 'climbB', hw: 2.2, edge: 'low', pts: [tsAt(37, -3.92, 34), tsAt(31, -3.5, 38), tsAt(30, -3.25, 42), tsAt(29, -3.0, 44.5), tsAt(27, -2.75, 47), tsAt(24, -2.4, 49), tsAt(17.5, -2.3, TS.LEV)] },
     { id: 'innerStair', hw: 2.4, edge: 'low', pts: [[19, 7.2, TS.LEV], [22.2, 9.4, 51.5], [25.2, 11.4, TS.INY], [27.5, 13.2, TS.INY]] },
     { id: 'postA', hw: 1.4, edge: 'low', pts: [[50.6, 14, TS.LEV], [54.2, 15, 48.8], [55, 22, 46.4], [55.4, 24, 45.8]] },
@@ -76,6 +76,60 @@ BK_PLACES.tolsirion = {
   build: tsBuild,
   update(dt) { tsUpdate(this, dt); },
 };
+// =====================================================================
+//  THE DRESSING, after concept/tolsirion-bailey.jpeg and tolsirion-bridge.jpeg: the walls' corbelled battlements and arrow slits, the towers' corbelled
+//  crowns, the wall-walk stair, the halls' doors and urns, the inner ward's lawns and the steps to the tower door, the white tower's crown of turrets, its
+//  spire, balcony and flying gallery, the standing stones along the cliff path, mist in the gorge. Built with the white city kit's still stonework (50) in
+//  the isle's pale stone (TS_PAL), each part one draw
+// =====================================================================
+const TS_PAL = { mar: [0xf4eee2, 0], hi: [0xfcf8ee, 0], lo: [0xdcd6ca, 0], sh: [0xbcbab4, 0], gap: [0x2e363c, 4], wood: [0x8a5a34, 4], woodD: [0x5e3c22, 4], iron: [0x3a3a40, 4], cone: [0x4e7a5a, 3], lawn: [0x86b850, 4], old: [0xb8b4a6, 0], glass: [0x6f9aa8, 2], lamp: [0xfff0c8, 5] };
+// a stretch of curtain L long (x from 0), its middle line at z 0, th thick: two rows of corbels under its parapet on both faces, a band at its foot, arrow
+// slits in its outer face (towards -z) at intervals; top: the wall's top, base: its foot's level
+function tsWallDressM(M, L, th, top, base, seed = 0) {
+  const n = Math.max(1, Math.round(L / .9)), h = th / 2;
+  for (const sd of [-1, 1]) { for (let k = 0; k < n; k++) { const u = (k + .5) * L / n; M.at('box', 'hi', u, top - 1.55, sd * (h + .16), .42, .45, .32); M.at('box', 'hi', u, top - 1.1, sd * (h + .3), .46, .42, .3); }
+    M.at('box', 'mar', L / 2, top - .7, sd * (h + .3), L + .2, .72, .34); M.at('box', 'lo', L / 2, base + .5, sd * (h + .1), L, .5, .2); }
+  for (let u = 2.5 + seed % 3; u < L - 1; u += 5.5) { M.at('arch', 'gap', u, top - 5.2, -h - .03, .26, 1.5 / 1.6, 1, Math.PI); M.at('ring', 'hi', u, top - 5.25, -h - .02, .34, 1.6 / 1.6, .6, Math.PI); }
+}
+// a round tower's corbelled crown (r its radius, y the crown's height) and three arrow slits facing out (towards -z)
+function tsTowerDressM(M, r, y) { const n = Math.max(10, Math.round(2 * Math.PI * r / .8)); for (let k = 0; k < n; k++) { const a = k / n * 2 * Math.PI; M.at('box', 'hi', Math.sin(a) * (r + .14), y - 1.25, Math.cos(a) * (r + .14), .4, .5, .3, a); }
+  M.at('cyl', 'mar', 0, y - .8, 0, r + .32, .6, r + .32); for (const o of [-.7, 0, .7]) { const a = Math.PI + o; M.at('arch', 'gap', Math.sin(a) * (r + .02), y - 5.5 - Math.abs(o) * 2, Math.cos(a) * (r + .02), .24, 1.4 / 1.6, 1, a); } }
+// a hall's door: two leaves of oak in a pointed arch, strapped in iron, its moulded frame; a stone urn either side of some
+function tsDoorM(M, urns) { M.at('arch', 'woodD', 0, 0, .02, 1.7, 3 / 1.6, 1); M.at('arch', 'wood', 0, .05, .05, 1.5, 2.85 / 1.6, 1); M.at('ring', 'hi', 0, -.05, .03, 1.95, 3.25 / 1.6, 1.2); for (const y of [.6, 1.5, 2.3]) M.at('box', 'iron', 0, y, .09, 1.4, .1, .04); M.at('box', 'woodD', 0, 0, .08, .06, 2.6, .04);
+  if (urns) for (const sd of [-1, 1]) { M.at('cyl', 'hi', sd * 1.6, 0, .7, .28, .4, .28); M.at('bowl', 'hi', sd * 1.6, .4, .7, .5, .55, .5); M.at('lump', 'lawn', sd * 1.6, .95, .7, .38, .2, .38); } }
+// a weathered standing stone, its top rounded like a grave marker, leaning a little
+function tsStoneM(M, k = 1) { M.at('box', 'old', 0, -.4, 0, .62 * k, 1.5 * k, .24 * k); M.at('cyl', 'old', 0, 1.1 * k - .02, 0, .31 * k, .24 * k, .31 * k, 0, Math.PI / 2); M.at('box', 'sh', 0, .7 * k, .13 * k, .4 * k, .5 * k, .02); }
+function tsDress(K, D) {
+  const { S, at, cyl, cone, merl, B, BKT } = K, PI = Math.PI, C = wcCity(K, { cell: 60, pal: TS_PAL });
+  // --- the walls: their battlements on corbels, slits and foot bands, run by run (each run's points along the ring, its height, its thickness)
+  for (const [P_, top, th, base] of D.walls) for (let i = 0; i + 1 < P_.length; i++) { const [s0, x0] = P_[i], [s1, x1] = P_[i + 1], L = Math.hypot(s1 - s0, x1 - x0), a = Math.atan2(s1 - s0, -(x1 - x0)); C.piece(M => tsWallDressM(M, L, th, top, base, i), s0, x0, 0, a); }
+  for (const [s, x, r, y] of D.towers) C.piece(M => tsTowerDressM(M, r, y), s, x, 0, Math.atan2(s - TS.IC[0], x - TS.IC[1]) + PI / 2);
+  // --- the wall-walk stair in the bailey: a straight flight up the curtain's inside to its walk, a low wall along its open side (not walked on)
+  { const a = -1.82, [s, x] = tsAt(tsRing(a) - 2.7, a), ta = a + PI / 2, ds = Math.cos(ta), dx = Math.sin(ta), n = 15, len = n * .62; C.piece(M => { for (let k = 0; k < n; k++) { M.at('box', 'hi', k * .62 + .31, 0, 0, .64, (k + 1) * .66, 1.8); } M.loft([[0, -.95, 0], [len, -.95, n * .66], [len, -.95, n * .66 + .9], [0, -.95, .9]].map(([u, z, y]) => [[u, y, z], [u, y + .01, z - .25]]), ['mar']); M.at('box', 'mar', len + .8, 0, 0, 1.6, n * .66 + .1, 2.4); }, s, x, TS.LEV - .05, Math.atan2(-dx, ds) + PI / 2);
+    for (let k = 0; k <= n; k += 2) { const u = k * .62; B.push([s + ds * u - 1, s + ds * u + 1, x + dx * u - 1, x + dx * u + 1, TS.LEV + (k + 1) * .66 + 1.2, 'wall', TS.LEV - 1]); } }
+  // --- the halls' doors, facing their courts; urns by some
+  for (const [s, x, len, wd, a, base, to, urns] of D.halls) { const n1 = [-Math.sin(a), -Math.cos(a)], c = to || [TS.IC[0], TS.IC[1]], sd = (c[0] - s) * n1[0] + (c[1] - x) * n1[1] > 0 ? 1 : -1, n = [n1[0] * sd, n1[1] * sd], ds = s + n[0] * (wd / 2 + .02), dx = x + n[1] * (wd / 2 + .02); C.piece(M => tsDoorM(M, urns), ds, dx, base, Math.atan2(n[1], n[0])); }
+  // --- the inner ward: beds of lawn either side of the way to the tower door, kerbed; the steps up to the door
+  { const A = [25.4, 11.6], Bq = [36.4, 15.6], l = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]), ds = (Bq[0] - A[0]) / l, dx = (Bq[1] - A[1]) / l, y = TS.INY + .09;
+    for (const sd of [-1, 1]) { const m = [lerp(A[0], Bq[0], .5) - dx * sd * 4.4, lerp(A[1], Bq[1], .5) + ds * sd * 4.4], ring = Array.from({ length: 20 }, (_, k) => { const t = k / 20 * TAU, e = [Math.cos(t), Math.sin(t)], p = [Math.sign(e[0]) * Math.pow(Math.abs(e[0]), .4) * 3.6, Math.sign(e[1]) * Math.pow(Math.abs(e[1]), .4) * 1.9]; return [m[0] + ds * p[0] - dx * p[1], m[1] + dx * p[0] + ds * p[1]]; });
+      C.st(m[0], m[1]).face(ring.map(([s, x]) => [-x, y, s]), 'lawn'); C.st(m[0], m[1]).loft(ring.concat([ring[0]]).map(([s, x]) => { const o = [(s - m[0]) * .06, (x - m[1]) * .06]; return [[-x, y - .1, s], [-x, y + .08, s], [-(x + o[1]), y + .08, s + o[0]]]; }), ['hi', 'hi']); }
+    const [ts, tx] = TS.TOWER; for (let k = 0; k < 3; k++) C.at('box', 'hi', ts - 4.9 - k * .55, tx, TS.INY - .3, 3.6 + k * .8, .42 - k * .14, .9 + k * .55, 0); }
+  // --- the white tower: tall pointed windows round it, a balcony on its south face, a crown of four turrets with green cones and finials at its top, a
+  //     spire over all; little turrets round its foot; the flying gallery on its arch to the turret beside the hall
+  { const [s, x, h] = TS.TOWER, y0 = TS.INY - 3, H = h + 1, top = y0 + H;
+    C.piece(M => { for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + PI / 8; for (const v of [H * .42, H * .7]) { M.at('arch', k % 2 ? 'glass' : 'gap', Math.sin(a) * 4.05, y0 + v, Math.cos(a) * 4.05, .5, 2.6 / 1.6, 1, a); M.at('ring', 'hi', Math.sin(a) * 4.07, y0 + v - .05, Math.cos(a) * 4.07, .66, 2.75 / 1.6, .6, a); } }
+      const by = y0 + H * .55; M.at('box', 'hi', 0, by, 4.35, 2.8, .25, 1.2); for (let k = 0; k < 8; k++) M.at('bal', 'hi', -1.25 + k * .36, by + .25, 4.85, .09, .7, .09); M.at('box', 'hi', 0, by + .95, 4.85, 2.8, .12, .18); M.at('arch', 'gap', 0, by + .25, 3.95, .8, 2.4 / 1.6, 1);
+      for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + PI / 4, tx = Math.sin(a) * 4.6, tz = Math.cos(a) * 4.6; M.at('cyl', 'mar', tx, top - 2, tz, .95, 5.5, .95); M.at('cyl', 'hi', tx, top + 3.3, tz, 1.1, .4, 1.1); M.at('cone', 'cone', tx, top + 3.7, tz, 1.05, 4.2, 1.05); M.at('ball', 'hi', tx, top + 7.95, tz, .16, .16, .16); for (let j = 0; j < 4; j++) { const b = j / 4 * TAU; M.at('box', 'hi', tx + Math.sin(b) * 1, top + 1, tz + Math.cos(b) * 1, .3, .4, .25, b); } }
+      M.at('cyl', 'lo', 0, top + 2.9, 0, 3.4, 2.4, 3.4); M.at('cone', 'cone', 0, top + 5.3, 0, 4.1, 16, 4.1); M.at('ball', 'hi', 0, top + 21.4, 0, .34, .34, .34); }, s, x, 0, PI);
+    for (const a of [-2.2, -.7, 1.9]) { const ts = s + Math.cos(a) * 5.6, tx = x + Math.sin(a) * 5.6; cyl(ts, tx, TS.INY - 1, 1.15, 1.25, 10.5, K.stone, 14); cone(ts, tx, TS.INY + 9.5, 1.45, 3.6, K.roofM, 14); K.solidR(ts, tx, 1.1, TS.INY - 1, TS.INY + 9.5); }
+    const G_ = [37.6, 28.4], gy = TS.INY + 16; cyl(G_[0], G_[1], TS.INY - 1, 2.3, 2.5, gy - TS.INY + 6, K.stone, 18); cone(G_[0], G_[1], gy + 5, 2.7, 5, K.roofM, 18); K.solidR(G_[0], G_[1], 2.3, TS.INY - 1, gy + 5);
+    { const d = [G_[0] - s, G_[1] - x], l = Math.hypot(...d), u0 = 4.2, u1 = l - 2.2, a = Math.atan2(d[0], -d[1]); C.piece(M => { const L = u1 - u0; M.at(wcPlate(+L.toFixed(2), 4.2, L / 2 - .5, 3.6, 1.6), 'mar', L / 2, gy - 3.6, .8); M.at('box', 'hi', L / 2, gy + .6, 0, L, .3, 2); for (const z of [-.85, .85]) { M.at('box', 'mar', L / 2, gy + .9, z, L, 1.1, .3); for (let k = 0; k < Math.floor(L / .9); k++) M.at('box', 'hi', (k + .5) * L / Math.floor(L / .9), gy + .25, z * 1.12, .35, .4, .25); } for (let k = 0; k < 3; k++) M.at('arch', 'glass', (k + .5) * L / 3, gy + 1.1, 1.02, .4, 1, 1); }, s + d[0] / l * u0, x + d[1] / l * u0, 0, a); } }
+  // --- the standing stones along the cliff path's edge, old and leaning
+  { const R_ = S.RIB.find(r => r.id === 'cliff'); for (let i = 6; i < R_.pts.length - 2; i += 14) { const p = R_.pts[i], q = R_.pts[i + 1], ds = q[0] - p[0], dx = q[1] - p[1], l = Math.hypot(ds, dx) || 1, sd = i % 28 < 14 ? 1 : -1, s = p[0] - dx / l * (R_.hw + .9) * sd, x = p[1] + ds / l * (R_.hw + .9) * sd; C.piece(M => tsStoneM(M, rand(.85, 1.1)), s, x, at(s, x) - .05, Math.atan2(ds, dx) + rand(-.25, .25)); } }
+  // --- mist in the gorge round the bridge's piers and under its great arch
+  { const b = S.bridges[0]; for (const u of [.3, .47, .62]) BKT.mists.push([lerp(b.s0, b.s1, u), lerp(b.x0, b.x1, u), TS.WATER, 6]); }
+  C.flush(); return C;
+}
 // the golden-hour light (as the painting: the low sun from the west, gold on the left, lilac-blue to the right, soft fog in the valleys)
 if (bkOwn('tolsirion')) { const c = BELV.find(c => c.loc === 'tolsirion'); c.env = THEMES.bel_tolsirion.env = { sky: [0x6a84b8, 0xa8bcd8, 0xf2d8b8, 0xf8dca5], fog: [100, 480], fogC: 0xd8ccc0, amb: [0x8a8aa8, .55], hemi: [0xf8ead0, 0x4a5a3a, .55], sun: [0xffe2b0, 1.02], east: [0xb8a8e0, .22], cloud: 0xfde4c0, bloom: .35, sunDir: [90, 55, -30] }; }
 // each frame: off the postern path down the north face (or into the river below it), and you're put back in the bailey
@@ -93,22 +147,21 @@ function tsBuild(K) {
     for (const sd of [-1, 1]) box(cs + dx * sd * (w - .6), cx - ds * sd * (w - .6), TS.DECK + 12, 1.4, 2.6, 6, stone, Math.atan2(dx, ds)); glow(cs, cx, TS.DECK + 4, 0xffd890, 5, .25); }
   // the curtain round the summit: crenellated, round towers along it under green conical roofs, the gatehouse where the S-bends arrive, a postern in the north
   const top = TS.LEV + 10, gap = .26, pg = .07, N = 40, A0 = TS.GA + gap, A1 = TS.GA + 2 * PI - gap, run = (a0, a1) => { const n = Math.max(2, Math.round((a1 - a0) / (2 * PI) * N)); return Array.from({ length: n + 1 }, (_, k) => tsRingPt(lerp(a0, a1, k / n))); };
-  curtain(run(A0, -pg), top, 2.2); curtain(run(pg, A1), top, 2.2);
-  for (const a of [-1.55, -.85, -.32, .45, 1.05, 1.7, 2.35, 3.0, 3.65]) { const [s, x] = tsRingPt(a); roundTower(s, x, TS.LEV - 4, top + 4 - (TS.LEV - 4), 2.9, { wins: 3 }); }
+  const D = { walls: [], towers: [], halls: [] }, RA = run(A0, -pg), RB = run(pg, A1); curtain(RA, top, 2.2); curtain(RB, top, 2.2); D.walls.push([RA, top, 2.2, TS.LEV], [RB, top, 2.2, TS.LEV]);   // (D: what the dressing works on, tsDress)
+  for (const a of [-1.55, -.85, -.32, .45, 1.05, 1.7, 2.35, 3.0, 3.65]) { const [s, x] = tsRingPt(a); roundTower(s, x, TS.LEV - 4, top + 4 - (TS.LEV - 4), 2.9, { wins: 3 }); D.towers.push([s, x, 2.9, top + 4]); }
   { const [s0, x0] = tsRingPt(-pg), [s1, x1] = tsRingPt(pg), len = Math.hypot(s1 - s0, x1 - x0); wall(s0, x0, s1, x1, TS.LEV - 3, top - TS.LEV + 3, 2.4, { ops: [[len / 2, 1.5, 6.2, 'point']], cren: 'both' }); }   // (the postern, a little pointed door)
   // the gatehouse: a pointed arch between two round towers with green conical roofs, carved bands, a crenellated top
   { const [s0, x0] = tsRingPt(TS.GA - gap), [s1, x1] = tsRingPt(TS.GA + gap), len = Math.hypot(s1 - s0, x1 - x0), fy = Math.min(at(s0, x0), at(s1, x1)) - 2;
     wall(s0, x0, s1, x1, fy, top + 2 - fy, 4, { ops: [[len / 2, 2.3, TS.LEV - fy + 6.2, 'point']], bands: [TS.LEV - fy + 8.2, top - fy], cren: 'both' });
-    for (const [s, x] of [[s0, x0], [s1, x1]]) roundTower(s, x, fy, top + 6 - fy, 3.3, { wins: 4 }); glow((s0 + s1) / 2, (x0 + x1) / 2, TS.LEV + 3, 0xffd890, 6, .3); }
+    for (const [s, x] of [[s0, x0], [s1, x1]]) { roundTower(s, x, fy, top + 6 - fy, 3.3, { wins: 4 }); D.towers.push([s, x, 3.3, top + 6]); } glow((s0 + s1) / 2, (x0 + x1) / 2, TS.LEV + 3, 0xffd890, 6, .3); }
   // the inner wall round the inner ward: crenellated, small round towers along it, the inner gate facing the bailey up its steps
-  { const it = TS.LEV + 10, ig = .36, M_ = 26, ring = []; for (let k = 0; k <= M_; k++) ring.push(tsInPt(TS.IGA + ig + k / M_ * (2 * PI - 2 * ig))); curtain(ring, it, 2);
-    for (const a of [-1.5, -.3, .9, 2.1]) { const [s, x] = tsInPt(a); roundTower(s, x, TS.LEV - 3, it + 3 - TS.LEV + 3, 2.2, { wins: 2 }); }
+  { const it = TS.LEV + 10, ig = .36, M_ = 26, ring = []; for (let k = 0; k <= M_; k++) ring.push(tsInPt(TS.IGA + ig + k / M_ * (2 * PI - 2 * ig))); curtain(ring, it, 2); D.walls.push([ring, it, 2, TS.LEV]);
+    for (const a of [-1.5, -.3, .9, 2.1]) { const [s, x] = tsInPt(a); roundTower(s, x, TS.LEV - 3, it + 3 - TS.LEV + 3, 2.2, { wins: 2 }); D.towers.push([s, x, 2.2, it + 3]); }
     const [s0, x0] = tsInPt(TS.IGA - ig), [s1, x1] = tsInPt(TS.IGA + ig), len = Math.hypot(s1 - s0, x1 - x0); wall(s0, x0, s1, x1, TS.LEV - 3, it + 1.5 - TS.LEV + 3, 2.6, { ops: [[len / 2, 2.5, 5 + TS.INY - TS.LEV + 3, 'point']], bands: [it - TS.LEV + 2], cren: 'both' });
-    for (const [s, x] of [[s0, x0], [s1, x1]]) roundTower(s, x, TS.LEV - 3, it + 4.5 - TS.LEV + 3, 1.9, { wins: 2 }); }
+    for (const [s, x] of [[s0, x0], [s1, x1]]) { roundTower(s, x, TS.LEV - 3, it + 4.5 - TS.LEV + 3, 1.9, { wins: 2 }); D.towers.push([s, x, 1.9, it + 4.5]); } }
   // the white tower: slender, carved bands up it, a ring of tall windows near the top, a crenellated crown that reads against the sky from the bridge; its
   // door at the inner ward's north side, the way down to the dungeons
   { const [s, x, h] = TS.TOWER, y0 = TS.INY - 3, H = h + 1; cyl(s, x, y0, 3.7, 4.4, H, stone, 28); for (let v = 8; v < H - 4; v += 8.5) cyl(s, x, y0 + v, 4.4 - .7 * v / H + .15, 4.4 - .7 * v / H + .15, .45, stoneHi, 28);
-    for (let k = 0; k < 8; k++) { const a = k / 8 * 2 * PI; box(s + Math.cos(a) * 3.62, x + Math.sin(a) * 3.62, y0 + H - 7, .7, 2.6, .5, k % 2 ? winLit : dark, -a); }
     cyl(s, x, y0 + H, 4.6, 3.9, 1.2, stoneHi, 28); cyl(s, x, y0 + H + 1.2, 4.7, 4.7, 1.6, stone, 28); for (let k = 0; k < 14; k++) { const a = k / 14 * 2 * PI; merl.push([s + Math.cos(a) * 4.45, x + Math.sin(a) * 4.45, y0 + H + 2.8, a, 1]); }
     wall(s - 4.3, x - 2.2, s - 4.3, x + 2.2, TS.INY - .2, 5, .8, { ops: [[2.2, 1.3, 4, 'point']], solid: false }); box(s - 4.05, x, TS.INY - .2, 2.4, 3.9, .3, K.doorM);
     K.solidR(s, x, 4, y0, y0 + H); glow(s, x, y0 + H - 6, 0xffd890, 9, .25); }
@@ -117,7 +170,7 @@ function tsBuild(K) {
   const hall = (s, x, len, wd, h, a, base = TS.LEV) => { const y0 = at(s, x) - 2, H = base + h - y0, q = tw(s, x, 0); const m = part(nkRBox(wd, H, len), stone, scene, q.x, y0 + H / 2, q.z); m.rotation.y = a;
     const r = part(roofG, roofM, scene, q.x, y0 + H, q.z, wd + 1, wd * .9, len + .8); r.rotation.y = a;
     const ca = Math.cos(a), sa = Math.sin(a); for (let k = -1; k <= 1; k++) for (const sd of [-1, 1]) { const u = k * len / 3.4, o = sd * (wd / 2 + .03), w_ = part(nkRBox(.16, 2.6, 1.1), k ? dark : winLit, scene, q.x + ca * o + sa * u, base + h - 4, q.z - sa * o + ca * u); w_.rotation.y = a; }   // (tall windows down its long sides)
-    K.solidR(s, x, Math.max(len, wd) / 2, y0, base + h); return m; };
+    K.solidR(s, x, Math.max(len, wd) / 2, y0, base + h); D.halls.push([s, x, len, wd, a, base, base > TS.LEV ? [29, 15.5] : [TS.IC[0], TS.IC[1]], D.halls.length % 2 === 0]); return m; };
   hall(45, 3, 11, 6, 7, .45); hall(11, 37, 10, 6, 6, 1.45); hall(32, 40.5, 9, 6, 6, -.25); hall(38.5, 25.5, 8, 5, 6, -.75, TS.INY); hall(25, 23.4, 7, 5, 5, .6, TS.INY);
   // the rock: outcrops round the isle's shore standing in the river, knobs on its face between the bends, the mainland's cliff, the far banks' cliffs
   for (let a = -PI; a < PI; a += rand(.1, .17)) { const r = TS.IR + rand(-3, 2), s = TS.IC[0] + Math.cos(a) * r, x = TS.IC[1] + Math.sin(a) * r, rr = rand(3.5, 7); if (x < tsMain(s) + 6 || !clearOf(s, x, rr)) continue; pillar(s, x, TS.BED, rand(3, 16), rr); }
@@ -133,4 +186,5 @@ function tsBuild(K) {
   for (let k = 0, n = 0, N = UTK.bel_desertisle ? 40 : 80; k < 4000 && n < N; k++) { const s = rand(-98, 98), x = rand(-98, -56); if (x > tsMain(s) - 3 || !ok(s, x, 1.6)) continue; n++; fir(s, x, rand(8, 14)); }
   for (let k = 0, n = 0, N = UTK.bel_desertisle ? 50 : 100; k < 4000 && n < N; k++) { const s = rand(-98, 98), x = rand(-40, 98); if (tsRI(s, x) < 80 || !ok(s, x, 1.6)) continue; n++; fir(s, x, rand(9, 15)); }
   for (let k = 0, n = 0; k < 3000 && n < 70; k++) { const s = rand(-98, 98), x = rand(-98, -52); if (x > tsMain(s) - 2 || onWay(s, x)) continue; n++; tuft(s, x); }
+  tsDress(K, D);
 }
