@@ -721,7 +721,7 @@ function spawnUruk(kind, pl, a, delay) {
       from: [Math.cos(aa) * (ISEN.IN1 + .3), Math.sin(aa) * (ISEN.IN1 + .3)], to: [Math.cos(aa) * rr, Math.sin(aa) * rr] };
     u.s = u.from[0]; u.x = u.from[1]; u.y0 = pl.y + 4; u.y = u.y0; u.m.root.visible = u.m.shadow.visible = false; URUKS.push(u); return u;
   }
-  const R1 = pl.r + (pl.ladders ? 1.2 : 5);
+  const R1 = pl.spawnR || pl.r + (pl.ladders ? 1.2 : 5);   // (spawnR: further out, as down the Pits' wings)
   const um = makeUruk(kind), u = { m: um, kind, lite: kind === 'o' || kind === 'w' || !!K.lite, lurtz: kind === 'L', armor: !!K.armor, hp: K.hp, max: K.hp, name: um.kh || K.name, r: K.r, plaza: pl, stag: 0, dizzy: 0, flash: 0,
     h: a + Math.PI, t: -delay, cd: rand(.6, 1.8), vs: 0, vx: 0, vy: 0, seed: rand(0, 6), state: 'spawn',
     from: [pl.s + Math.cos(a) * R1, pl.x + Math.sin(a) * R1], to: [pl.s + Math.cos(a) * R2, pl.x + Math.sin(a) * R2] };
@@ -732,7 +732,7 @@ function khRemove(u) {
   if (u.boss) { (u.m.extra || []).forEach(o => scene.remove(o)); if (KH.boss === u) KH.boss = null; }
 }
 function ukMove(u, ds, dx) {
-  const [S0, S1, X0, X1] = LV.field, ns = clamp(u.s + ds, S0 + 1, S1 - 1), nx = clamp(u.x + dx, X0 + 1, X1 - 1), ok = (s, x) => !inSolid({ s, x, y: u.y + .8 }) && Math.abs(khLand(s, x, u.y) - u.y) < 1.4;
+  const [S0, S1, X0, X1] = LV.field, ns = clamp(u.s + ds, S0 + 1, S1 - 1), nx = clamp(u.x + dx, X0 + 1, X1 - 1), ok = (s, x) => !inSolid({ s, x, y: u.y + .8 }) && Math.abs(khLand(s, x, u.y) - u.y) < 1.4 && !(LV.layout && LV.layout.noFoe && LV.layout.noFoe(s, x));   // (noFoe: ground a place keeps them off, as the Pits' lava channels)
   if (ok(ns, u.x)) u.s = ns; if (ok(u.s, nx)) u.x = nx;
 }
 const khTokens = () => URUKS.filter(u => !u.boss && (u.state === 'wind' || u.state === 'atk')).length;

@@ -183,6 +183,16 @@ function wcCity(K, o = {}) {
         e.near.count = a; e.near.visible = a > 0; e.near.instanceMatrix.needsUpdate = true; if (e.near.instanceColor) e.near.instanceColor.needsUpdate = true; if (e.far) { e.far.count = b; e.far.visible = b > 0; e.far.instanceMatrix.needsUpdate = true; if (e.far.instanceColor) e.far.instanceColor.needsUpdate = true; } } } };
   return C;
 }
+// a ribbed pointed cross vault over a bay of a hall (s0 to s1, x0 to x1), springing at spr and rising to its crown at spr + rise, built into M; P3(s, x, y): a point of
+// the level in M's frame. o: L its look, rib the ribs' (diagonal and round its edges), r how thick they are; boss: a carved boss where they cross (ghF: its outline)
+function wcVault(M, P3, s0, s1, x0, x1, spr, rise, o = {}) {
+  const m = (s0 + s1) / 2, hb = (s1 - s0) / 2, cx = (x0 + x1) / 2, ha = (x1 - x0) / 2, L = o.L || 'vault', R = o.rib || 'hi', r = o.r ?? .16, n = o.n || 16, H = (u, v) => spr + rise * Math.max(ghF(u), ghF(v));
+  const C_ = (k, f) => Array.from({ length: k + 1 }, (_, i) => f(i / k * 2 - 1)), tube = pts => M.at(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V3(...p))), pts.length * 2, r, 6), R, 0, 0, 0);
+  M.loft(C_(n, u => C_(Math.max(6, n * hb / ha | 0), v => P3(m + v * hb, cx + u * ha, H(u, v)))), Array(Math.max(6, n * hb / ha | 0)).fill(L));
+  for (const g of [-1, 1]) tube(C_(14, t => P3(m + g * t * hb, cx + t * ha, spr + rise * ghF(t) - .1)));
+  for (const s of [s0, s1]) tube(C_(14, t => P3(s, cx + t * ha, spr + rise * ghF(t) - .12))); for (const x of [x0, x1]) tube(C_(14, t => P3(m + t * hb, x, spr + rise * ghF(t) - .12)));
+  if (o.boss !== false) M.at('lump', R, -cx, spr + rise - .15, m, Math.min(ha, hb) * .08 + .2, .2, Math.min(ha, hb) * .08 + .2);
+}
 // --- the street-front filler. run: one side of a way or the edge of a court as points [s, x, out s, out x, level] every half metre or so (out: away from the
 //     street), with no gap. It lays out lots along it: the curved townhouses (3), the other kinds standing behind their forecourts, a garden behind a
 //     balustrade here and there, and where there's no room a plain arcaded wall; neighbours joined, two and three storeys by turns, so the skyline rises

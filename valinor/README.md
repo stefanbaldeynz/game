@@ -175,7 +175,9 @@ You start on the gargoyle's rock between lines of iron stakes, where the first f
 - **The ward** runs round between the outer and inner walls, under the lava aqueduct at its west end. There's a crate at each end of it, west and east.
 - **The fire burns you:** the lava in the gorge, the moat round the terrace, and the green poison river coming down the valley in the west. Fall in and you're thrown back to where you last stood.
 
-The old level is at `?layout=anfauglith`.
+Inside, the Pits of Angband are a cross-shaped iron hall. All three fights are on the crossing, one after another, with the foes coming in along the wings. Lava runs in channels sunk in the floor: step over them, because standing in one burns. The Iron Throne is up the stair at the far end.
+
+The old level is at `?layout=anfauglith`, and its inside goes with it.
 
 ### Ancalagon the Black (the War of Wrath)
 
