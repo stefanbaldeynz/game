@@ -311,6 +311,7 @@ function belStone(L, c, at, B, way, trees, sky) {
 function belInLayout(c) {
   if (vhIn(c)) return vhLayout(c);   // (the House of Turgon in Vinyamar after its painting: 56-vinyamar-hall.js)
   if (apIn(c)) return apLayout(c);   // (the Pits of Angband after their painting and plan: 57-angband-pits.js)
+  if (tpIn(c)) return tpLayout(c);   // (the Dungeons of Tol-in-Gaurhoth after their section, painting and plan: 59-tolsirion-pits.js)
   if (ghIn(c)) return ghLayout(c);   // (Gondolin's hall at peace: 54-gondolin-hall.js)
   if (c.loc === 'menegroth') return menInLayout(c);   // (the Thousand Caves in Stefan's painting: see MENEGROTH)
   const I = BELIN[c.loc], N = 161, C = 80, hs = new Float32Array(N * N), g = new Array(N * N).fill('g'), ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -369,7 +370,7 @@ function belShip(s, x, y, h = 0, sc = 1, o = {}) {
   return sp;
 }
 function belInBuild(L, TH) {
-  if (L.layout.menegrothIn) return buildMenegrothIn(L, TH); if (L.layout.gondolinIn) return buildGondolinHall(L, TH); if (L.layout.vinyamarIn) return buildVinyamarHall(L, TH); if (L.layout.angbandIn) return buildAngbandPits(L, TH);
+  if (L.layout.menegrothIn) return buildMenegrothIn(L, TH); if (L.layout.gondolinIn) return buildGondolinHall(L, TH); if (L.layout.vinyamarIn) return buildVinyamarHall(L, TH); if (L.layout.angbandIn) return buildAngbandPits(L, TH); if (L.layout.tolsirionIn) return buildTolSirionPits(L, TH);
   const c = L.layout.belin, I = BELIN[c.loc], T_ = L.terrain, first = scene.children.length, sky = TH.env, at = (s, x) => terrainAt(s, x, true), B = L.layout.blocks, PI = Math.PI, HW = L.layout.HW, CH = L.layout.CH, hw = L.layout.hw;
   const cave = I.roof === 'cave', timber = I.roof === 'timber', sea = I.feat === 'sea', hot = I.feat === 'lava', WH = 13, S1 = 64, SB = L.layout.SB, SM = (S1 - SB) / 2, px = sea ? -5 : 0;
   const M = stoneKit(sky, I.st, B), gold = lam(0xe8b840, { emissive: cave || hot ? 0x2a1c02 : 0x5a3c04 }), iron = lam(0x2a2628, { emissive: 0x0a0404 }), wood = surf(TX.wood, { sky, color: 0xb08858, rough: .85, bump: 2, tri: 3 });
@@ -487,7 +488,7 @@ function belInBuild(L, TH) {
 function updateBelIn(dt) {
   if (!LV || !LV.layout || !LV.layout.belin || state === 'map' || state === 'title') return; const TH = THEMES[LV.theme], I = BELIN[LV.layout.belin.loc];
   if (LV.layout.peace) peaceUpdate(dt);   /* (Gondolin at peace: the throne's dais is the way out) */
-  if (LV.layout.menegrothIn) { updateMenegrothIn(dt, TH); return; } if (LV.layout.gondolinIn) { updateGondolinHall(dt, TH); return; } if (LV.layout.vinyamarIn) { updateVinyamarHall(dt, TH); return; } if (LV.layout.angbandIn) { updateAngbandPits(dt, TH); return; }
+  if (LV.layout.menegrothIn) { updateMenegrothIn(dt, TH); return; } if (LV.layout.gondolinIn) { updateGondolinHall(dt, TH); return; } if (LV.layout.vinyamarIn) { updateVinyamarHall(dt, TH); return; } if (LV.layout.angbandIn) { updateAngbandPits(dt, TH); return; } if (LV.layout.tolsirionIn) { updateTolSirionPits(dt, TH); return; }
   if (TH.flow) { TH.flow.offset.x += dt * (I.feat === 'lava' ? .02 : .03); TH.flow.offset.y += dt * .012; }
   if (TH.inFire && Math.random() < dt * 18) bfire(tw(TH.inFire[0] + rand(-.6, .6), TH.inFire[1] + rand(-1.6, 1.6), .6), rand(.8, 1.6), rand(1.5, 3));
   if (TH.inSmoke && Math.random() < dt * 5) smoke.spawn(...tw(TH.inSmoke[0], TH.inSmoke[1], TH.inSmoke[2]).toArray(), rand(-.3, .3), rand(1, 2), rand(-.3, .3), rand(2, 4), 3, 5, [.2, .18, .16], [.35, .32, .3], 0, .2);

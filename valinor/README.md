@@ -160,6 +160,8 @@ You start on the cliff path on the mainland, cross the long bridge and pass thro
 
 - **The postern path:** a small door in the north curtain leads down the isle's north face to a ledge over the river with a chest. The path has fallen away in two places, so jump the gaps. If you fall, you're put back in the bailey.
 
+Inside, the Dungeons of Tol-in-Gaurhoth go down in three levels, with a fight on each: the guard room, the gallery of cells, and the deepest pit, where the cells' gates swing open and the werewolves come out. Draugluin comes last, from the great cell in the north. Wading in the pit's water trench slows you down.
+
 The old level is at `?layout=goopgod`.
 
 ### Vinyamar
