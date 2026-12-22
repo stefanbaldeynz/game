@@ -168,6 +168,15 @@ Inside, the House of Turgon is a tall vaulted hall with Ulmo's arms on a table a
 
 The old level is at `?layout=desertisle`, and its inside goes with it.
 
+### Angband
+
+You start on the gargoyle's rock between lines of iron stakes, where the first fight is. Then over the long bridge, high above the lava river that runs right across the level, to the forecourt before the gate for the second. Through the gate into the ward, up the straight stair in two flights through the gate in the inner wall, to the terrace before the keep's burning door for the last fight and the Balrog. The terrace stands in a moat of fire.
+
+- **The ward** runs round between the outer and inner walls. There's a crate at each end of it, west and east.
+- **The fire burns you:** the lava in the gorge, the moat round the terrace, and the green poison river coming down the valley in the west. Fall in and you're thrown back to where you last stood.
+
+The old level is at `?layout=anfauglith`.
+
 ### Ancalagon the Black (the War of Wrath)
 
 You fight Ancalagon on foot, on the crown of Thangorodrim. You stand on the black rim round the crater at the middle peak's top. The rim is a horseshoe of rock open towards him, with stone ledges to jump up onto and pillars to hide behind. He rises out of the crater from the waist, about twenty times your height, black with molten veins in his cracks. He never leaves it: he turns from the waist to follow you and bows to bring his head down onto the rim. The camera is always behind you, looking in at him. Vingilot sweeps across the sky before him: Eärendil looses the Silmaril's light at his head, comes to you for the big moments, and once a phase, when you're low, heals you with a wash of light.

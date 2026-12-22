@@ -1,169 +1,259 @@
 'use strict';
 // =====================================================================
-//  ANGBAND, the gates of Thangorodrim, as in Stefan's painting (concept/angband-fortress.png): the end-game fortress, built into the black cliff
-//  under a crimson sky. From the rock outcrop where a gargoyle crouches, over the long stone bridge on its arches, gothic lamp spires burning along
-//  its parapets, high over the river of lava in its gorge; the lava pouring down the cliff beside the bridge's end; to the forecourt before the great
-//  pointed gate, tier on tier of black walls and slender spired towers rising over it up the cliff, fire in every window and lava running down the
-//  stone in bright cracks; through the gate into the inner ward, up the ramp to the terrace before the keep's burning door. To the west the valley
-//  of poison, its fumes glowing acid green among the jagged rocks; jagged black ranges all round. The one place besides the mines allowed to be dark,
-//  but the way always readable: the lamps, the lava's glow, the fire in the windows.
-//  Built with the Beleriand kit (36-bel-kit.js); ?layout=anfauglith: the old road and gate (angbandLayout, buildAngband)
+//  ANGBAND, the gates of Thangorodrim, after Stefan's paintings and plans (concept/angband-*): the end-game fortress, built into the black cliff under a
+//  crimson sky. From the rock outcrop where a gargoyle crouches, between lines of iron stakes, over the long stone bridge on its arches, gothic lamp spires
+//  burning along its parapets, high over the river of lava that runs right across the level in its gorge; to the forecourt before the great gate; and in,
+//  up through tiers of angled walls on one axis: the ward behind the outer wall, the straight stair in two flights through the gate in the inner wall, the
+//  terrace standing in a moat of fire before the keep's burning door, and Thangorodrim behind it all, lava running down it and smoke pouring from its peaks.
+//  From the north-west a river of poison winds down its valley, glowing acid green, and falls hissing into the lava. The one place besides the mines allowed
+//  to be dark, but the way always readable: the lamps, the braziers, the lava's glow, the fire in the windows.
+//  Its land and ways are the Beleriand kit's (36-bel-kit.js); its walls and towers are put together with the white city kit's still stonework (50) in black
+//  (AN_PAL); its lava, flames, smoke and embers are Mount Doom's, from the fire kit (58). ?layout=anfauglith: the old road and gate (angbandLayout, buildAngband)
 // =====================================================================
 // (s: north, x: east, y: up, in metres.) DECK: the bridge's height (and the outcrop's and the forecourt's); LAVA: the lava's height; BR: the bridge
-// [s0, x0, s1, x1]; FACE: the fortress's front (s of its face, x from, x to, its top); GATE: the gate in it (x, half width, height); WARD: the
-// inner ward's height; TERR: the terrace's height; KEEP: the keep (s of its front, x, half width, height); RIVER: the lava river's course [s, x];
-// VALE: the poison valley's floor
-const AN = { DECK: 20, LAVA: -.5, BR: [-50, -3, 10, 3], FACE: [37, -46, 66, 56], GATE: [4, 5.5, 20], WARD: 22, TERR: 38, KEEP: [93, 0, 18, 30],
-  RIVER: [[22, 26], [12, 14], [-4, 4], [-16, 14], [-30, 27], [-46, 40], [-70, 58], [-100, 72]], VALE: 1.6 };
+// [s0, x0, s1, x1]; AX: the fortress's axis (x); WARD: the inner ward's height; TERR: the terrace's; MOAT: the fire round the terrace; OUT, INN: the outer
+// and the inner wall's front, corner by corner from west to east [s, x]; WALL: their tops; KEEP: the keep front's s; RIVER: the lava river [s, x, half
+// width], TRIB: the streams into it from the falls; POISON: the poison river [s, x, its surface's height, half width]
+const AN = { DECK: 20, LAVA: -.5, BR: [-50, -3, 10, 3], AX: 4, WARD: 22, TERR: 38, MOAT: 33.4, KEEP: 108.5, WALL: [39, 36.5],
+  OUT: [[125, -62], [94, -62], [70, -57], [47, -43], [37, -16], [37, 24], [47, 51], [70, 65], [94, 70], [125, 70]], INN: [[125, -40], [98, -40], [82, -32], [71, -14], [71, 22], [82, 40], [98, 48], [125, 48]],
+  RIVER: [[-1, -116, 8], [-8, -80, 8], [-15, -44, 9], [-20, -12, 8], [-18, 14, 8], [-9, 38, 9], [4, 60, 8], [10, 84, 8], [7, 116, 8]],
+  TRIB: [[[31, -29, 3], [14, -31, 3], [-10, -28, 4]], [[30, 38, 3], [16, 40, 3.5], [-4, 38, 4]], [[8, 12, 3], [-2, 14, 3.5], [-14, 14, 4]], [[44, 66, 2.5], [22, 66, 3], [6, 62, 4]], [[6, -10, 2.5], [-6, -10, 3], [-14, -12, 4]]],
+  POISON: [[114, -96, 19, 4], [90, -91, 14.5, 4.5], [66, -84, 10, 4], [46, -77, 6.8, 5], [28, -71, 4.4, 6], [14, -62, 3.2, 5], [6, -54, 2.6, 4]] };
+const AN_PAL = { mar: [0x2e2729, 0], hi: [0x3e3537, 0], lo: [0x231d1f, 0], sh: [0x140f10, 0], iron: [0x1c191a, 4], ironL: [0x3a3230, 4], rust: [0x5a2618, 4], gap: [0x0a0606, 4], fire: [0xc84a10, 8], fireL: [0xe86a18, 8], ember: [0x7a2206, 8], stake: [0x2a1e1a, 4], cone: [0x161213, 0], gold: [0x3a3230, 4] };
 const anSS = ngSS;
 // the cracks in the gorge's floor, where the fire shows through: a net of winding lines
 const anCrack = (s, x) => Math.min(Math.abs(Math.sin(s * .071 + Math.sin(x * .043) * 1.7)), Math.abs(Math.sin(x * .083 + Math.sin(s * .057) * 1.9)));
-// how far (s, x) is from the lava river's middle
-const anRiver = (s, x) => { let m = 1e9; const R = AN.RIVER; for (let i = 0; i + 1 < R.length; i++) { const [s0, x0] = R[i], [s1, x1] = R[i + 1], ds = s1 - s0, dx = x1 - x0, t = clamp(((s - s0) * ds + (x - x0) * dx) / (ds * ds + dx * dx), 0, 1); m = Math.min(m, Math.hypot(s - s0 - ds * t, x - x0 - dx * t)); } return m + 2.2 * Math.sin(s * .13 + x * .07); };
+// along a run of points [s, x, ...]: [how far off (s, x) is, the third number there, the fourth]
+function anAlong(R, s, x) { let m = 1e9, a = 0, b = 0; for (let i = 0; i + 1 < R.length; i++) { const p = R[i], q = R[i + 1], ds = q[0] - p[0], dx = q[1] - p[1], t = clamp(((s - p[0]) * ds + (x - p[1]) * dx) / (ds * ds + dx * dx), 0, 1), d = Math.hypot(s - p[0] - ds * t, x - p[1] - dx * t); if (d < m) { m = d; a = lerp(p[2], q[2], t); b = lerp(p[3] || 0, q[3] || 0, t); } } return [m, a, b]; }
+// how far (s, x) is outside the lava's banks (below 0: in the fire)
+const anRiver = (s, x) => { const w = 1.6 * Math.sin(s * .13 + x * .07) + .7 * Math.sin(x * .31 - s * .2); let m = 1e9; for (const R of [AN.RIVER, ...AN.TRIB]) { const [d, hw] = anAlong(R, s, x); m = Math.min(m, d - hw + w * (hw > 5 ? 1 : .4)); } return m; };
+// how far (s, x) is inside a line of walls (below 0: outside it); the walls' stone is the first 4 m in
+function anIn(P_, s, x) { let m = 1e9, inside = false; for (let i = 0; i + 1 < P_.length; i++) { const [s0, x0] = P_[i], [s1, x1] = P_[i + 1], ds = s1 - s0, dx = x1 - x0, t = clamp(((s - s0) * ds + (x - x0) * dx) / (ds * ds + dx * dx), 0, 1); m = Math.min(m, Math.hypot(s - s0 - ds * t, x - x0 - dx * t)); }
+  for (let i = 0, j = P_.length - 1; i < P_.length; j = i++) { const [s0, x0] = P_[i], [s1, x1] = P_[j]; if ((x0 > x) !== (x1 > x) && s < (s1 - s0) * (x - x0) / (x1 - x0) + s0) inside = !inside; } return inside ? m : -m; }
+// where the fire (or the poison) lies at (s, x): its height and which it is
+function anHot(s, x) { if (s > 60 && anIn(AN.INN, s, x) > 2.8 && !(BK_PLACES.angband.PADG && bkPad(BK_PLACES.angband, s, x))) return [AN.MOAT, 'fire'];   /* (the moat, not the stair or the terrace standing in it) */ const [d, y, hw] = anAlong(AN.POISON, s, x); if (d < hw + .3 && s > 5) return [y, 'poison']; return [AN.LAVA, 'fire']; }
 BK_PLACES.angband = {
-  C: 100, floor: -6, start: [-86, -12], moss: 0, wallMoss: false, ivy: false, blind: false, arch: 'point', noUTTrees: true, lava: { y: AN.LAVA },
+  C: 112, floor: -6, start: [-86, -12], moss: 0, wallMoss: false, ivy: false, blind: false, arch: 'point', noUTTrees: true, lava: { y: AN.LAVA },
   pal: { stone: 0x4a4246, stoneHi: 0x5e5254, stoneLo: 0x342e30, roof: 0x2a2224, pave: 0x6a5c60, paveEdge: 0x8a3a24, rock: 0x5a4c50, niche: 0x2a1410, door: 0x8a3020 },
   walks: [
     { id: 'outcrop', hw: 3, edge: false, pts: [[-86, -12, AN.DECK], [-78, -8, AN.DECK], [-70, -5, AN.DECK]] },
     { id: 'bridgeS', hw: 3, edge: false, pts: [[-56, -3.5, AN.DECK], [-50, -3, AN.DECK]] },
     { id: 'bridgeN', hw: 3, edge: false, pts: [[10, 3, AN.DECK], [14, 3.5, AN.DECK]] },
-    { id: 'gate', hw: 3.4, edge: false, pts: [[30, 4, AN.DECK], [34, 4, AN.DECK + .5], [40, 4, AN.DECK + 1.5], [44, 5, AN.WARD]] },
-    { id: 'ramp', hw: 3.2, edge: 'cren', pts: [[58, 17, AN.WARD + .4], [65, 22, AN.WARD + 4], [72, 21, AN.WARD + 8], [77, 15, AN.WARD + 12], [80, 8, AN.TERR]] },
+    { id: 'gate', hw: 3.4, edge: false, pts: [[30, AN.AX, AN.DECK], [34, AN.AX, AN.DECK + .5], [40, AN.AX, AN.DECK + 1.5], [44, AN.AX, AN.WARD]] },
+    // the stair on the axis: a flight up to the landing in the inner wall's gate, and a second up to the terrace
+    { id: 'stair', hw: 3.6, edge: 'low', pts: [[59, AN.AX, AN.WARD], [71, AN.AX, 30], [75, AN.AX, 30], [87.5, AN.AX, AN.TERR]] },
   ],
   courts: [
     { id: 'rock', s: -64, x: -4, y: AN.DECK, a: 11, b: 12, p: 2, edge: false },
     { id: 'fore', s: 22, x: 4, y: AN.DECK, a: 10, b: 13, p: 2.4, edge: 'cren' },
-    { id: 'ward', s: 52, x: 6, y: AN.WARD, a: 10, b: 13, p: 2.4, edge: false },
-    { id: 'terrace', s: 82, x: 0, y: AN.TERR, a: 9, b: 13, p: 2.6, edge: 'cren' },
+    { id: 'ward', s: 51.5, x: 4, y: AN.WARD, a: 9.5, b: 14, p: 2.4, edge: false },
+    { id: 'terrace', s: 97, x: 4, y: AN.TERR, a: 10.5, b: 14, p: 3, edge: 'cren' },
   ],
   bridges: [{ s0: AN.BR[0], x0: AN.BR[1], s1: AN.BR[2], x1: AN.BR[3], y: AN.DECK, hw: 3.2, ia: 'the gargoyle\'s rock', ib: 'the gate' }],
-  plazas: [[-64, -4, AN.DECK, 11, [-72, 8]], [22, 4, AN.DECK, 10, [26, 16]], [82, 0, AN.TERR, 9, [86, 10]]],
-  way: [[-86, -12], [-78, -8], [-70, -5], [-64, -4], [-56, -3.5], [-50, -3], [-20, 0], [10, 3], [14, 3.5], [22, 4], [30, 4], [34, 4], [40, 4], [44, 5], [52, 6], [58, 17], [65, 22], [72, 21], [77, 15], [80, 8], [82, 0]],
-  // the land: the gargoyle's rock in the south and the fortress's rock in the north, both at the bridge's height, the gorge between them down to
-  // the lava river; the poison valley low in the west; crags rising in the east; Thangorodrim behind the fortress
+  plazas: [[-64, -4, AN.DECK, 11, [-72, 8]], [22, 4, AN.DECK, 10, [29, 4]], [97, 4, AN.TERR, 9.5, [105, 4]]],
+  way: [[-86, -12], [-78, -8], [-70, -5], [-64, -4], [-56, -3.5], [-50, -3], [-20, 0], [10, 3], [14, 3.5], [22, 4], [30, 4], [34, 4], [40, 4], [44, 4], [51.5, 4], [59, 4], [71, 4], [75, 4], [87.5, 4], [97, 4]],
+  crates: [['su', 86, -51], ['su', 86, 58]],   // (the rewards: at the ends of the ward behind the outer wall, west and east)
+  // the land: the gargoyle's rock in the south; the gorge right across, the lava river winding down it; the fortress's rock, its cliffs following the outer
+  // wall, the forecourt on a bastion of its own; behind the wall the ward's level ground, behind the inner wall the moat of fire; the poison valley down
+  // the west side; crags in the east
   natural(s, x) {
-    const n = Math.sin(s * .07) * Math.cos(x * .06) * .9 + Math.sin(s * .19 + x * .13) * .35, rg = 1 - anCrack(s * 1.3, x * 1.3);
-    const rock = anSS(-40, -47, s) * anSS(-42, -32, x) * anSS(30, 18, x), fort = anSS(5, 9, s), vale = anSS(-26, -36, x) * anSS(-48, -38, s) * anSS(36, 24, s);
-    let y = 1.2 + n * .6 + rg * rg * 1.6;
-    y = lerp(y, AN.DECK - .4 + n * .5 + rg * 1.4, Math.max(rock, fort));
-    y += fort * (2 * anSS(40, 44, s) + 16 * anSS(63, 72, s) + 80 * Math.pow(anSS(94, 140, s), 1.1) * (.6 + .6 * rg));
-    y += anSS(34, 70, x) * (fort * (10 + 26 * rg) + (1 - fort) * (6 + 16 * rg));   // (crags rising in the east)
-    y = lerp(y, AN.VALE + n * .5, vale);
-    const d = anRiver(s, x); if (d < 7 && y < 8) return [lerp(AN.LAVA - 1.8, y, anSS(3.5, 7, d)), d < 4.5 ? 'w' : 'c', true];   // (the river of fire in the gorge)
-    if (vale > .5 && y < 5) return [y, 'v', true];
+    const n = Math.sin(s * .07) * Math.cos(x * .06) * .9 + Math.sin(s * .19 + x * .13) * .35, rg = 1 - anCrack(s * 1.3, x * 1.3), dI = s > 60 ? anIn(AN.INN, s, x) : -9, dO = s > 20 ? anIn(AN.OUT, s, x) : -99;
+    if (dI > 2.8) return [AN.MOAT - 1.8 + 1.2 * anSS(109, 112, s), 'w', false];
+    if (dO > 1.2) { let y = AN.WARD - .15 + .5 * Math.max(0, n) * anSS(6, 12, dO) * anSS(-4, -9, dI); if (dI > 1.2) y = lerp(y, AN.MOAT - 1.8, anSS(1.2, 2.8, dI)); if (dO < 2.8) y = lerp(18.6, y, anSS(1.2, 2.8, dO)); y += 34 * anSS(97, 111, s); return [y, s > 99 ? 'c' : 'g', false]; }   // (the ward, level all round between the walls)
+    const e = -dO, jag = 5 * Math.sin(x * .23 + 1) * Math.sin(x * .071) + 2 * Math.sin(x * .57 + s * .21), prom = bkOvalR({ s: 21, x: 4, a: 13.5, b: 17.5, p: 2.6 }, s, x);
+    const rock = anSS(-40, -47, s) * anSS(-44, -32, x) * anSS(32, 19, x), fort = Math.max(anSS(13 + jag, 6.5 + jag * .5, e), anSS(1.14, 1, prom + .03 * Math.sin(x * .9)));
+    let y = 1.2 + n * .6 + rg * rg * 1.6; y += anSS(76, 108, x) * (8 + 26 * rg) + anSS(-60, -100, s) * (1 - rock) * (4 + 12 * rg);   // (crags rising in the east and behind the start)
+    const [dp, py, phw] = anAlong(AN.POISON, s, x), vale = s > -4 ? anSS(phw + 26, phw + 9, dp) * anSS(-4, 5, s) : 0; y += anSS(-98, -110, x) * 22 * rg; if (vale) y = lerp(y + 6 * anSS(30, 90, s), py + .6 + n * .4 + rg * rg * 1.4, vale);   // (the poison's valley, stepping down from the north-west)
+    y = lerp(y, AN.DECK - .4 + n * .5 + rg * 1.4, rock); y = lerp(y, 19.3 + n * .35 + rg * .5, fort); if (prom < 1.2) y = Math.min(y, AN.DECK - .3);
+    if (dp < phw + 1.5 && s > 5 && fort < .2) return [Math.min(y, lerp(py - 1.3, py + .5, anSS(phw - .6, phw + 1.5, dp))), dp < phw ? 'q' : 'v', true];
+    const d = anRiver(s, x); if (d < 3.5 && fort < .3) return [lerp(AN.LAVA - 1.8, y, anSS(0, 3.5, d)), d < 1 ? 'w' : 'c', true];   // (the river of fire in the gorge)
+    if (vale > .5 && fort < .2) return [y, 'v', true];
     const cr = anCrack(s, x); if (cr < .04 && y < 6 && !fort) return [lerp(AN.LAVA - 1.2, y, anSS(.02, .04, cr)), cr < .028 ? 'w' : 'c', true];   // (fire in the gorge floor's cracks)
     return [y, y > AN.DECK + 4 || Math.abs(y - AN.DECK) > 3 && y > 4 ? 'c' : 'g', true];
   },
-  // beyond the level: jagged black ranges all round, highest and sharpest to the west (left of the painting), Thangorodrim's mass to the north
+  // beyond the level: jagged black ranges all round, highest and sharpest to the west (left of the painting), the gorge running on through them
   far(s, x, d) {
     const n = Math.sin(s * .011 + 1.3) * Math.cos(x * .013 - .4) + .5 * Math.sin(s * .027 - x * .021 + 2) + .25 * Math.sin(s * .061 + x * .047);
-    const jag = 1 - Math.abs(Math.sin(s * .031 + Math.sin(x * .017) * 2)) * .5 - Math.abs(Math.sin(x * .037 + Math.sin(s * .023) * 2)) * .5, west = anSS(40, -260, x), north = anSS(60, 260, s);
-    return [6 + 140 * anSS(0, 260, d) * Math.pow(jag, 2.2) * (.5 + .7 * west + .4 * north) + n * 8 + north * 60 * (.5 + .7 * jag), [.24, .2, .22]];
+    const jag = 1 - Math.abs(Math.sin(s * .031 + Math.sin(x * .017) * 2)) * .5 - Math.abs(Math.sin(x * .037 + Math.sin(s * .023) * 2)) * .5, west = anSS(40, -260, x), go = anSS(14, 46, Math.abs(s - (x < 0 ? -1 : 7) - 14 * Math.sin((Math.abs(x) - 112) * .018)));
+    return [lerp(-3, 6 + 140 * anSS(0, 260, d) * Math.pow(jag, 2.2) * (.5 + .7 * west) + n * 8, Math.abs(x) > 110 ? go : 1), [.24, .2, .22]];
   },
-  gcol(k) { return k === 'w' ? [1.2, .5, .2] : k === 'v' ? [.5, .78, .22] : k === 'p' || k === 's' ? [.7, .64, .66] : k === 'c' ? [.3, .27, .3] : [.38, .34, .36]; },   // (charcoal; the poison valley sickly green; the paving a shade paler so the way reads)
-  prep() { anTextures(); this.groundTex = TX.anGround; this.rockTex = TX.hdRock || TX.rock; this.stoneTex = TX.hdStone || TX.ngStone; },
+  gcol(k) { return k === 'w' ? [1.2, .5, .2] : k === 'q' ? [.5, 1.1, .2] : k === 'v' ? [.36, .46, .2] : k === 'p' || k === 's' ? [.62, .56, .57] : k === 'c' ? [.36, .31, .32] : [.3, .26, .27]; },   // (charcoal; the poison valley sickly green; the paving a shade paler so the way reads)
+  prep() { anTextures(); this.groundTex = TX.anGround; this.rockTex = TX.doomRock; this.stoneTex = TX.hdStone || TX.ngStone; this.paveTex = TX.anFlags; },
+  // the ground: burnt earth, Mount Doom's black rock with the fire showing in its cracks wherever it's steep, brightest down by the lava
+  groundMat(t) { const m = slopeGround(t, TX.doomRock, 1 / 11), was = m.onBeforeCompile; m.onBeforeCompile = sh => { was(sh); sh.fragmentShader = sh.fragmentShader.replace('diffuseColor *= texelColor;', 'diffuseColor *= texelColor; float hotK = smoothstep(.25, .6, rk.r - rk.b) * smoothstep(.9, .6, vWN.y); totalEmissiveRadiance += rk.rgb * hotK * mix(1.0, .3, smoothstep(-2.0, 26.0, vWP.y));'); }; m.customProgramCacheKey = () => 'anGround'; return m; },
   build: anBuild,
   update: angFireUpdate,
 };
 // the light: the crimson sky of the painting, streaked with cloud; the fire's red glow from below; a dim cold key; embers drifting
 if (bkOwn('angband')) { const c = BELV.find(c => c.loc === 'angband'); c.env = THEMES.bel_angband.env = { sky: [0x2a080a, 0x6a1410, 0xb42a18, 0xff5a22], fog: [110, 520], fogC: 0x4a1a18, amb: [0xc09098, .85], hemi: [0xffb090, 0x4a1810, .62], sun: [0xffd0c4, .55], east: [0xff6a20, .6], cloud: 0x6a1410, bloom: .5, embers: true, sunDir: [-40, 70, -30] }; }
-// the pictures: the burnt ground; the fortress's black stone in courses, and its lava, bright cracks running down it (an emissive map on the same
-// tiles); the lava running down the crags
+// the pictures: the burnt ground; the fortress's black stone in big courses (its colour comes from what it's on); the way's great uneven flags
 function anTextures() {
   if (TX.anGround) return;
   TX.anGround = hdTex(256, 256, g => { g.fillStyle = '#6a5c5e'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 1600; i++) { const x = sr() * 256, y = sr() * 256, r = 2 + sr() * 8, v = 70 + (sr() * 50 | 0); g.fillStyle = `rgba(${v},${v - 10},${v - 8},.3)`; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
     g.strokeStyle = 'rgba(30,20,20,.55)'; g.lineWidth = 1.2; for (let i = 0; i < 40; i++) { let x = sr() * 256, y = sr() * 256; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (sr() - .5) * 30; y += (sr() - .5) * 30; g.lineTo(x, y); } g.stroke(); } });
-  const veins = []; for (let k = 0; k < 4; k++) { let x = sr() * 256; const p = [[x, 0]]; for (let y = 0; y <= 512; y += 16) { x += (sr() - .5) * 22; p.push([x, y]); } veins.push(p); }   // (the same cracks in both pictures)
-  TX.anFort = mkTex(256, 512, g => { g.fillStyle = '#4a4246'; g.fillRect(0, 0, 256, 512); for (let r = 0; r < 512 / 17; r++) { const off = r % 2 ? 0 : 24; for (let c = -1; c < 6; c++) { const v = 58 + (sr() * 22 | 0); g.fillStyle = `rgb(${v},${v - 6},${v - 3})`; g.fillRect(c * 48 + off + 1, r * 17 + 1, 46, 15); } }
-    g.strokeStyle = 'rgba(20,10,10,.9)'; g.lineWidth = 3; for (const p of veins) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); } });
-  TX.anFortGlow = mkTex(256, 512, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 256, 512); g.lineCap = 'round'; g.lineJoin = 'round'; for (const p of veins) { for (const [w, c] of [[3, '#801c06'], [1.6, '#ff7a20'], [.7, '#ffd070']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); } } });
-  for (const t of [TX.anFort, TX.anFortGlow]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 12, 1 / 24); }   // (one tile 12 m across, 24 m high, on the walls' faces measured in metres)
-  TX.anRun = mkTex(64, 128, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 64, 128); for (let k = 0; k < 6; k++) { let x = sr() * 64; g.strokeStyle = sr() < .5 ? '#ff6a1a' : '#ffa040'; g.lineWidth = 1 + sr() * 1.5; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= 128; y += 8) { x += (sr() - .5) * 6; g.lineTo(x, y); } g.stroke(); } });
-  TX.anRun.wrapS = TX.anRun.wrapT = THREE.RepeatWrapping;
+  TX.anStone = hdTex(256, 256, g => { const n = 4, h = 256 / n; for (let r = 0; r < n; r++) for (const [x0, bw] of rowOf(256, 2, .6)) { const v = 190 + sr() * 50 | 0, hot = sr() * 14 | 0; for (const ox of [0, -256]) { g.fillStyle = `rgb(${v + hot},${v},${v})`; g.fillRect(x0 + ox, r * h, bw, h); g.strokeStyle = 'rgba(18,8,8,.85)'; g.lineWidth = 3; g.strokeRect(x0 + ox, r * h, bw, h); g.strokeStyle = 'rgba(255,240,235,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 + ox + 3, r * h + 3); g.lineTo(x0 + ox + bw - 3, r * h + 3); g.stroke(); } } grit(g, 256, 256, 2600, .16); });
+  // (the flags: great uneven slabs, no two alike, their joints black)
+  TX.anFlags = hdTex(512, 512, g => { const N = 6, S_ = 512, c = S_ / N, P_ = Array.from({ length: N * N }, (_, k) => [(k % N + .5 + (sr() - .5) * .75) * c, ((k / N | 0) + .5 + (sr() - .5) * .75) * c, 165 + sr() * 80]), d = g.createImageData(S_, S_), v = d.data;
+    for (let y = 0; y < S_; y++) for (let x = 0; x < S_; x++) { let a = 1e9, b = 1e9, t = 0; for (const [px, py, sh] of P_) { let dx = Math.abs(x - px), dy = Math.abs(y - py); if (dx > S_ / 2) dx = S_ - dx; if (dy > S_ / 2) dy = S_ - dy; const q = dx * dx + dy * dy; if (q < a) { b = a; a = q; t = sh; } else if (q < b) b = q; } const e = Math.sqrt(b) - Math.sqrt(a), k = e < 3.5 ? .2 : e < 8 ? .8 : 1, w = (t * .62 + (sr() - .5) * 22) * k, i = (y * S_ + x) * 4; v[i] = w; v[i + 1] = w * .97; v[i + 2] = w * .96; v[i + 3] = 255; } g.putImageData(d, 0, 0); });
 }
+// =====================================================================
+//  THE FORTRESS'S PIECES: walls, towers, lamps and spikes, each put together in its own frame (x across, y up, its front towards z) with the white
+//  city kit's M (wcMesh), then set in place with C.piece. No ball on any tip here: Angband's own rule; and never a pyramid
+// =====================================================================
+const AN_G = {}, anG = () => { if (!AN_G.b) { AN_G.b = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0); AN_G.s = new THREE.ConeGeometry(1, 1, 6, 1, true).translate(0, .5, 0); } return AN_G; };
+// an outline round the middle: n-sided, or a square with its corners cut (sq: how much is cut)
+const anSec = (n, sq = 0) => sq ? [[-1 + sq, 1], [1 - sq, 1], [1, 1 - sq], [1, -1 + sq], [1 - sq, -1], [-1 + sq, -1], [-1, -1 + sq], [-1, 1 - sq]].map(([x, z]) => [-x, z]) : Array.from({ length: n }, (_, k) => { const a = (k + .5) / n * TAU; return [-Math.sin(a) / Math.cos(Math.PI / n), Math.cos(a) / Math.cos(Math.PI / n)]; });
+// a shaft through rows [height, half width] of that outline
+const anLoft = (M, sec, rows, L, x = 0, z = 0) => M.loft(rows.map(([y, r]) => sec.map(([a, b]) => [x + a * r, y, z + b * r])), sec.map((_, k) => Array.isArray(L) ? L[k % L.length] : L));
+// a horn: a tusk of iron from (x, y, z) leaning out along (dx, dz), curving back up to its point
+function anHorn(M, x, y, z, dx, dz, h, w, curl = .3, L = 'iron') { const n = 6, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, rows = []; for (let k = 0; k <= n; k++) { const t = k / n, o = curl * h * Math.sin(t * 2.5), r = w * Math.pow(1 - t, .75) + .015; rows.push([[0, 1.3], [-1, 0], [0, -1.3], [1, 0]].map(([a, b]) => [x + ux * (o + b * r) - uz * a * r, y + t * h, z + uz * (o + b * r) + ux * a * r])); } M.loft(rows, [L, L, L, L]); }
+// a slit of fire: a narrow pointed window in its stone ring on a face towards (0, 1) turned a
+const anSlit = (M, x, y, z, w = .6, h = 2, a = 0, L = 'fire') => { M.at('arch', L, x + Math.sin(a) * .05, y, z + Math.cos(a) * .05, w, h / 1.6, 1, a); M.at('ring', 'hi', x + Math.sin(a) * .02, y - .05, z + Math.cos(a) * .02, w * 1.25, h / 1.6 * 1.05, .7, a); };
+// a tower: r its half width, h its height over the ground (its foot runs on down), sq: squared with cut corners, else n-sided; a flared crown on corbels,
+// horns at its corners and spikes between; spire: a tall black cone (how high); lit: rows of windows
+function anTower(M, { r = 4, h = 26, foot = 6, n = 8, sq = 0, spire = 0, lit = 3, horn = 3.4, tiers = 0, fire = false, slim = .92 } = {}) {
+  const G = anG(), sec = anSec(n, sq), m = sec.length, top = h, hd = Math.max(1.6, r * .5);
+  anLoft(M, sec, [[-foot, r * 1.34], [0, r * 1.2], [h * .1, r * 1.04], [top - hd * 2, r * slim]], 'mar'); anLoft(M, sec, [[top - hd * 2, r * slim], [top - hd * .9, r * 1.2], [top - hd * .9, r * 1.24], [top + .5, r * 1.24]], ['mar', 'lo']); M.face(sec.map(([a, b]) => [a * r * 1.24, top - .3, b * r * 1.24]), 'sh');
+  for (const v of [.1, .42, .7]) anLoft(M, sec, [[h * v, r * 1.1], [h * v + .12, r * 1.12], [h * v + .5, r * 1.12], [h * v + .62, r * 1.02]], 'hi');
+  for (let k = 0; k < m; k++) { const [a, b] = sec[k], [c, d] = sec[(k + 1) % m], mx = (a + c) / 2, mz = (b + d) / 2, wd = Math.hypot(a - c, b - d) * r, ang = Math.atan2(mx, mz);
+    M.at(G.b, 'hi', a * r * .99, h * .12, b * r * .99, .34, h * .88 - hd * 2, .34, ang);   /* (a rib up each corner) */
+    anHorn(M, a * r * 1.22, top + .1, b * r * 1.22, a, b, horn * (k % 2 ? .8 : 1), r * .13 + .08, .16);
+    if (wd > 1.6) { for (let j = 0, q = Math.max(1, Math.floor(wd / 1.1)); j < q; j++) { const t = (j + .5) / q; M.at(G.s, 'iron', lerp(a, c, t) * r * 1.2, top + .4, lerp(b, d, t) * r * 1.2, .2, 1.3, .2); } }
+    if (wd > 1.5 && mz > -.5) for (let j = 0; j < lit; j++) if (j === lit - 1 || (k + j) % 2 === 0 || mz > .9) { const y = h * (.24 + .52 * j / Math.max(1, lit - 1)), f = lerp(1.04, slim, (y - h * .1) / (h * .9)) * r + .02; if (wd > 4 && mz > .9) for (const o of [-.2, .2]) anSlit(M, mx * f + o * wd * Math.cos(ang), y, mz * f - o * wd * Math.sin(ang), .7, 2.3, ang); else anSlit(M, mx * f, y, mz * f, Math.min(.8, wd * .3), 2.2, ang); } }
+  let y = top - .3; for (let k = 0; k < tiers; k++) { const q = r * (.78 - k * .2), hh = h * .16; anLoft(M, sec, [[y, q * 1.05], [y + hh * .8, q * .94], [y + hh, q * 1.16], [y + hh + .5, q * 1.16]], 'lo'); for (let j = 0; j < m; j++) { const [a, b] = sec[j], [c, d] = sec[(j + 1) % m], ang = Math.atan2(a + c, b + d); anHorn(M, a * q * 1.14, y + hh + .3, b * q * 1.14, a, b, horn * .6, r * .09, .14); if (b + d > -.5) M.at('arch', 'fire', (a + c) / 2 * q * 1.02, y + hh * .14, (b + d) / 2 * q * 1.02, q * .36, hh * .4, 1, ang); } y += hh + .2; }
+  if (fire) M.face(sec.map(([a, b]) => [a * r * .9, y + .25, b * r * .9]), 'fireL');
+  if (spire) { const q = r * (.8 - tiers * .16); anLoft(M, sec, [[y, q], [y + 1.4, q * .95], [y + 1.4, q * 1.1], [y + spire * .3, q * .6], [y + spire, .04]], ['cone', 'sh']); }
+  return y + spire;
+}
+// a stretch of wall L long (x from 0), H high from the ground, its foot running down; its front leaning back at the foot, thick with ribs, a tusked buttress
+// every few metres, bands, slits of fire, and a parapet on corbels bristling with spikes
+function anWallM(M, L, H, { foot = 8, th = 4, butt = 6.4, rib = 1.6, lit = [.3, .62], seed = 1, b0 = .5, b1 = .5, tusk = 3.4, arches = 0 } = {}) {
+  const G = anG(), pr = [[1.7, -foot], [1, 0], [.3, H * .16], [0, H * .3], [0, H - 2.4], [.95, H - 1.1], [.95, H - .1], [1.1, H - .1], [1.1, H + .3], [.95, H + .35], [.95, H + 1], [.5, H + 1], [.5, H], [-th, H], [-th, H + .7], [-th - .4, H + .7], [-th - .4, -foot]], lk = ['mar', 'mar', 'mar', 'mar', 'lo', 'mar', 'hi', 'hi', 'hi', 'lo', 'hi', 'lo', 'sh', 'lo', 'hi', 'lo', null];
+  const nx = Math.max(1, Math.round(L / 8)); M.loft(Array.from({ length: nx + 1 }, (_, i) => pr.map(([z, y]) => [i / nx * L, y, z])), lk); M.at(G.b, 'hi', L / 2, H * .3 - .2, .02, L, .4, .3); M.at(G.b, 'hi', L / 2, H * .72, .02, L, .3, .24); for (const e of [0, L]) M.face(pr.filter((_, i) => i < 7 || i > 12).map(([z, y]) => [e, y, z]), 'lo');
+  const nb = Math.max(1, Math.round(L / butt)), bw = L / nb; for (let k = 0; k <= nb; k++) { if (k === 0 && !b0 || k === nb && !b1) continue; const x = k * bw, w = .62; M.loft([[-foot, 3.6], [0, 2.8], [H * .34, 1.6], [H * .8, 1.05], [H + .4, .98]].map(([y, z]) => [[x + w, y, 0], [x + w * .8, y, z], [x - w * .8, y, z], [x - w, y, 0]]), ['hi', 'mar', 'hi', null]); anHorn(M, x, H + .2, .7, 0, 1, tusk, .34, .14); }
+  for (let k = 0; k < nb; k++) { const a = k * bw, n = Math.max(2, Math.round(bw / rib)); for (let j = 1; j < n; j++) M.at(G.b, 'mar', a + j / n * bw, H * .3, .06, .3, H * .7 - 2, .34);
+    if (arches) { const mid = a + bw / 2; M.at('arch', 'fire', mid, H * .34, .26, bw * .42, H * .4 / 1.6, 1); M.at('ring', 'hi', mid, H * .34 - .1, .3, bw * .46, H * .42 / 1.6, 1.2); }
+    else lit.forEach((v, r) => { for (let j = 0; j < n; j++) if ((k * 7 + j * 3 + r * 5 + seed) % 4 < (r ? 2 : 1)) anSlit(M, a + (j + .5) / n * bw, H * v + (v > .3 ? .5 : 0), v < .3 ? .12 : .02, Math.min(.6, bw / n * .42), Math.min(2.2, H * .16)); }); }
+  for (let x = .5, i = 0; x < L; x += 1, i++) M.at(G.s, 'iron', x, H + .95, .74, .15, i % 2 ? 1 : 1.5, .15);
+}
+// a lamp spire: a slender carved post, a lantern of fire in its iron cage, a pointed cap in a ring of spikes
+function anLampM(M, k = 1) { const G = anG(), s4 = anSec(0, .3); anLoft(M, s4, [[0, .55 * k], [.5 * k, .5 * k], [.6 * k, .32 * k], [2.6 * k, .2 * k], [2.8 * k, .34 * k], [3 * k, .46 * k], [3.12 * k, .46 * k]], ['iron', 'ironL']); M.at('cyl', 'fireL', 0, 3.12 * k, 0, .24 * k, 1.1 * k, .24 * k); for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + Math.PI / 4; M.at(G.b, 'iron', Math.cos(a) * .4 * k, 3.1 * k, Math.sin(a) * .4 * k, .08 * k, 1.16 * k, .08 * k); anHorn(M, Math.cos(a) * .4 * k, 4.2 * k, Math.sin(a) * .4 * k, Math.cos(a), Math.sin(a), .8 * k, .08 * k, .3); }
+  anLoft(M, s4, [[4.2 * k, .5 * k], [4.34 * k, .5 * k], [4.5 * k, .34 * k], [5 * k, .16 * k], [6.1 * k, .01]], 'iron'); }
+// an iron brazier on three legs, its bowl full of coals, a ring of spikes round its lip (its flame is the fire kit's)
+function anBrazierM(M, k = 1) { for (let j = 0; j < 3; j++) { const a = j / 3 * TAU + .5, c = Math.cos(a), s = Math.sin(a); M.loft([0, .5, 1].map(t => [[-1, 0], [0, 1], [1, 0], [0, -1]].map(([p, q]) => [c * k * (.62 - .4 * Math.sin(t * 2.2)) + p * .07 * k, t * 1.5 * k, s * k * (.62 - .4 * Math.sin(t * 2.2)) + q * .07 * k])), ['iron', 'iron', 'iron', 'iron']); anHorn(M, c * .66 * k, 1.9 * k, s * .66 * k, c, s, .7 * k, .07 * k, .2); }
+  M.at('bowl', 'iron', 0, 1.3 * k, 0, .74 * k, .7 * k, .74 * k); M.at('cyl', 'ember', 0, 1.7 * k, 0, .64 * k, .18 * k, .64 * k); for (let j = 0; j < 9; j++) { const a = j / 9 * TAU; M.at('spike', 'ironL', Math.cos(a) * .74 * k, 1.95 * k, Math.sin(a) * .74 * k, .05 * k, .34 * k, .05 * k); } }
+// a palisade n stakes long: iron-shod stakes driven in askew, two rails lashed across them, some crossed
+function anStakesM(M, n, k = 1, seed = 0) { const G = anG(), R = i => Math.abs(Math.sin((i + seed) * 12.9898) * 43758.5453 % 1); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * .52 * k, h = (1.5 + R(i) * 1.1) * k, le = (R(i + 9) - .5) * .3, cr = i % 5 === 2; for (const sd of cr ? [-1, 1] : [1]) { const lz = cr ? sd * .5 : le; M.at(G.b, i % 3 ? 'stake' : 'iron', x, -.4, 0, .11 * k, h, .11 * k, 0, .28, lz); M.at(G.s, 'ironL', x - Math.sin(lz) * h * .98, -.4 + Math.cos(lz) * Math.cos(.28) * h * .97, Math.sin(.28) * h * .97, .13 * k, .7 * k, .13 * k, 0, .28, lz); } }
+  for (const y of [.55, 1.1]) M.at(G.b, 'stake', 0, y * k, y * .26, n * .52 * k, .1 * k, .1 * k, 0, 0, (R(n) - .5) * .06); }
+// a jagged crag: one mass, six or seven sides hacked off steep, h high and r round its foot; its corners pushed onto pos (plain triangles, so its faces stay flat)
+function anCrag(pos, s, x, y, h, r, lean = rand(-.25, .25)) { const n = 6 + (Math.random() * 2 | 0), m = 5, a0 = rand(0, TAU), V = [], tw_ = rand(-.5, .5), la = rand(0, TAU); for (let j = 0; j <= m; j++) { const t = j / m, row = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + tw_ * t, rr = r * (Math.pow(1 - t, .8) * .92 + .05) * rand(.72, 1.2); row.push([s + Math.cos(a) * rr + Math.cos(la) * lean * h * t * t, y + h * (t + (j && j < m ? rand(-.06, .06) : 0)), x + Math.sin(a) * rr + Math.sin(la) * lean * h * t * t]); } V.push(row); }
+  const T3 = (a, b, c) => { for (const p of [a, b, c]) pos.push(-p[2], p[1], p[0]); }; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = (i + 1) % n; T3(V[j][i], V[j + 1][i], V[j][k]); T3(V[j][k], V[j + 1][i], V[j + 1][k]); } for (let i = 1; i + 1 < n; i++) T3(V[m][0], V[m][i + 1], V[m][i]); }
+const anRock = (pos, mat, c0) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.position.copy(c0); m.userData.keep = true; m.receiveShadow = true; m.updateMatrixWorld(true); scene.add(m); return m; };
+// Thangorodrim and the fire-mountain in the west: their peaks [s, x, height, how wide]; the land's height there, hacked into ridges
+const AN_PEAKS = [[214, 12, 196, 128], [186, -62, 112, 78], [196, 88, 124, 84], [262, -120, 130, 110], [250, 150, 118, 104], [150, -104, 74, 60], [158, 118, 82, 62]], AN_WEST = [[70, -330, 120, 120], [-30, -300, 62, 80], [150, -290, 78, 90]];
+function anPeakH(L, s, x) { let y = -20; for (const [ps, px, h, r] of L) { const d = Math.hypot(s - ps, x - px), a = Math.atan2(x - px, s - ps), k = d / (r * (1 + .16 * Math.sin(a * 5 + ps) + .1 * Math.sin(a * 11 + px))); if (k < 1.4) y = Math.max(y, h * Math.pow(Math.max(0, 1 - k), 1.22) * (1 + .1 * Math.sin(a * 9 + d * .05)) + 9 * Math.abs(Math.sin(s * .09 + Math.sin(x * .07) * 2)) * Math.min(1, k * 3) - 6 - 30 * Math.max(0, k - 1)); } return y; }
+function anMountain(pos, L, [s0, s1, x0, x1], st, cut) { const ns = Math.ceil((s1 - s0) / st), nx = Math.ceil((x1 - x0) / st), J = (i, j, q) => (Math.abs(Math.sin(i * 12.9898 + j * 78.233 + q) * 43758.5453 % 1) - .5) * st * .8, V = []; for (let j = 0; j <= ns; j++) { const r = []; for (let i = 0; i <= nx; i++) { const s = s0 + j * st + (j ? J(i, j, 1) : 0), x = x0 + i * st + J(i, j, 2); r.push([s, anPeakH(L, s, x) + J(i, j, 3) * .5, x]); } V.push(r); }
+  const T3 = (a, b, c) => { if (Math.max(a[1], b[1], c[1]) < cut) return; for (const p of [a, b, c]) pos.push(-p[2], p[1], p[0]); }; for (let j = 0; j < ns; j++) for (let i = 0; i < nx; i++) { const a = V[j][i], b = V[j][i + 1], c = V[j + 1][i], d = V[j + 1][i + 1]; if ((i + j) % 2) { T3(a, b, c); T3(b, d, c); } else { T3(a, b, d); T3(a, d, c); } } }
+// a stream of lava down a mountain's side from (s, x), feeling its way downhill until it's down to y
+function anRunDown(L, s, x, yEnd, n = 60, st = 5) { const p = []; let a = 0; for (let k = 0; k < n; k++) { const y = anPeakH(L, s, x); p.push([s, x, y + 1.6]); if (y < yEnd) break; const gs = anPeakH(L, s + 3, x) - anPeakH(L, s - 3, x), gx = anPeakH(L, s, x + 3) - anPeakH(L, s, x - 3), l = Math.hypot(gs, gx) || 1; a = Math.sin(k * .9 + x) * .5; s -= (gs / l * Math.cos(a) - gx / l * Math.sin(a)) * st; x -= (gx / l * Math.cos(a) + gs / l * Math.sin(a)) * st; } return p; }
+// =====================================================================
+//  BUILDING IT
+// =====================================================================
 function anBuild(K) {
-  const { S, at, B, wall, box, cyl, cone, glow, clearOf, stone, stoneHi, stoneLo, dark, BKT } = K, PI = Math.PI;
-  const iron = lam(0x1c181a, { emissive: 0x060203 }), fireM = lam(0x501008, { emissive: 0xe0561a }), hotWin = lam(0x401008, { emissive: 0xf06a1c });   // (deep orange: brighter goes lemon-yellow)
-  const fort = ps1(new THREE.MeshLambertMaterial({ map: TX.anFort, color: 0x6a6266, emissive: 0xffffff, emissiveMap: TX.anFortGlow, emissiveIntensity: .8 }));   // (the walls' black courses with the lava running down them)
-  const towerTex = [TX.anFort.clone(), TX.anFortGlow.clone()]; for (const t of towerTex) { t.needsUpdate = true; t.repeat.set(2, 2); } const towerM = ps1(new THREE.MeshLambertMaterial({ map: towerTex[0], color: 0x6a6266, emissive: 0xffffff, emissiveMap: towerTex[1], emissiveIntensity: .7 }));
-  const runs = TX.anRun.clone(); runs.needsUpdate = true; runs.repeat.set(1.5, 1); const cragM = ps1(new THREE.MeshLambertMaterial({ color: 0x2e2628, emissive: 0xffffff, emissiveMap: runs, emissiveIntensity: .55 }));
-  // a spike: a tall iron cone leaning out, h long, from (s, x, y) turned to face a (and tipped out by tilt); all one batch
-  const spikeG = new THREE.ConeGeometry(.5, 1, 6); spikeG.translate(0, .5, 0); const spikes = [];
-  const spike = (s, x, y, h, a, tilt = .4, r = .5) => { const q = tw(s, x, y), q2 = tw(s + Math.cos(a), x + Math.sin(a), y); spikes.push([q.x, q.y, q.z, r * 1.6, h, r * 1.6, Math.atan2(q2.x - q.x, q2.z - q.z), tilt]); };
-  // a lit window: a narrow pointed slit burning orange, on a face heading a
-  const win = (s, x, y, a, w = .8, h = 2.4) => box(s, x, y, w, h, .3, hotWin, a);
-  // a crag: a jagged black spire of rock, six-sided and twisted, lava running down its faces in thin bright lines (no moss here, no rounded boulders)
-  const crag = (s, x, base, h, r, solid = true) => { const g = new THREE.CylinderGeometry(r * rand(.15, .4), r, h, 6, 4), p = g.attributes.position; const tw_ = rand(-.4, .4);
-    for (let i = 0; i < p.count; i++) { const v = p.getY(i) / h + .5, a = Math.atan2(p.getZ(i), p.getX(i)) + tw_ * v, rr = Math.hypot(p.getX(i), p.getZ(i)) * (1 + (sr() - .5) * .35); p.setX(i, Math.cos(a) * rr); p.setZ(i, Math.sin(a) * rr); }
-    g.computeVertexNormals(); const q = tw(s, x, base + h / 2); part(g, cragM, scene, q.x, q.y, q.z).rotation.set(rand(-.08, .08), rand(0, TAU), rand(-.08, .08)); if (solid) K.solidR(s, x, r * .8, base, base + h); };
-  // a gothic spired tower: an eight-sided shaft tapering up, carved bands, windows burning on three sides, a crown of pinnacles round a tall spire
-  // roof with an iron needle; the lava running down it
-  const spire = (s, x, h, r, { y0 = at(s, x) - 2, face = PI, smoke = false } = {}) => { const top = y0 + h; cyl(s, x, y0, r * .84, r, h, towerM, 8);
-    for (const v of [h * .35, h * .62, h - 1.6]) cyl(s, x, y0 + v, r * .86 + .3, r * .86 + .3, .5, stoneHi, 8);
-    for (const da of [-.9, 0, .9]) { const a = face + da; for (const v of [h * .45, h * .72, h * .86]) if (Math.random() < .8) win(s + Math.cos(a) * r * .8, x + Math.sin(a) * r * .8, y0 + v, a); }
-    for (let k = 0; k < 4; k++) { const a = k / 4 * 2 * PI + PI / 4; cone(s + Math.cos(a) * r * .8, x + Math.sin(a) * r * .8, top, r * .22, r * 1.6, iron, 6); }
-    cone(s, x, top, r * .82, r * 3.6, iron, 8); spike(s, x, top + r * 3.4, r * 1.6, 0, 0, r * .12); glow(s + Math.cos(face) * r, x + Math.sin(face) * r, y0 + h * .72, 0xff6a20, r * 2.6, .45);
-    K.solidR(s, x, r * .9, y0, top); if (smoke) K.smokeCol(s, x, top + r * 3, r * 1.4); };
-  // a lamp spire on the bridge: a slender carved post, a lantern burning in its open top, a pointed cap and a crown of little spikes
-  const lampSpire = (s, x, y) => { cyl(s, x, y, .32, .4, 3.2, stone, 8); box(s, x, y + 3.2, .9, 1, .9, hotWin); for (const k of [0, 1, 2, 3]) { const a = k * PI / 2; box(s + Math.cos(a) * .42, x + Math.sin(a) * .42, y + 3.2, .16, 1.1, .16, iron); }
-    cone(s, x, y + 4.2, .62, 1.8, iron, 8); spike(s, x, y + 5.8, .9, 0, 0, .08); for (let k = 0; k < 4; k++) { const a = k / 4 * 2 * PI; spike(s + Math.cos(a) * .5, x + Math.sin(a) * .5, y + 4.2, .9, a, .5, .1); }
-    glow(s, x, y + 3.7, 0xff8a30, 4.5, .8); BKT.fires.push([s, x, y + 3.8]); };
-  // --- the bridge: one long span on round arches, the big one over the river of fire; crenellated parapets, lamp spires along both of them
-  { const b = S.bridges[0], len = Math.hypot(b.s1 - b.s0, b.x1 - b.x0); K.bridge(b, { foot: -3, arches: [[.16, 4.5, 13], [.38, 5.5, 15], [.6, 5.5, 15], [.78, 7.5, 18], [.94, 2.6, 8]], cren: true });
-    const ns = -(b.x1 - b.x0) / len, nx = (b.s1 - b.s0) / len; for (let u = 4; u < len - 2; u += 8) for (const sd of [-1, 1]) { const s = lerp(b.s0, b.s1, u / len) + ns * sd * (b.hw + .3), x = lerp(b.x0, b.x1, u / len) + nx * sd * (b.hw + .3); lampSpire(s, x, AN.DECK + .9); B.push([s - .5, s + .5, x - .5, x + .5, AN.DECK + 5, 'wall', AN.DECK]); } }
+  const { S, at, B, clearOf, TH } = K, PI = Math.PI, AX = AN.AX, C = wcCity(K, { cell: 56, pal: AN_PAL, tex: TX.anStone }), F = TH.anF = fireKit(), G = anG();
+  const hotRock = surf(TX.doomRock, { sky: K.sky, color: 0xa8958c, rough: .95, bump: 3, env: .05, glow: .5, tri: 8 }), crags = [];
+  const solid = (s, x, r, y0, y1) => B.push([s - r, s + r, x - r, x + r, y1, 'wall', y0]);
+  const lamp = (s, x, y, k = 1, solidR = .4) => { C.piece(M => anLampM(M, k), s, x, y, PI); F.glow(s, x, y + 3.6 * k, 0xff8a30, 4 * k, .55); F.flame(s, x, y + 3.2 * k, .42 * k, .9 * k, 0); if (solidR) solid(s, x, solidR * k, y - 1, y + 5 * k); };
+  const brazier = (s, x, y, k = 1) => { C.piece(M => anBrazierM(M, k), s, x, y, PI); F.flame(s, x, y + 1.75 * k, 1 * k, 2.3 * k, .45); solid(s, x, .55 * k, y - 1, y + 2 * k); };
+  // a run of walls along points [s, x] from west to east, from the ground (foot under it) up to top; o: anWallM's
+  const wallRun = (P_, y0, top, o = {}) => { for (let i = 0; i + 1 < P_.length; i++) { const [s0, x0] = P_[i], [s1, x1] = P_[i + 1], L = Math.hypot(s1 - s0, x1 - x0), a = Math.atan2(s1 - s0, -(x1 - x0)), th = o.th || 4, os = -Math.cos(a), ox = -Math.sin(a); C.piece(M => anWallM(M, L, top - y0, { ...o, seed: i + 1 + (o.seed || 0) }), s0, x0, y0, a);
+    if (o.solid !== false) for (let u = .4; u < L; u += .8) { const s = lerp(s0, s1, u / L) + os * th / 2, x = lerp(x0, x1, u / L) + ox * th / 2; for (const k of [-.28, .28]) solid(s + os * th * k, x + ox * th * k, .95, y0 - (o.foot || 8), top + 1.4); } } };
+  const tower = (s, x, y, a, o) => { let t = 0; C.piece(M => { t = anTower(M, o); }, s, x, y, a); const r = o.r || 4; if (o.solid !== false) { solid(s, x, r * .98, y - (o.foot || 6), y + o.h); } F.glow(s + Math.cos(a) * r * 1.4, x + Math.sin(a) * r * 1.4, y + o.h * .7, FIRE_LOOK.edge, r * 3, .3); if (o.smoke) F.smoke(s, x, y + t * (o.spire ? .86 : 1), r * (o.fire ? 1.1 : .8), 60); if (o.fire) F.flame(s, x, y + t - .3, r * .6, r * 1.1, .4); return y + t; };
+
+  // --- the bridge: one long span on round arches over the river of fire; lamp spires along both its parapets
+  { const b = S.bridges[0], len = Math.hypot(b.s1 - b.s0, b.x1 - b.x0); K.bridge(b, { foot: -3, arches: [[.14, 4.5, 13], [.33, 6, 16], [.56, 7.5, 18], [.79, 6, 16], [.94, 2.4, 8]], cren: false });
+    const ns = -(b.x1 - b.x0) / len, nx = (b.s1 - b.s0) / len; for (let u = 4; u < len - 2; u += 8.6) for (const sd of [-1, 1]) { const s = lerp(b.s0, b.s1, u / len) + ns * sd * (b.hw + .3), x = lerp(b.x0, b.x1, u / len) + nx * sd * (b.hw + .3); lamp(s, x, AN.DECK + 1.1, .82, .5); } }
   // --- the gargoyle: crouched on a crag at the rock's edge over the gorge, wings half spread, horned, watching the bridge
-  { const gs = -58, gx = -16, y0 = at(gs, gx), gm = lam(0x3a3236, { emissive: 0x0a0404 }), g = new THREE.Group(); box(gs, gx, y0 - 1, 3.4, 2.6, 3.4, stoneLo); K.solidR(gs, gx, 1.8, y0, y0 + 7);
+  { const { box, stoneLo } = K, gs = -58, gx = -16, y0 = at(gs, gx), gm = lam(0x3a3236, { emissive: 0x0a0404 }), g = new THREE.Group(); box(gs, gx, y0 - 1, 3.4, 2.6, 3.4, stoneLo); K.solidR(gs, gx, 1.8, y0, y0 + 7);
     part(GEO.sph, gm, g, 0, 1.4, 0, .9, 1.1, .8); part(GEO.sph, gm, g, 0, 2.5, .35, .55, .5, .6); for (const sx of [-1, 1]) { part(GEO.cone, gm, g, sx * .3, 3.05, .2, .1, .7, .1).rotation.set(-.6, 0, sx * -.4); part(GEO.sph, bas(0xff5020), g, sx * .2, 2.6, .85, .07, .07, .07);
       const wg = new THREE.Shape(); wg.moveTo(0, 0); wg.lineTo(sx * 2.2, 1.6); wg.lineTo(sx * 2, .4); wg.lineTo(sx * 1.4, .7); wg.lineTo(sx * 1.2, -.2); wg.lineTo(0, -.4); const w = new THREE.Mesh(new THREE.ShapeGeometry(wg), lam(0x2e282c, { side: THREE.DoubleSide })); w.position.set(sx * .4, 1.8, -.4); w.rotation.y = sx * .5; g.add(w);
       part(GEO.sph, gm, g, sx * .55, .45, .5, .3, .45, .4); part(GEO.cone, gm, g, sx * .5, .05, .85, .08, .3, .08).rotation.x = 1.4; }
     g.scale.setScalar(1.9); place(g, gs, gx, y0 + 1.6, Math.atan2(AN.BR[3] - gx, AN.BR[2] - gs)); scene.add(g); }
-  // --- the fortress's front: one great wall up the cliff from the forecourt, its gate a towering pointed arch (the doors standing open, the passage
-  //     burning beyond), its face carved in tall blind arches with windows burning in them, bands, a crenellated top; spikes along its crown
-  const [fS, fX0, fX1, fTop] = AN.FACE, [gX, gW, gH] = AN.GATE, y0 = AN.DECK - 3;
-  { const L_ = fX1 - fX0, c = gX - fX0, blind = []; for (let u = 8; u < L_ - 4; u += 9) if (Math.abs(u - c) > 13) blind.push([u, 2.4, 16 + (u * 7 % 9), 'point', dark]);
-    wall(fS, fX0, fS, fX1, y0, fTop - y0, 7, { ops: [[c, gW, gH, 'point']], blind, bands: [gH + 4, fTop - y0 - 8], cren: 'both', mat: fort });
-    for (let u = 6; u < L_ - 3; u += 4.5) { if (Math.abs(u - c) < gW + 3) continue; for (const v of [gH + 8, gH + 14, gH + 20]) if (Math.random() < .55) win(fS - 3.6, fX0 + u, y0 + v, PI); }
-    for (let x = fX0 + 2; x < fX1; x += 3) spike(fS - 2.5, x, fTop + 1, rand(2.5, 5), PI, .2, .5);
-    for (const sd of [-1, 1]) { const q = tw(fS - .5, gX + sd * gW * .55, AN.DECK + gH * .4); const d = part(GEO_BOX, iron, scene, q.x, q.y, q.z, .4, gH * .8, gW * .9); d.rotation.y = sd * .9; }   // (the doors, swung open)
-    const q = tw(fS + 3.6, gX, AN.DECK + 6); part(new THREE.PlaneGeometry(gW * 1.8, 12), new THREE.MeshBasicMaterial({ color: 0xff7a30, transparent: true, opacity: .45, depthWrite: false, side: THREE.DoubleSide }), scene, q.x, q.y, q.z);
-    glow(fS - 2, gX, AN.DECK + 6, 0xff7a30, 20, .7); for (const sd of [-1, 1]) { const s = fS - 4, x = gX + sd * (gW + 2.4); cyl(s, x, AN.DECK, .5, .6, 2.6, stone, 8); box(s, x, AN.DECK + 2.6, 1, 1, 1, hotWin); glow(s, x, AN.DECK + 3.2, 0xff8a30, 6, .85); BKT.fires.push([s, x, AN.DECK + 3.4]); } }
-  // the walls stepping back and up the cliff behind the front on either side of the inner ward, as the painting tiers them (not over the ward,
-  // the ramp or the terrace)
-  for (const [s, xa, xb, top] of [[44, -46, -17, 66], [44, 29, 66, 68], [68, -46, -26, 82], [68, 36, 66, 84]]) { const L_ = xb - xa, blind = [], g0 = at(s, (xa + xb) / 2) - 4; for (let u = 5; u < L_ - 3; u += 7) blind.push([u, 2, 12, 'point', dark]);
-    wall(s, xa, s, xb, g0, top - g0, 8, { blind, bands: [top - g0 - 8], cren: 'both', mat: fort }); for (let u = 4; u < L_; u += 5) if (Math.random() < .6) win(s - 4.1, xa + u, top - 10 - (Math.random() * 3 | 0) * 6, PI); }
-  // the lava running down the cliff under the fortress's front and the forecourt in bright cracks, as down the walls
-  { const vm = new THREE.MeshBasicMaterial({ color: 0xff7020 }); for (let k = 0; k < 34; k++) { let x = rand(-44, 64); if (Math.abs(x - 8) < 9) continue; const pts = []; for (let y = AN.DECK - .6; y > AN.LAVA; y -= 1.6) { x += rand(-.8, .8); let s = 9; while (s > 2 && at(s, x) > y) s -= .25; pts.push(tw(s - .15, x, y)); } if (pts.length > 3) scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, rand(.12, .3), 4), vm)); } }
-  // the gate's two great towers, and the spired towers crowding up the cliff behind and along the front, as the painting has them
-  for (const sd of [-1, 1]) spire(fS - 1, gX + sd * (gW + 6.5), 50, 4.6, { y0, smoke: sd > 0 });
-  for (const [s, x, h, r, sm] of [[fS + 2, -30, 40, 3.6, 0], [fS + 2, 28, 44, 3.8, 1], [fS + 3, 48, 38, 3.4, 0], [fS + 1, -42, 32, 3, 1], [fS + 3, 62, 34, 3, 0],
-    [46, -24, 48, 3.4, 0], [48, 34, 52, 3.6, 1], [64, -30, 46, 3.2, 0], [62, 40, 58, 3.6, 0], [74, -22, 54, 3.2, 1], [74, 32, 60, 3.4, 0], [100, -14, 74, 4, 1], [100, 16, 78, 4.2, 0], [104, 0, 92, 5, 1],
-    [88, -40, 56, 3.2, 0], [86, 46, 62, 3.4, 1], [58, 66, 44, 3, 0], [76, 62, 50, 3, 1], [40, 74, 40, 2.8, 0], [96, -50, 48, 3, 0], [96, 56, 54, 3, 0]]) { if (!clearOf(s, x, r + 1.5)) continue; spire(s, x, h, r, { smoke: !!sm }); }
-  // --- the inner ward: walls round it on the west and east, a tower at each corner; the upper tier's front behind it, arcaded, the ramp up its
-  //     east side (the kit's walls along it); the keep on the terrace, its door burning
-  for (const [s0, x0, s1, x1] of [[fS + 4, -14, 66, -14], [fS + 4, 26, 56, 26]]) wall(s0, x0, s1, x1, AN.WARD - 3, 14, 3, { bands: [11], cren: 'both', mat: fort });
-  { const L_ = 38, blind = []; for (let u = 4; u < L_; u += 5) blind.push([u, 1.6, 9, 'point', u % 10 < 5 ? dark : fireM]); wall(67, -24, 67, 14, AN.WARD - 3, AN.TERR - AN.WARD + 4, 4, { blind, bands: [10, AN.TERR - AN.WARD + 2], cren: 'both', mat: fort }); }
-  { const [kS, kX, kW, kH] = AN.KEEP, ky = AN.TERR - 3, blind = [[kW, 3.4, 13, 'point', fireM]]; for (const o of [-12, -7, 7, 12]) blind.push([kW + o, 1.2, 9, 'point', hotWin]);
-    wall(kS, kX - kW, kS, kX + kW, ky, kH, 6, { blind, bands: [16, kH - 4], cren: 'both', mat: fort }); box(kS + 12, kX, ky, kW * 2, kH, 18, fort); box(kS + 14, kX, ky + kH, kW * 1.3, 16, 12, fort);
-    for (let v = 0; v < 3; v++) for (let k = 0; k < 6; k++) win(kS - 3.2, kX - kW + 3 + k * (kW * 2 - 6) / 5, ky + 18 + v * 4, PI);
-    for (const [dx, dy, ht] of [[-kW, kH, 10], [kW, kH, 10], [-kW * .6, kH + 16, 12], [kW * .6, kH + 16, 12]]) spike(kS + 6, kX + dx, ky + dy, ht, 0, 0, 1.1);
-    B.push([kS - 3, kS + 22, kX - kW, kX + kW, ky + kH, 'wall', ky - 6]); glow(kS - 4, kX, AN.TERR + 5, 0xff6a20, 16, .6); }
-  // --- the lava: pouring down the cliff beside the bridge's end into the river, and down Thangorodrim behind; the river glowing in its gorge
-  K.fall(8.6, 13, AN.DECK - .3, AN.LAVA + .3, [-1, 0], 8, true); K.fall(8.8, 30, AN.DECK + .5, AN.LAVA + .3, [-1, 0], 6, true);   // (off the cliff's lip beside the bridge's end, into the river)
-  for (const [s, x] of [[96, -60], [92, 70], [98, 30], [94, -30]]) K.fall(s, x, at(s, x) + 2, AN.LAVA + .5, [-1, 0], 4, true);
-  for (let k = 0, n = 0; k < 4000 && n < 70; k++) { const s = rand(-98, 40), x = rand(-98, 98); if (anRiver(s, x) > 2.5) continue; n++; glow(s, x, AN.LAVA + 1.2, 0xff5a14, rand(7, 12), .55); }
-  for (let k = 0, n = 0; k < 3000 && n < 40; k++) { const s = rand(-44, 6), x = rand(-30, 40); if (anCrack(s, x) > .02 || anRiver(s, x) < 6) continue; n++; glow(s, x, AN.LAVA + .8, 0xff5a14, rand(5, 8), .5); }
-  // --- the crags: jagged black spires of rock round the gargoyle's rock and the gorge, thick in the east and in the poison valley, lava down them
-  for (let k = 0, n = 0; k < 6000 && n < 56; k++) { const s = rand(-98, 98), x = rand(-98, 98), r = rand(3.5, 9); if (s > 30 && Math.abs(x) < 40 || anRiver(s, x) < r + 3 || !clearOf(s, x, r + 2.5)) continue; const g0 = at(s, x); n++; crag(s, x, g0 - 2, rand(.9, 2.4) * r * (x > 30 || x < -30 ? 1.3 : 1), r); }
-  // --- the poison valley: its fumes glowing acid green low among the rocks
-  for (let k = 0, n = 0; k < 3000 && n < 46; k++) { const s = rand(-44, 34), x = rand(-98, -30); if (at(s, x) > AN.VALE + 3) continue; n++; glow(s, x, AN.VALE + rand(1, 4), k % 3 ? 0x8aff3a : 0xc8ff5a, rand(14, 26), .32); }
-  // the spikes, all one batch of black iron
-  if (spikes.length) { const m = nkInst(spikeG, iron, spikes.map(e => [e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], 0])); m.castShadow = true; }
+  // --- the outer wall: three angled facets bending back at its ends, a round-fronted tower at every bend, the tall spired towers at its shoulders
+  const O = AN.OUT, I = AN.INN, g0 = AN.DECK - .6, [oT, iT] = AN.WALL;
+  wallRun([[O[1][0] + 16, O[1][1]], O[1], O[2], O[3], O[4], [O[4][0], AX - 13]], g0, oT, { foot: 14 }); wallRun([[O[5][0], AX + 13], O[5], O[6], O[7], O[8], [O[8][0] + 16, O[8][1]]], g0, oT, { foot: 14, seed: 4 });
+  for (const [k, a, o] of [[4, PI + .35, { r: 3.8, h: 25 }], [5, PI - .35, { r: 3.8, h: 25 }], [2, -PI / 2 - .5, { r: 3.8, h: 24 }], [7, PI / 2 + .5, { r: 3.8, h: 24, smoke: 1, fire: true }], [1, -PI / 2, { r: 3.4, h: 26 }], [8, PI / 2, { r: 3.4, h: 26 }]]) tower(O[k][0] + 1.4, O[k][1] + (k < 5 ? 1 : -1) * .8, g0, a, { n: 10, foot: 14, ...o });
+  tower(O[3][0] + 1.5, O[3][1] + 1, g0, PI + .5, { r: 4.2, h: 38, foot: 16, spire: 13, tiers: 1, lit: 4, horn: 4, smoke: 1 }); tower(O[6][0] + 1.5, O[6][1] - 1, g0, PI - .5, { r: 4.2, h: 38, foot: 16, spire: 13, tiers: 1, lit: 4, horn: 4, smoke: 1 });
+  // --- the gatehouse: two square towers with their corners cut, the great pointed arch between them, a gallery of spikes over it
+  anGatehouse(K, C, F, { tower, solid, brazier });
+  // --- the ward behind it, its ground running level between the walls to either side: braziers and lamps round it, crags, cracks with the fire showing
+  for (const [s, x] of [[45, -8], [45, 16], [57, -7], [57, 15]]) brazier(s, x, AN.WARD, 1.05);
+  for (const [s, x] of [[56, -24], [62, -36], [76, -47], [92, -52], [56, 32], [62, 44], [76, 55], [92, 60]]) lamp(s, x, at(s, x), .9);
+  for (const [s, x] of [[86, -47.4], [86, 53.6]]) brazier(s, x, at(s, x), .8);
+  // --- the inner wall, angled like the outer: a gate in it where the stair's landing passes, between two small towers
+  wallRun([[I[1][0] + 13, I[1][1]], I[1], I[2], I[3], [I[3][0], AX - 7.4]], AN.WARD - .6, iT, { foot: 3, seed: 2 }); wallRun([[I[4][0], AX + 7.4], I[4], I[5], I[6], [I[6][0] + 13, I[6][1]]], AN.WARD - .6, iT, { foot: 3, seed: 5 });
+  for (const [k, a] of [[3, PI + .3], [4, PI - .3], [2, -PI / 2 - .4], [5, PI / 2 + .4], [1, -PI / 2], [6, PI / 2]]) tower(I[k][0] + 1.4, I[k][1] + (k < 4 ? 1 : -1) * .8, AN.WARD - .6, a, { n: 10, r: 3.2, h: 21, foot: 3, smoke: k === 2 || k === 5 ? 1 : 0, fire: k === 2 || k === 5 });
+  { const s = I[3][0]; for (const sd of [-1, 1]) tower(s + 1.4, AX + sd * 6.4, AN.WARD - .6, PI, { r: 2.5, h: 22, foot: 3, sq: .32, lit: 3, horn: 2.8 }); C.piece(M => { M.at(wcPlate(9, 9.4, 3.5, 7.4, 4), 'mar', 0, 0, 0); M.at('ring', 'hi', 0, 0, .14, 7.2, 7.5 / 1.6, 2); M.at(G.b, 'hi', 0, 8.2, -1.6, 9, .5, 4.6); for (let x = -3.6; x < 4; x += .9) M.at(G.s, 'iron', x, 9.4, .1, .17, 1.7, .17); anHorn(M, 0, 8.4, .4, 0, 1, 3.4, .4, .16); for (let x = -3; x <= 3; x += .75) M.at(G.s, 'ironL', x, 7.6 - Math.abs(x) * .75, -2, .1, -1.5, .1); }, s, AX, 30, PI); F.glow(s + 2, AX, 34.5, FIRE_LOOK.edge, 9, .35); }
+  // (the stair: iron lamps either side of the foot, the landing and the head of every flight)
+  for (const [s, y] of [[60, 22.3], [65.5, 26.2], [70, 29.2], [76, 30.6], [81.5, 34.2], [86.6, 37.4]]) for (const sd of [-1, 1]) lamp(s, AX + sd * 3.95, y + .3, .72, 0);
+  // --- the moat of fire round the terrace
+  { const rows = []; for (let s = 70; s <= 110; s += 4) { const lim = sd => { let x = AX; while (Math.abs(x - AX) < 60 && anIn(I, Math.min(s, 109), x) > 1.4) x += sd; return x; }, a = lim(-1), b = lim(1); if (b - a > 3) rows.push(Array.from({ length: 11 }, (_, k) => [s, lerp(a, b, k / 10), AN.MOAT])); } F.sheet(rows, .035, { sc: 9 }); for (const [s, x] of [[84, -22], [94, -28], [84, 30], [94, 36], [104, -30], [104, 38], [88, -16], [88, 24]]) F.glow(s, x, AN.MOAT + 1.5, FIRE_LOOK.edge, 13, .4); }
+  // --- the keep: its front set into the mountain, the burning door, tier on tier of spiked walls stepping back over it to the crowned tower
+  anKeep(K, C, F, { tower, solid, wallRun, brazier });
+  // --- the lava: the falls off the fortress's cliffs into the gorge, each from an outlet in the wall's foot; the river's banks; cracks with the fire in them
+  const lip = (x, from, y) => { let s = from; while (s > -10 && at(s, x) > y) s -= .25; return s; };
+  for (const [x, from, w] of [[-29, 40, 4], [-46, 44, 2.6], [39, 40, 4.4], [60, 60, 3.2]]) { const wl = (() => { let s = from + 22; while (s > 10 && anIn(O, s, x) > 0) s -= .25; return s; })(), l = lip(x, Math.min(from, wl - 1.5), 15.5); F.lava([[wl - .2, x, at(wl - 2, x) + .5], [(wl + l) / 2, x + rand(-1, 1), 19.9], [l + .4, x, 19.6]], [w * .3, w * .42, w * .5], .16, { on: (s, x) => Math.max(at(s, x), 17) + .12, sc: 5, step: .8 }); C.piece(M => { M.at('arch', 'fireL', 0, 0, 1.9, w * .7, w * .32, 1); M.at('ring', 'hi', 0, -.1, 1.96, w * .76, w * .35, 2.4); }, wl, x, at(wl - 2, x) - .4, PI); F.fall(l + .3, x, 19.4, AN.LAVA + .1, [-1, 0], w); }
+  for (const [x, w] of [[12.4, 5], [-9, 3.4]]) { const l = lip(x, 16, 15); F.fall(l + .4, x, 18.6, AN.LAVA + .1, [-1, 0], w); }   // (beside the bridge's end)
+  F.leap = (s, x) => { if (Math.abs(s) > 108 || Math.abs(x) > 108) return null; const h = anHot(s, x); return h[1] === 'fire' && terrainAt(s, x, true) < h[0] - .5 ? h[0] : null; };
+  for (let k = 0, n = 0; k < 6000 && n < 60; k++) { const s = rand(-60, 60), x = rand(-108, 108); if (anRiver(s, x) > -2) continue; n++; F.glow(s, x, AN.LAVA + 1.2, 0xff5a14, rand(9, 15), .42); }
+  for (let k = 0, n = 0; k < 4000 && n < 46; k++) { const s = rand(-50, 50), x = rand(-110, 110); if (anRiver(s, x) > -2.5 || Math.abs(x) < 6) continue; n++; anCrag(crags, s, x, AN.LAVA - .5, rand(.7, 2.2), rand(.9, 2.6), .1); }   // (rocks and crust standing in the fire)
+  const crack = (s, x, n, a) => { const p = []; for (let k = 0; k < n; k++) { p.push([s, x, at(s, x)]); a += rand(-.7, .7); s += Math.cos(a) * 1.5; x += Math.sin(a) * 1.5; } if (p.some(q => K.onWay(q[0], q[1]) || Math.abs(q[0]) > 108 || Math.abs(q[1]) > 108) || p.some((q, i) => i && Math.abs(q[2] - p[i - 1][2]) > 1.2)) return 0; F.lava(p, p.map((_, i) => .24 * Math.sin((i + .6) / n * 3) + .03), .02, { on: at, lift: .07, step: .5, sc: 2.4, tint: 1.3 }); const q = p[n >> 1]; F.glow(q[0], q[1], q[2] + .5, FIRE_LOOK.edge, 5, .3); return 1; };
+  for (let k = 0, n = 0; k < 900 && n < 40; k++) { const s = rand(-100, 100), x = rand(-90, 90), h = at(s, x); if (h < 6 || anAlong(AN.POISON, s, x)[0] < 14) continue; n += crack(s, x, 5 + (Math.random() * 5 | 0), rand(0, TAU)); }
+  // --- the poison river: down its valley from the north-west, over a last lip into the lava, white-green steam boiling up where they meet; its fumes
+  { const P_ = AN.POISON, e = P_[P_.length - 1]; F.poison(P_.map(p => [p[0], p[1], p[2]]), P_.map(p => p[3] + 1.2), .07, { sc: 8, cols: 4 }); F.fall(e[0] - .6, e[1] + .4, e[2] + .05, AN.LAVA + .1, [-.86, .5], 7, { poison: true, tint: 1.1, v: .3 }); for (const [ds, dx, w] of [[-5, 2, 4], [-8, 5, 5], [-3, -3, 4]]) F.smoke(e[0] + ds, e[1] + dx, AN.LAVA + .6, w, 30, -1, 10);
+    for (let k = 0, n = 0; k < 4000 && n < 58; k++) { const i = Math.random() * (P_.length - 1), a = P_[i | 0], b = P_[(i | 0) + 1], t = i % 1, s = lerp(a[0], b[0], t) + rand(-15, 15), x = lerp(a[1], b[1], t) + rand(-15, 15), h = at(s, x); if (h > lerp(a[2], b[2], t) + 4 || anIn(O, s, x) > -8) continue; n++; F.glow(s, x, h + rand(1, 3), k % 3 ? FIRE_LOOK.poisonGlow : FIRE_LOOK.poison, rand(8, 14), .2); } }
+  // --- the crags: jagged black masses hacked out of the rock, round the gorge, thick in the east and up the poison valley
+  for (let k = 0, n = 0; k < 9000 && n < 84; k++) { const s = rand(-108, 104), x = rand(-108, 108), r = rand(3, 8); if (s > 18 && anIn(O, s, x) > -r - 5 || anRiver(s, x) < r * .7 || s > -4 && anAlong(AN.POISON, s, x)[0] < r + 5 || !clearOf(s, x, r + 3) || Math.hypot(s + 86, x + 12) < r + 13 || Math.abs(x - 2) < 24 && s < -40 && r > 4.5 || Math.abs(x) < 18 && s > -52 && s < 14) continue; const y = K.footMin(s, x, r), h = rand(1.2, 2.8) * r * (Math.abs(x) > 60 ? 1.5 : 1); n++; anCrag(crags, s, x, y - 1.5, h, r); K.solidR(s, x, r * .62, y, y + h * .7); }
+  for (const [s, x, r, h] of [[66, -30, 2.4, 6], [92, -57, 2.6, 8], [60, 38, 2.2, 5.5], [90, 64.6, 2.4, 8], [54, -34, 1.8, 4.4]]) { anCrag(crags, s, x, at(s, x) - .8, h, r); K.solidR(s, x, r * .6, at(s, x), at(s, x) + h * .7); }
+  // --- the barricades: palisades and crossed stakes either side of the way over the gargoyle's rock, a few more at the rock's edge
+  { let k = 0; const line = (s, x, a, n, kk = 1) => { const y = at(s, x); C.piece(M => anStakesM(M, n, kk, k++ * 7), s, x, y, a); const w = n * .52 * kk / 2; for (let u = -w; u <= w; u += .8) solid(s + Math.sin(a) * u, x - Math.cos(a) * u, .35, y - 1, y + 1.8 * kk); };
+    for (const [s, x, a, n, kk] of [[-85, -5.6, -PI / 2 + .45, 8, 1.1], [-79.5, -2.2, -PI / 2 + .4, 8, 1.2], [-89, -19, PI / 2 + .5, 8, 1.2], [-82.5, -16.8, PI / 2 + .5, 9, 1.1], [-76, -13.6, PI / 2 + .6, 7, 1.3], [-53, -10.5, PI + .2, 8, 1.2], [-52.5, 4.5, PI - .3, 8, 1.2], [-55, 11, PI - .7, 7, 1.3], [-66, 11, -PI / 2, 9, 1.3], [-74, 6, -PI / 2 - .6, 9, 1.2], [-68, -18.5, PI / 2, 8, 1.2]]) line(s, x, a, n, kk); }
+  for (const [s, x] of [[-73, -10.8], [-71, .6], [-56.4, -8], [-55, 1.6]]) lamp(s, x, at(s, x), .95);
+  // --- Thangorodrim, its lava and its smoke; the fire-mountain far off in the west
+  { const pos = [], far = []; anMountain(pos, AN_PEAKS, [112, 330, -215, 235], 6.5, 6); anMountain(far, AN_WEST, [-130, 240, -440, -200], 9, 2); anRock(pos, hotRock, C.c0); anRock(far, hotRock, C.c0);
+    for (const [s, x, y, w] of [[206, 6, 52, 3], [208, 22, 40, 3], [212, -4, 60, 2.4], [186, -66, 30, 2.6], [194, 84, 34, 2.8], [204, 14, 90, 2]]) { const p = anRunDown(AN_PEAKS, s, x, y); if (p.length > 3) { F.lava(p, [w * .5, w, w * 1.3], .12, { sc: 7, tint: 1.2, step: 3 }); for (let k = 2; k < p.length; k += 5) F.glow(p[k][0] - 4, p[k][1], p[k][2] + 2, FIRE_LOOK.edge, 22, .3); } }
+    for (const [s, x] of [[76, -322], [64, -324], [80, -336]]) { const p = anRunDown(AN_WEST, s, x, 14); if (p.length > 3) F.lava(p, [2.4, 4, 5], .1, { sc: 9, tint: 1.2, step: 4 }); }
+    F.smoke(214, 12, 182, 16, 110, 1, 18); F.smoke(186, -62, 104, 9, 80, 1, 12); F.smoke(196, 88, 116, 10, 80, 1, 12); F.smoke(70, -330, 108, 14, 100, 1, 14); F.glow(212, 12, 186, FIRE_LOOK.edge, 60, .7); F.glow(70, -328, 112, FIRE_LOOK.edge, 50, .8); F.glow(186, -62, 106, FIRE_LOOK.edge, 26, .5); F.glow(196, 88, 118, FIRE_LOOK.edge, 28, .5); }
+  anRock(crags, hotRock, C.c0);
+  F.flush({ embers: [900, () => { const s = rand(-100, 112), x = rand(-90, 90), y = terrainAt(s, x, true); return y < AN.LAVA || s > 60 && Math.random() < .5 || Math.random() < .25 ? [s, x, y] : null; }, 26] });
+  C.flush();
 }
-// each frame: in the fire, burned and thrown back to where you last stood on rock; the poison valley's fumes rolling green
+// the gatehouse in the outer wall (its front is angband-bridge.jpeg's): two square towers, the great arch, the way through burning beyond it
+function anGatehouse(K, C, F, { tower, solid }) {
+  const G = anG(), PI = Math.PI, s = AN.OUT[4][0], AX = AN.AX, y = AN.DECK;
+  for (const sd of [-1, 1]) tower(s - .4, AX + sd * 9.4, y - .6, PI, { r: 4, h: 29, foot: 14, sq: .3, lit: 3, horn: 5, smoke: sd > 0 ? 1 : 0 });
+  C.piece(M => { M.at(wcPlate(12, 20, 4.4, 14, 5), 'mar', 0, 0, .2); M.at('ring', 'hi', 0, 0, .3, 9, 14.2 / 1.6, 3); M.at('ring', 'lo', 0, 0, .55, 9.9, 15.2 / 1.6, 2); M.at(G.b, 'hi', 0, 16.6, .1, 12, .6, 1.4); M.at(G.b, 'lo', 0, 19.4, .3, 12, 1.4, 1.8); for (let x = -5.5; x < 6; x += 1) { M.at(G.s, 'iron', x, 20.7, .8, .2, 2.2, .2); } anHorn(M, 0, 16, .7, 0, 1, 6, .55, .12); for (const x of [-2.6, 2.6]) anSlit(M, x, 16.9, 1.1, .7, 2.2); }, s, AX, y, PI);
+  for (const sd of [-1, 1]) solid(s + 2.2, AX + sd * 5.8, 1.4, y - 14, y + 20); F.glow(s - 1, AX, y + 6, FIRE_LOOK.edge, 18, .55); F.glow(s + 5, AX, y + 4, FIRE_LOOK.core, 10, .4);
+}
+// the keep's front at the terrace's north end, and the tiers over it
+function anKeep(K, C, F, { tower, solid, wallRun }) {
+  const G = anG(), PI = Math.PI, s = AN.KEEP, AX = AN.AX, y = AN.TERR;
+  for (const sd of [-1, 1]) tower(s, AX + sd * 9.2, y - 5, PI, { r: 4, h: 32, foot: 4, sq: .3, lit: 3, horn: 5, smoke: sd < 0 ? 1 : 0 });
+  C.piece(M => { M.at(G.b, 'lo', 0, -8, -2.4, 12, 8, 5); M.at(wcPlate(12, 19, 4, 13, 4), 'mar', 0, 0, .2); M.at('ring', 'hi', 0, 0, .3, 8.2, 13.2 / 1.6, 3); M.at('ring', 'lo', 0, 0, .55, 9.1, 14.2 / 1.6, 2); M.at(G.b, 'ember', 0, 0, -4.4, 9, 13.5, .3); M.at(G.b, 'hi', 0, 15.4, .1, 12, .6, 1.4); for (let x = -5.5; x < 6; x += 1) M.at(G.s, 'iron', x, 19, .5, .2, 2.4, .2); anHorn(M, 0, 15, .7, 0, 1, 6, .55, .12); }, s, AX, y, PI);
+  for (let x = -6; x <= 6; x += 1.5) solid(s + 3.2, AX + x, 1, y - 6, y + 19); for (const sd of [-1, 1]) solid(s + 1.6, AX + sd * 5.4, 1.4, y - 6, y + 19);
+  for (const [dx, h] of [[-2.6, 6], [0, 8.5], [2.6, 6.4], [-1.2, 5], [1.4, 5]]) F.flame(s + 2.6, AX + dx, y - .2, 2.2, h, 0); F.glow(s - 1, AX, y + 5, FIRE_LOOK.edge, 22, .7); F.glow(s + 2, AX, y + 4, FIRE_LOOK.core, 12, .6);
+  wallRun([[s + 2, AX - 46], [s, AX - 13]], y - 9, 55, { foot: 4, seed: 3 }); wallRun([[s, AX + 13], [s + 2, AX + 46]], y - 9, 55, { foot: 4, seed: 6 });
+  wallRun([[s + 24, AX - 34], [s + 13, AX - 17], [s + 13, AX + 17], [s + 24, AX + 34]], 50, 70, { foot: 12, solid: false, arches: 1, butt: 5.7, tusk: 4 }); wallRun([[s + 36, AX - 25], [s + 24, AX - 12], [s + 24, AX + 12], [s + 36, AX + 25]], 66, 85, { foot: 14, solid: false, butt: 4.8, seed: 8, tusk: 4 });
+  for (const [ds, dx, h, r, o] of [[14.5, -17, 32, 3, { fire: true }], [14.5, 17, 32, 3, { fire: true }], [25, -34, 40, 3, { smoke: 1, fire: true }], [25, 34, 42, 3, { smoke: 1, fire: true }], [25.5, -12, 50, 2.6, { spire: 7 }], [25.5, 12, 50, 2.6, { spire: 7 }], [40, -30, 62, 2.8, { smoke: 1, fire: true }], [40, 32, 58, 2.8, { spire: 8 }]]) tower(s + ds, AX + dx, 46, PI, { r, h, foot: 16, solid: false, n: 8, lit: 3, ...o });
+  // (the crowned tower over it all: long slits of fire, tusks like a crown, the fire burning in its head)
+  C.piece(M => { const sec = anSec(8); anTower(M, { r: 8.4, h: 40, foot: 20, lit: 3, horn: 9, slim: .86 }); for (let k = 0; k < 8; k++) { const [a, b] = sec[k], [c, d] = sec[(k + 1) % 8], ang = Math.atan2(a + c, b + d); if (b + d < -.5) continue; for (const o of [-.22, .22]) anSlit(M, (a + c) / 2 * 7.55 + Math.cos(ang) * o * 6, 22, (b + d) / 2 * 7.55 - Math.sin(ang) * o * 6, .8, 9, ang); } M.at('cyl', 'fireL', 0, 39, 0, 6, 1, 6); }, s + 33, AX, 74, PI);
+  F.flame(s + 33, AX, 113.4, 4.5, 7, .4); F.glow(s + 30, AX, 116, FIRE_LOOK.edge, 26, .45); F.smoke(s + 33, AX, 117, 7, 70, 1, 16); F.glow(s + 10, AX, 64, FIRE_LOOK.edge, 34, .35);
+}
+// each frame: in the fire (or the poison), burned and thrown back to where you last stood on rock; the poison valley's fumes rolling green
 function angFireUpdate(dt, B_) {
-  if (state !== 'play') return; const y = terrainAt(P.s, P.x, true), inF = P.ground && y < AN.LAVA - .2 && P.y < AN.LAVA + .2;
-  if (P.ground && !inF && y > AN.LAVA + 1) B_.safe = [P.s, P.x, P.y];
-  if (inF) { for (let k = 0; k < 12; k++) bfire(tw(P.s + rand(-.6, .6), P.x + rand(-.6, .6), P.y + rand(0, 1)), 1.4, 3); hurt('burn'); if (state === 'play') { const q = B_.safe || [LV.start[0], LV.start[1], 0]; P.s = q[0]; P.x = q[1]; P.y = q[2] + .1; P.vs = P.vx = P.vy = 0; cam.snap = true; } }
-  if (Math.random() < dt * 8) { const s = P.s + rand(-30, 30), x = P.x + rand(-30, 30); if (Math.abs(s) < 96 && Math.abs(x) < 96 && terrainAt(s, x, true) < AN.LAVA - .3) bfire(tw(s, x, AN.LAVA + .1), rand(.8, 1.5), 1.2); }
-  if (Math.random() < dt * 6) { const s = rand(-44, 34), x = rand(-96, -32); if (terrainAt(s, x, true) < AN.VALE + 2.5) { const q = tw(s, x, AN.VALE + rand(.5, 2.5)); smoke.spawn(q.x, q.y, q.z, rand(.3, .8), rand(.05, .3), rand(-.3, .3), rand(7, 10), 5, 12, [.55, 1, .3], [.3, .7, .2], 0, .1); } }
+  const TH = THEMES[LV.theme], F = TH.anF; if (F) F.update(dt); if (TH.flow) { TH.flow.offset.x += dt * .05; TH.flow.offset.y += Math.sin(T * .2) * dt * .006; }   // (the river runs east)
+  if (state !== 'play') return; const y = terrainAt(P.s, P.x, true), h = anHot(P.s, P.x), inF = P.ground && y < h[0] - .2 && P.y < h[0] + .2;
+  if (P.ground && !inF && y > h[0] + 1) B_.safe = [P.s, P.x, P.y];
+  if (inF) { for (let k = 0; k < 12; k++) { const q = tw(P.s + rand(-.6, .6), P.x + rand(-.6, .6), P.y + rand(0, 1)); if (h[1] === 'fire') bfire(q, 1.4, 3); else fx.spawn(q.x, q.y, q.z, rand(-1, 1), rand(1, 3), rand(-1, 1), .8, .5, .1, [.7, 1, .3], [.3, .7, .1]); } hurt('burn'); if (state === 'play') { const q = B_.safe || [LV.start[0], LV.start[1], 0]; P.s = q[0]; P.x = q[1]; P.y = q[2] + .1; P.vs = P.vx = P.vy = 0; cam.snap = true; } }
+  if (Math.random() < dt * 6) { const Q = AN.POISON, a = Q[Math.random() * Q.length | 0], s = a[0] + rand(-12, 12), x = a[1] + rand(-12, 12); if (Math.abs(s) < 110 && Math.abs(x) < 110) { const q = tw(s, x, terrainAt(s, x, true) + rand(.5, 2.5)); smoke.spawn(q.x, q.y, q.z, rand(.3, .8), rand(.05, .3), rand(-.3, .3), rand(6, 9), 2, 5, [.5, .9, .28], [.3, .6, .18], 0, .1); } }
 }

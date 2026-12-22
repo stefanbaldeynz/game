@@ -6,19 +6,19 @@
 //  All of it wears one material (wcMat): what a face is made of (marble, gold, roof, glass, wood...) goes with its corners (WC_LOOK), so a whole house is
 //  one draw however many stand in the city, and each kind has a plain far version of the same outline, swapped in by distance (wcCity().update)
 // =====================================================================
-// the looks: [colour, what it's made of: 0 marble, 1 gold, 2 window glass, 3 roof tiles, 4 plain, 5 lamplight, 6 crystal]
+// the looks: [colour, what it's made of: 0 marble, 1 gold, 2 window glass, 3 roof tiles, 4 plain, 5 lamplight, 6 crystal, 7 faintly lit, 8 burning in its own colour (Angband's windows)]
 const WC_LOOK = { mar: [0xf4f0e8, 0], hi: [0xfffaf0, 0], lo: [0xd3dbe0, 0], sh: [0xa4b2bc, 0], gold: [0xe2b33c, 1], goldL: [0xf6d77a, 1], goldD: [0xb88a30, 1], roof: [0xe8c878, 3], red: [0xd8684a, 3], blue: [0x5a86c8, 3], slate: [0xc4d0da, 3],
   glass: [0x6fb0b0, 2], wood: [0x96623a, 4], woodD: [0x6a4426, 4], teal: [0x5e9e9a, 4], dark: [0x54626e, 4], green: [0x7dba4a, 4], lamp: [0xfff0c8, 5], crys: [0xdcf0ff, 6], steel: [0xb4c8e0, 1], rock: [0xc8b498, 4] };
-function wcMat(sky) {
-  const key = sky.sky.join(); if (wcMat.M && wcMat.M.has(key)) return wcMat.M.get(key); wcMat.M = wcMat.M || new Map(); gcTextures();
-  const m = surf(TX.gcStone, { sky, color: 0xdedad0, rough: .78, bump: .5, env: .1, tri: 3.2, vc: true, side: THREE.DoubleSide }), was = m.onBeforeCompile;
+function wcMat(sky, tex = null) {   // (tex: a place's own stone picture, as Angband's black courses)
+  const key = sky.sky.join() + (tex ? tex.uuid : ''); if (wcMat.M && wcMat.M.has(key)) return wcMat.M.get(key); wcMat.M = wcMat.M || new Map(); gcTextures();
+  const m = surf(tex || TX.gcStone, { sky, color: 0xdedad0, rough: .78, bump: tex ? 1.6 : .5, env: .1, tri: 3.2, vc: true, side: THREE.DoubleSide }), was = m.onBeforeCompile;
   m.onBeforeCompile = sh => { was(sh); sh.vertexShader = 'varying float vK;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vK = uv.x;');
     sh.fragmentShader = 'varying float vK;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
         int K_ = int(vK + .5); vec4 tx_ = mapTexelToLinear(texture2D(map, vUv)); if (K_ == 0) diffuseColor *= tx_; else if (K_ == 4) diffuseColor.rgb *= .9 + .1 * tx_.r;
         if (K_ == 3) { float r_ = vPosW.y * 2.9, f_ = fract(r_), w_ = clamp(1.0 - fwidth(r_) * 1.6, 0.0, 1.0); diffuseColor.rgb *= 1.0 - w_ * .24 * (1.0 - smoothstep(.0, .34, f_)); float c_ = (vPosW.x + vPosW.z) * 1.7 + floor(r_) * .5; diffuseColor.rgb *= 1.0 - w_ * .1 * (1.0 - smoothstep(.0, .16, fract(c_))); }`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (K_ == 0 ? 1.0 : 0.0);'))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n if (K_ == 1) { roughnessFactor = .36; metalnessFactor = .3; } else if (K_ == 2) { roughnessFactor = .22; } else if (K_ == 3) roughnessFactor = .7; else if (K_ == 6) roughnessFactor = .15;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (K_ == 1) totalEmissiveRadiance += diffuseColor.rgb * vec3(.24, .22, .13); else if (K_ == 2) totalEmissiveRadiance += vec3(.16, .13, .05); else if (K_ == 5) totalEmissiveRadiance += vec3(1.0, .78, .42); else if (K_ == 7) totalEmissiveRadiance += vec3(.3, .28, .2); else if (K_ == 6) totalEmissiveRadiance += vec3(.1, .16, .22); else if (K_ == 0) totalEmissiveRadiance += vec3(.018, .02, .026);'); };
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (K_ == 1) totalEmissiveRadiance += diffuseColor.rgb * vec3(.24, .22, .13); else if (K_ == 2) totalEmissiveRadiance += vec3(.16, .13, .05); else if (K_ == 5) totalEmissiveRadiance += vec3(1.0, .78, .42); else if (K_ == 7) totalEmissiveRadiance += vec3(.3, .28, .2); else if (K_ == 8) totalEmissiveRadiance += diffuseColor.rgb * .95; else if (K_ == 6) totalEmissiveRadiance += vec3(.1, .16, .22); else if (K_ == 0) totalEmissiveRadiance += vec3(.018, .02, .026);'); };
   m.customProgramCacheKey = () => 'wcMat'; wcMat.M.set(key, m); return m;
 }
 // --- putting a shape together: M.at(shape, look, x, y, z, wide, high, deep, turn, tip, lean) adds one of the kit's shapes; M.done() is all of it as one
@@ -164,7 +164,7 @@ function wcSwan(M) {
 //  mirrored: use C.tw); C.flush() draws it all; C.update() each frame
 // =====================================================================
 function wcCity(K, o = {}) {
-  const c0 = tw(0, 0, 0), mat = wcMat(K.sky), KIND = new Map(), cells = new Map(), CELL = o.cell || 60, NEAR = o.near || (COARSE ? 30 : 62);
+  const c0 = tw(0, 0, 0), mat = wcMat(K.sky, o.tex), KIND = new Map(), cells = new Map(), CELL = o.cell || 60, NEAR = o.near || (COARSE ? 30 : 62);
   const pal = o.pal || null, make = (k, far) => { const M = wcMesh(far, pal), m = /^([1-8])([abc])$/.exec(k); if (m) WC_HOUSES[m[1]](M, 'abc'.indexOf(m[2])); else if (WC_BAYS[k]) WC_BAYS[k](M); else if (k === 'swan') wcSwan(M); else WC_PIECES[k](M); return M.done(); };
   const C = { mat, c0, KIND, pal,
     tw(s, x, y) { return [-x, y, s]; },   // (a point of the level as the still stonework has it)
