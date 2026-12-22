@@ -26,12 +26,12 @@ function apFloor(s, x) { const [, , , S3, S4, S5] = APT.S; if (s > S4 - .05 && M
 function apLayout(c) {
   const Q = .5, N = 161, C = 80, hs = new Float32Array(N * N), g = new Array(N * N).fill('p'), I = BELIN[c.loc], path = [];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const s = (C - j) * Q, x = (C - i) * Q; hs[j * N + i] = apFloor(s, x); if (hs[j * N + i] < -.1) g[j * N + i] = 'w'; }
-  for (let s = APT.S[0] + 1.5; s <= APT.S[4] - .4; s += .5) path.push([s, 0, apFloor(s, 0), 3]);   // (up the nave to the stair's foot)
+  for (let s = APT.S[0] + 4.5; s <= APT.S[4] - .4; s += .5) path.push([s, 0, apFloor(s, 0), 3]);   // (up the nave to the stair's foot)
   // the three fights on the crossing, one after another (each waits for the one before: updateAngbandPits); the last with Morgoth's Balrog, up from the stair
   const W_ = c.waves, wv = [W_[1] || W_[0], W_[2] || W_[0], W_[0]], mid = (APT.S[3] + APT.S[4]) / 2, P = (i, a, o = {}) => ({ s: mid, x: 0, y: 0, r: 9, waves: wv[i], title: I.name + ': THEY COME!', names: null, boss: false, last: false, breach: [mid, a[0] * 18], bossTo: [mid, 0], bossHp: 900, noAdds: true, ladders: a, spawnR: 19, home: mid, ...o });
   const plazas = [P(0, [-Math.PI / 2]), P(1, [Math.PI / 2]), P(2, [-Math.PI / 2, Math.PI / 2], { waves: [...wv[2], I.boss || c.boss], title: I.bossT, names: [...wv[2].map(() => 'MORE ARE COMING!'), I.bossT], boss: true, last: true, breach: [APT.S[4] + 1.6, 0], bossTo: [mid + 3, 0] })];
   for (const p of plazas) p.pi = path.reduce((b, q, i) => Math.abs(q[0] - p.s) < Math.abs(path[b][0] - p.s) ? i : b, 0);
-  return { field: [-40, 40, -40, 40], camWalls: true, camBlocks: true, camGap: .9, start: [APT.S[0] + 1.6, 0], terrain: { w: N, h: N, hs, cx: C, cy: C, sc: Q, sea: -999, g }, layout: { blocks: [], plazas, path, belin: c, angbandIn: true, noFoe: (s, x) => apChan(s, x) < APT.CH[0] + .35 } };
+  return { field: [-40, 40, -40, 40], camWalls: true, camBlocks: true, camGap: .9, start: [APT.S[0] + 4.6, 0], terrain: { w: N, h: N, hs, cx: C, cy: C, sc: Q, sea: -999, g }, layout: { blocks: [], plazas, path, belin: c, angbandIn: true, noFoe: (s, x) => apChan(s, x) < APT.CH[0] + .35 } };
 }
 // the light in it: a dull red haze, lit from below
 if (bkOwn('angband')) Object.assign(BELIN.angband.env, envIn(0x24100e, 0x7a6866, [0xe0b0a0, 0x2a1410], 0xffc8a0, .5, { amb: [0x847474, .55], hemi: [0xe0b8a8, 0x2a1410, .55], sun: [0xffd0b0, .32], east: [0xff6a20, .3], fog: [26, 140], sunDir: [10, 80, 30], embers: true }));
@@ -54,9 +54,9 @@ function buildAngbandPits(L, TH) {
   // a ribbed pointed vault over a bay (s0 to s1, x0 to x1) springing at spr and rising to its crown at spr + rise (wcVault); smoke gathering under it
   const vault = (s0, s1, x0, x1, spr, rise, rr = .16) => wcVault(M, P3, s0, s1, x0, x1, spr, rise, { L: 'lo', rib: 'hi', r: rr });
   // --- the way in: the passage from the keep door, the vestibule behind its raised portcullis
-  { const pw = 2.8, vw = 5.4; for (const sd of [-1, 1]) { at(G.b, 'mar', (S0 + S1) / 2, sd * (pw + .6), 0, S1 - S0, 7, 1.2); solid((S0 + S1) / 2, sd * (pw + .6), (S1 - S0) / 2, .6); at(G.b, 'mar', (S1 + S2) / 2, sd * (vw + .6), 0, S2 - S1, 9, 1.2); solid((S1 + S2) / 2, sd * (vw + .6), (S2 - S1) / 2, .6); for (const s of [S1 + 1.5, S2 - 1.5]) { const x = sd * vw, sx = s; F.flame(sx, x - sd * .45, 2.6, .35, .8, .5); at(G.b, 'iron', sx, x - sd * .2, 2, .12, .5, .5); } }
-    at(G.b, 'lo', (S0 + S1) / 2, 0, 6.2, S1 - S0, .8, 2 * pw + 2.4); solid(S0 - .6, 0, .6, pw + 2, 9); at(wcPlate(2 * pw + 2.4, 7, pw - .3, 5.6, 1), 'mar', S0 + .4, 0, 0, 1, 1, 1, 0); for (const sd of [-1, 1]) at(G.b, 'iron', S0 - .1, sd * (pw - .3) / 2, 0, pw - .3, 5, .3);   /* (the keep door you came in by, shut behind you) */
-    at(wcPlate(2 * vw + 2.4, 10, pw, 6, 1.2), 'mar', S1, 0, 0, 1, 1, 1, 0); vault(S1, S2, -vw, vw, 6.5, 2.6, .12);
+  { const pw = 3.8, vw = 5.4; for (const sd of [-1, 1]) { at(G.b, 'mar', (S0 + S1) / 2, sd * (pw + .6), 0, S1 - S0, 8.8, 1.2); solid((S0 + S1) / 2, sd * (pw + .6), (S1 - S0) / 2, .6); at(G.b, 'mar', (S1 + S2) / 2, sd * (vw + .6), 0, S2 - S1, 9, 1.2); solid((S1 + S2) / 2, sd * (vw + .6), (S2 - S1) / 2, .6); for (const s of [S1 + 1.5, S2 - 1.5]) { const x = sd * vw, sx = s; F.flame(sx, x - sd * .45, 2.6, .35, .8, .5); at(G.b, 'iron', sx, x - sd * .2, 2, .12, .5, .5); } }
+    at(G.b, 'lo', (S0 + S1) / 2, 0, 8, S1 - S0, .8, 2 * pw + 2.4); solid(S0 - .6, 0, .6, pw + 2, 9); at(wcPlate(2 * pw + 2.4, 8.8, pw - .3, 7, 1), 'mar', S0 + .4, 0, 0, 1, 1, 1, 0); for (const sd of [-1, 1]) at(G.b, 'iron', S0 - .1, sd * (pw - .3) / 2, 0, pw - .3, 5, .3);   /* (the keep door you came in by, shut behind you) */
+    at(wcPlate(2 * vw + 2.4, 10, pw, 7.6, 1.2), 'mar', S1, 0, 0, 1, 1, 1, 0); vault(S1, S2, -vw, vw, 6.5, 2.6, .12);
     piece(M2 => { for (let x = -pw + .3; x <= pw - .3; x += .5) { M2.at(G.b, 'iron', x, 4.6, 0, .12, 1.6, .12); M2.at('spike', 'ironL', x, 4.65, 0, .08, -.5, .08); } M2.at(G.b, 'iron', 0, 5.6, 0, 2 * pw, .14, .14); }, S1 + .2, 0, 0, 0);   /* (the portcullis, raised: its teeth showing) */
     at(wcPlate(2 * NW + 2, SPR + 4, vw, 9, 1.2), 'mar', S2, 0, 0, 1, 1, 1, 0); at('ring', 'hi', S2 + .05, 0, 0, 2 * vw * 1.04, 9.2 / 1.6, 1.4, 0); for (const sd of [-1, 1]) solid(S2, sd * (vw + (NW - vw) / 2 + .5), .6, (NW - vw) / 2 + .5); }
   // --- the nave: its walls along the channels, the crossing's piers at its four corners, the vaults over both
