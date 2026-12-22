@@ -193,6 +193,7 @@ The old level is at `?layout=anfauglith`, and its inside goes with it.
 
 You start on the round bastion and cross the great bridge over the chasm to the gatehouse. The first fight is in the court just inside it. Climb the cliff stairs, cross the little bridge over the ravine's fall, and fight again at the foot of the grand stair. Then climb the grand stair straight up between the Dwarves' halls to the royal forecourt for the last fight and Morgoth's host.
 
+- **The snow:** it falls all round you through the cavern, thicker and brighter in the shafts of daylight, and lies along the parapets, with icicles round the openings to the sky.
 - **The upper gallery:** from the north side of the gatehouse court, a stair climbs the rock to a gallery along the cliff, up to the upper gateway with a chest before its shut door. The gallery has broken away in two places, so jump the gaps. If you fall, you're put back in the gatehouse court.
 
 The old level is at `?layout=frostbite`.
