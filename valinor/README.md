@@ -172,7 +172,7 @@ The old level is at `?layout=desertisle`, and its inside goes with it.
 
 You start on the gargoyle's rock between lines of iron stakes, where the first fight is. Then over the long bridge, high above the lava river that runs right across the level, to the forecourt before the gate for the second. Through the gate into the ward, up the straight stair in two flights through the gate in the inner wall, to the terrace before the keep's burning door for the last fight and the Balrog. The terrace stands in a moat of fire.
 
-- **The ward** runs round between the outer and inner walls. There's a crate at each end of it, west and east.
+- **The ward** runs round between the outer and inner walls, under the lava aqueduct at its west end. There's a crate at each end of it, west and east.
 - **The fire burns you:** the lava in the gorge, the moat round the terrace, and the green poison river coming down the valley in the west. Fall in and you're thrown back to where you last stood.
 
 The old level is at `?layout=anfauglith`.
