@@ -17,8 +17,8 @@ const BG = { CH: [-42, -22], RV: [10, 15, 8], FLOOR: -40, ROOF: 96, HOLES: [[22,
 const bgSS = ngSS;
 BK_PLACES.belegost = {
   C: 100, floor: BG.FLOOR, start: [-40, -75],
-  pal: { stone: 0xd6cbb2, stoneHi: 0xd2c6ac, stoneLo: 0xaca48e, roof: 0x8a7a5a, pave: 0xa09886, paveEdge: 0x6e665a, rock: 0x8a7a66, door: 0xa08058, niche: 0x5a4c3c, iron: 0x3a3a40, roofRock: 0x56646c },
-  water: { y: BG.FLOOR + 2, shal: 0xa8d8e0, deep: 0x5a8a98, spec: 0x202020, shine: 20, fres: .1, glint: .1 }, noUTTrees: true, ivy: false, snow: true, moss: .8, arch: 'step',
+  pal: { stone: 0xc8b896, stoneHi: 0xd8c8a4, stoneLo: 0x8e887c, roof: 0x5a8a80, pave: 0x9e9280, paveEdge: 0x6e665a, rock: 0x9a8a78, door: 0xa08058, niche: 0x5a4c3c, iron: 0x3a3a40, roofRock: 0x56646c },
+  water: { y: BG.FLOOR + 2, shal: 0x8fd8e0, deep: 0x4a8a98, spec: 0x202020, shine: 20, fres: .1, glint: .1 }, noUTTrees: true, ivy: false, snow: true, moss: .8, arch: 'step',
   walks: [
     { id: 'bastStair', hw: 2.6, edge: 'plain', pts: [[-40, -75, 0], [-25, -68, 3], [-8, -61, 6], [6, -57, 8], [12, -56, 8]] },
     { id: 'gate', hw: 2.4, edge: false, pts: [[18, -17, 8], [18, -8, 8]] },
@@ -102,7 +102,7 @@ function bgBuild(K) {
   { const R_ = S.RIB.find(r => r.id === 'grand'); for (const sd of [-1, 1]) for (let i = 6; i < R_.pts.length; i += 14) { const [s, x, y] = R_.pts[i]; const xx = x + sd * (R_.hw + .7); dblock(s, xx, y - 1, 1.2, 3.2, 1.2, stoneHi, N_); K.lantern(s, xx, y + 2.2, .5); } }   /* (great lamps on posts up the grand stair) */
   // the halls along the grand stair, plain chamfered blocks for now stepping up the rock with it on its north-west side, one on its south-east below the
   // great hall; halls round the royal forecourt on its east and west; the bastion's other stair ending at a shut door in the rock
-  { const hall = (s, x, y, w, h, d, a) => { dblock(s, x, y, w, h, d, stone, a); dblock(s, x, y + h, w + .5, .6, d + .5, stoneHi, a); const r = Math.max(w, d) / 2; B.push([s - r, s + r, x - r, x + r, y + h, 'wall', y - 4]); };
+  { const hall = (s, x, y, w, h, d, a) => facade(s, x, y, [[h, w, d], [h * .55, w * .72, d * .7]], a, { towers: false });   /* (gabled halls in two tiers, carved with rows of tall stepped windows) */
     for (const [t, w, h] of [[6, 7, 9], [14, 7, 11], [22, 7, 12], [30, 6.5, 10]]) { const R_ = S.RIB.find(r => r.id === 'grand'), p = R_.pts.reduce((b, q) => Math.abs(q[3] - t) < Math.abs(b[3] - t) ? q : b); hall(p[0] + .558 * 9.8, p[1] - .83 * 9.8, p[2] - 1, w, h, 8, 2.16); }
     hall(-4.4, 46.4, 22, 7, 8, 7, 2.16 - PI); hall(36, 75, 39.5, 16, 12, 8, W_); hall(42, 41, 39.5, 10, 10, 7, E_);
     carve(36.2, -57.5, 12, 4.4, 6, S_, { door: 1.3 }); dblock(38, -57.5, 11, 6, 8, 4, stoneLo, S_); B.push([35.6, 40, -60.5, -54.5, 20, 'wall', 8]); }
@@ -117,10 +117,70 @@ function bgBuild(K) {
   for (const [s, x, a] of [[-44, -78, E_], [-36, -78, E_]]) sconce(s, x, at(s, x) + 1.6, a);
   // --- moss and ferns, sparse, by the falls and on ledges; the mist rising out of the chasm along its length (see bgUpdate)
   for (let k = 0, n = 0; k < 3000 && n < 70; k++) { const s = rand(-90, 90), x = rand(-90, 90), g0 = at(s, x); if (g0 < BG.FLOOR + 6 || K.onWay(s, x)) continue; const nearFall = Math.abs(x - BG.CH[0]) < 8 || Math.abs(x - BG.CH[1]) < 8 || Math.abs(x - 12.5) < 6; if (!nearFall && Math.random() < .7) continue; n++; K.tuft(s, x, g0, rand(.5, .9)); }
-  for (let s = -90; s <= 90; s += 9) BK_PLACES.belegost.mists.push([s, (BG.CH[0] + BG.CH[1]) / 2]);
+  for (let s = -90; s <= 90; s += 6) BK_PLACES.belegost.mists.push([s, (BG.CH[0] + BG.CH[1]) / 2]);
+  bgDress(K);
+}
+// =====================================================================
+//  THE DRESSING, after concept/belegost-bridge.jpeg and belegost-stair.jpeg: the bridges' parapets carved in panels of interlace and chevrons between heavy
+//  posts, snow lying along their tops; the gatehouse's great door and the icicles under its lintel; the grand stair's newel posts with their fire
+//  baskets; the royal door's chevron mouldings, its pinnacles and braziers; icicles round the cavern's openings; and the snow: falling all round you,
+//  thicker and bright in the shafts of daylight (bgSnow). Built with the white city kit's still stonework in the Dwarves' honey sandstone (BG_PAL) and the
+//  fire kit's flames (58), each part one draw
+// =====================================================================
+const BG_PAL = { mar: [0xc8b896, 0], hi: [0xd8c8a4, 0], lo: [0x8e887c, 0], sh: [0x6a6458, 0], iron: [0x3a3a40, 4], ironL: [0x5a5a62, 4], wood: [0x5e3e26, 4], snow: [0xf0f4f8, 7], ice: [0xcfeaf4, 6], gap: [0x2a2622, 4], gold: [0xc9a45a, 1] };
+// a carved parapet panel w wide and h high (along x, its face towards +z): a frame, a band of interlace (two zigzags crossing) over a band of chevrons, snow
+// lying along its top
+function bgPanelM(M, w, h, th = .5) {
+  M.at('box', 'mar', 0, 0, 0, w, h, th); for (const [y, hh] of [[0, .14], [h - .16, .16], [h * .5 - .05, .1]]) M.at('box', 'hi', 0, y, th / 2 + .03, w - .1, hh, .06);
+  const n = Math.max(2, Math.round(w / .5)), cw = w / n, rowI = h * .72, rowC = h * .27, L_ = Math.hypot(cw, h * .3) * .55, a = Math.atan2(h * .3, cw);
+  for (let k = 0; k < n; k++) { const x = -w / 2 + (k + .5) * cw; for (const sd of [-1, 1]) { M.at('box', 'hi', x, rowI - .06, th / 2 + .04, L_, .07, .05, 0, 0, sd * a); } M.at('box', 'lo', x - cw * .25, rowC, th / 2 + .04, cw * .62, .08, .05, 0, 0, .6); M.at('box', 'lo', x + cw * .25, rowC, th / 2 + .04, cw * .62, .08, .05, 0, 0, -.6); }
+  M.at('box', 'snow', 0, h, 0, w + .02, .12, th + .1); for (let k = 0; k < 3; k++) M.at('lump', 'snow', -w / 2 + (k + .5) * w / 3, h + .08, 0, w * .2, .1, th * .55);
+}
+// a heavy square post with a chamfered cap and snow on it
+function bgPostM(M, h, k = 1) { M.at('box', 'hi', 0, 0, 0, .9 * k, h, .9 * k); M.at('box', 'mar', 0, h, 0, 1.05 * k, .3, 1.05 * k); M.at('box', 'hi', 0, h + .3, 0, .8 * k, .2, .8 * k); M.at('box', 'snow', 0, h + .5, 0, .84 * k, .12, .84 * k); M.at('lump', 'snow', 0, h + .6, 0, .4 * k, .14, .4 * k); }
+// an iron fire basket on a square newel post (its flame is the fire kit's)
+function bgNewelM(M) { bgPostM(M, 1.6, 1.3); for (let j = 0; j < 8; j++) { const a = j / 8 * TAU; M.at('box', 'iron', Math.cos(a) * .42, 2.25, Math.sin(a) * .42, .06, .55, .06, -a, Math.cos(a) * .3, Math.sin(a) * -.3); } M.at('cyl', 'iron', 0, 2.2, 0, .3, .1, .3); M.at('cyl', 'gold', 0, 2.3, 0, .32, .12, .32); }
+function bgDress(K) {
+  const { S, at, B } = K, PI = Math.PI, C = wcCity(K, { cell: 60, pal: BG_PAL }), F = K.TH.bgF = fireKit(), [b0, b1] = S.bridges;
+  // --- the bridges' parapets: carved panels between heavy posts, snow along them (the kit's plain parapet under them)
+  for (const b of [b0, b1]) { const len = Math.hypot(b.s1 - b.s0, b.x1 - b.x0), ds = (b.s1 - b.s0) / len, dx = (b.x1 - b.x0) / len, a = Math.atan2(ds, -dx), pw = 2.6, n = Math.floor(len / (pw + .9));
+    for (const sd of [-1, 1]) { const o = sd * (b.hw + .3); for (let k = 0; k <= n; k++) { const u = (len - n * (pw + .9)) / 2 + k * (pw + .9); C.piece(M => bgPostM(M, 1.3), b.s0 + ds * u - dx * o, b.x0 + dx * u + ds * o, b.y, a); if (k < n) C.piece(M => bgPanelM(M, pw, 1.05, .55), b.s0 + ds * (u + (pw + .9) / 2) - dx * o, b.x0 + dx * (u + (pw + .9) / 2) + ds * o, b.y, a + (sd > 0 ? PI : 0)); } } }
+  // --- the gatehouse's great door, iron and timber carved in squares, its two leaves standing open for the way; icicles hanging under its lintel
+  { const gs = 18, gx = -14.1, gy = 8; for (const sd of [-1, 1]) C.piece(M => { M.at('box', 'wood', 1.15, 0, 0, 2.3, 6.4, .25); for (let r = 0; r < 5; r++) for (let c = 0; c < 2; c++) M.at('box', 'iron', .55 + c * 1.15, .5 + r * 1.2, .14, .9, .9, .05); for (const y of [1, 3.2, 5.4]) M.at('box', 'ironL', 1.15, y, .17, 2.3, .14, .04); }, gs + sd * 2.3, gx + 1.4, gy, sd > 0 ? -PI / 2 + 1.1 : -PI / 2 - 1.1 + PI);
+    for (let k = 0; k < 14; k++) { const s = gs - 2.4 + k * .36, l = rand(.4, 1.5); C.at('spike', 'ice', s, gx - 2.7, gy + 7.4 - l, .07, l, .07); } }
+  // --- the grand stair's newel posts at its foot, its landing and its head, an iron fire basket burning on each
+  { const R_ = S.RIB.find(r => r.id === 'grand'); for (const t of [.4, 16.2, 22.2, R_.len - .4]) { const p = R_.pts.reduce((b, q) => Math.abs(q[3] - t) < Math.abs(b[3] - t) ? q : b), i = R_.pts.indexOf(p), q = R_.pts[Math.min(i + 1, R_.pts.length - 1)], ds = q[0] - p[0], dx = q[1] - p[1], l = Math.hypot(ds, dx) || 1;
+      for (const sd of [-1, 1]) { const s = p[0] - dx / l * sd * (R_.hw + .8), x = p[1] + ds / l * sd * (R_.hw + .8); C.piece(M => bgNewelM(M), s, x, p[2], 0); F.flame(s, x, p[2] + 2.35, .8, 1.8, .8); F.glow(s, x, p[2] + 2.6, 0xffb040, 7, .45); B.push([s - .7, s + .7, x - .7, x + .7, p[2] + 2.4, 'wall', p[2] - 1]); } } }
+  // --- the royal door: deep chevron mouldings stepping in round it, a pinnacle either side, braziers burning before it
+  { const ds = 52.1, dx = 58, y = 40; C.piece(M => { for (let k = 0; k < 4; k++) { const w = 3.4 + k * .55, h = 8.4 + k * .6; for (const sd of [-1, 1]) M.at('box', k % 2 ? 'hi' : 'mar', sd * w, 0, k * .12, .4, h, .4); M.at('box', k % 2 ? 'hi' : 'mar', 0, h, k * .12, 2 * w + .4, .4, .4); for (let j = -4; j <= 4; j++) M.at('box', 'hi', j * w / 4.5, h + .45, k * .12 + .2, w / 4.6, .1, .05, 0, 0, j % 2 ? .5 : -.5); } M.at('box', 'gold', 0, 9.2, .7, 2.2, .3, .1); }, ds, dx, y, PI);
+    for (const sd of [-1, 1]) { const s = ds - 1.2, x = dx + sd * 6.6; K.cyl(s, x, y, .9, 1.05, 9, K.stone, 8); K.cone(s, x, y + 9, 1.1, 6.5, K.stoneHi, 8); B.push([s - 1, s + 1, x - 1, x + 1, y + 9, 'wall', y - 1]); const bs = ds - 4.6, bx = dx + sd * 4.6; C.piece(M => bgNewelM(M), bs, bx, y, 0); F.flame(bs, bx, y + 2.35, .9, 2, .9); F.glow(bs, bx, y + 2.6, 0xffb040, 8, .5); B.push([bs - .7, bs + .7, bx - .7, bx + .7, y + 2.4, 'wall', y - 1]); } }
+  // --- the upper gateway's twin pinnacles; icicles round the cavern's openings to the sky
+  for (const sd of [-1, 1]) { const s = 55.6, x = -17 + sd * 4.4; K.cyl(s, x, 28, .7, .8, 7, K.stone, 8); K.cone(s, x, 35, .85, 5, K.stoneHi, 8); }
+  for (const [hs, hx, hr] of BG.HOLES) for (let k = 0; k < 44; k++) { const a = rand(0, TAU), r = hr * rand(.98, 1.12), s = hs + Math.cos(a) * r, x = hx + Math.sin(a) * r, l = rand(1.5, 6); C.at('spike', 'ice', s, x, BG.ROOF - 3 - l + Math.sin(s * .09) * Math.cos(x * .07) * 3, rand(.15, .4), l, rand(.15, .4)); }
+  F.flush(); C.flush(); bgSnow(K);
+}
+// the snow: flakes falling all round you, drifting and turning as they fall (a box of them that follows you, so they're always there), and in each shaft of
+// daylight a brighter column of them catching the sun. One draw each
+function bgSnow(K) {
+  const c0 = tw(0, 0, 0), uT = { value: 0 }, Z = K.TH.bgSnow = { uT, cam: { value: new V3() } };
+  const mk = (n, pos, add, vs, fs) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('iS', new THREE.Float32BufferAttribute(Array.from({ length: n * 4 }, () => Math.random()), 4));
+    const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uT, uCam: Z.cam, uScale: PSCALE }, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, vertexShader: vs, fragmentShader: fs })); m.frustumCulled = false; m.renderOrder = 4; m.userData.keep = true; scene.add(m); return m; };
+  const FS = 'varying float vA; varying float vB; void main() { vec2 c = gl_PointCoord - .5; float r = length(c); if (r > .5) discard; float a = smoothstep(.5, .15, r) * vA; gl_FragColor = vec4(vec3(.95, .97, 1.0) * (1.0 + vB), a); }';
+  // (round you: a 60 m box of flakes, wrapped about the camera)
+  { const n = 4200, pos = []; for (let k = 0; k < n; k++) pos.push(rand(0, 60), rand(0, 34), rand(0, 60)); mk(n, pos, false, `uniform float uT, uScale; uniform vec3 uCam; attribute vec4 iS; varying float vA; varying float vB;
+      void main() { vec3 p = position; p.y -= uT * (1.1 + iS.x * .9); p.x += sin(uT * (.5 + iS.y) + iS.z * 6.3) * 1.2 + uT * .35; p.z += cos(uT * (.4 + iS.x * .6) + iS.w * 6.3) * 1.0;
+        p = mod(p - uCam + vec3(30.0, 17.0, 30.0), vec3(60.0, 34.0, 60.0)) + uCam - vec3(30.0, 17.0, 30.0); vec4 mv = viewMatrix * vec4(p, 1.0); float d = -mv.z; vA = smoothstep(1.0, 3.0, d) * (1.0 - smoothstep(18.0, 30.0, d)) * .85; vB = 0.0;
+        gl_PointSize = clamp((.1 + iS.w * .1) * uScale / max(.5, d), 1.2, 11.0); gl_Position = projectionMatrix * mv; }`, FS); }
+  // (the shafts: columns of bright flakes under each opening, falling from the roof to the ground)
+  { const pos = [], H = []; let n = 0; for (const [hs, hx, hr] of BG.HOLES) for (let k = 0; k < 520; k++) { const a = rand(0, TAU), d = Math.sqrt(Math.random()) * hr * .6, s = hs + Math.cos(a) * d, x = hx + Math.sin(a) * d, g = Math.max(BG.FLOOR + 6, terrainAt(s, x, true)), q = tw(s, x, g); pos.push(q.x, q.y, q.z); H.push(BG.ROOF - 4 - g); n++; }
+    const m = mk(n, pos, true, `uniform float uT, uScale; attribute vec4 iS; attribute float iH; varying float vA; varying float vB;
+      void main() { float f = fract(iS.x - uT * (.012 + iS.y * .01)); vec3 p = position + vec3(sin(uT * .7 + iS.z * 6.3) * .8, f * iH, cos(uT * .6 + iS.w * 6.3) * .8); vec4 mv = viewMatrix * vec4(p, 1.0); float d = -mv.z;
+        vA = smoothstep(0.0, .08, f) * smoothstep(1.0, .85, f) * (.35 + .45 * iS.w) * (1.0 - smoothstep(60.0, 140.0, d)); vB = .4; gl_PointSize = clamp((.09 + iS.w * .08) * uScale / max(.5, d), 1.0, 7.0); gl_Position = projectionMatrix * mv; }`, FS);
+    m.geometry.setAttribute('iH', new THREE.Float32BufferAttribute(H, 1)); }
 }
 // the chasm breathing mist: soft pale clouds rising slowly out of the depths along its length, thickest near you
 function bgUpdate(dt) {
   if (state === 'play' && P.ground && LV.layout && LV.layout.bk === BK_PLACES.belegost && P.s > 26 && P.s < 64 && P.x > -26 && P.x < 6 && P.y > 9 && P.y < 26 && !bkPad(BK_PLACES.belegost, P.s, P.x)) { P.s = 20; P.x = -1; P.y = 8.1; P.vs = P.vx = P.vy = 0; P.invT = 1; cam.snap = true; gs.falls = (gs.falls || 0) + 1; }   // (off the upper gallery: back in the gatehouse court)
-  for (const [s, x] of BK_PLACES.belegost.mists || []) if (Math.abs(s - P.s) < 70 && Math.random() < dt * .9) smoke.spawn(...tw(s + rand(-4, 4), x + rand(-7, 7), BG.FLOOR + rand(8, 22)).toArray(), rand(-.3, .3), rand(.8, 1.6), rand(-.3, .3), rand(7, 10), 6, 16, [.86, .92, .96], [.78, .86, .92], -.02, .1);
+  for (const [s, x] of BK_PLACES.belegost.mists || []) if (Math.abs(s - P.s) < 70 && Math.random() < dt * 1.6) smoke.spawn(...tw(s + rand(-4, 4), x + rand(-7, 7), BG.FLOOR + rand(6, 26)).toArray(), rand(-.3, .3), rand(.8, 1.8), rand(-.3, .3), rand(8, 12), 7, 20, [.9, .95, .98], [.8, .9, .94], -.02, .1);
+  const TH = THEMES[LV.theme]; if (TH && TH.bgF) TH.bgF.update(dt); if (TH && TH.bgSnow) { TH.bgSnow.uT.value = T % 3000; TH.bgSnow.cam.value.copy(camera.position); }
 }
