@@ -9,6 +9,7 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 1. **Get ready.** The menu has these tabs:
    - **Ride**: the animal for the land levels.
    - **Sea**: the animal for the underwater level.
+   - **Sharks**: which of the Finnigan shark family you ride at Shark Family Reef.
    - **Sky**: the bird for the mountain level.
    - **Dino**: the dinosaur for Dinosaur Valley and Dino Land.
    - **Ice**: the penguin, walrus or polar bear for the Ice Kingdom.
@@ -38,6 +39,13 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🦎 Velociraptor (dino) | The fastest dino, with a double jump |
 | 🦕 Stegosaurus (dino) | Spiky and tough: 5 hearts |
 | 🦕 Brachiosaurus (dino) | Super tall, and its long neck grabs treats from far away |
+| Triceratops (dino) | Charges straight through rocks and logs, 4 hearts |
+| Ankylosaurus (dino) | Bony armour: a bump goes CLONK and doesn't hurt (then the armour rests for 12 seconds) |
+| Baby Nibbles (sharks) | The fastest and nippiest, and small enough to squeeze past things |
+| Mummy Coral (sharks) | A thresher shark who grabs pearls from far away, 4 hearts |
+| Daddy Hugo (sharks) | A hammerhead who bonks jellyfish and pufferfish out of the way, 5 hearts |
+| Granny Pearl (sharks) | A bubble shield takes a bump, then comes back after 12 seconds |
+| Grandpa Barney (sharks) | A whale shark with the longest WHOOSH, 5 hearts |
 
 ### The levels
 
@@ -47,6 +55,7 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🏜️ Desert Dash | The desert with the pyramids (west) | Quicksand, cactus, fallen pillars, camels. **Boss: the Rhino** |
 | 🍭 Candyland | The pink plateau at the top | Hot fudge, gumdrops, candy canes, giant lollies |
 | 🐠 Under the Sea | The gate by the pier (south-east) | Coral, spiky urchins, an old mast, fish and a sunken ship. **Boss: the Giant Shark** |
+| 🦈 Shark Family Reef | The gate by the sea (east) | A free-swimming race: go up, down, left and right along a winding reef. Golden hoops and bubble streams speed you up, giant clams hold big pearls, and there are jellyfish, pufferfish, rock towers and arches to swim round or through. Pass the rest of the shark family, who then swim along with you. **Boss: Grumbles the octopus** |
 | 🏔️ Eagle Mountains | The snowy mountain (top right) | Fly a bird over canyons, snowy rocks and logs, dodge pine trees and falling snowballs. Collect golden feathers |
 | 🌋 Volcano Run | At the foot of the volcano | Lots of lava, obsidian spikes, and fireballs falling from the sky (red circles show where) |
 | 🦖 Dinosaur Valley | The bone gate in the dino corner (bottom left) | Tar pits, giant fossil bones, boulders and tree ferns, with volcanoes, nests of eggs and dinosaurs roaming the plain. Collect dino eggs. **Boss: the Triceratops** |
@@ -58,6 +67,8 @@ Every level is open from the start, so you can play any of them whenever you lik
 ### Boss fights
 
 At the end of the Desert, Under the Sea, Dinosaur Valley and Ice Kingdom levels, a boss chases you down (the Rhino, the Giant Shark, the Triceratops and the Ice Monster). It charges at you down a lane (the lane flashes red first), so move out of the way. Every third attack it stomps (or slaps its tail) and sends a wave along the ground: jump it. Survive five attacks and the boss gets dizzy and gives up, and the finish line appears.
+
+At Shark Family Reef the boss is Grumbles, a grumpy octopus. Dodge his ink blobs (red rings show where) and swinging tentacles (swim out of the red side), and catch his smiley giggle bubbles. Every three bubbles, the whole family zooms in to tickle him. After four tickles he's happy, and everyone has a party at the finish.
 
 ### Milo the sausage dog
 
@@ -74,7 +85,7 @@ Milo unlocks at 2 stars. Turn him on in the Friend tab and he runs beside you (w
 | 🧜 Mermaid | 12 |
 | 🌈 Rainbow Star | 15 |
 
-There are 24 stars in the game (3 per level). Stars, unlocks and choices are saved on the device.
+There are 30 stars in the game (3 per level). Stars, unlocks and choices are saved on the device.
 
 ## Controls
 
@@ -84,6 +95,8 @@ There are 24 stars in the game (3 per level). Stars, unlocks and choices are sav
 | Tap the middle, or swipe up | Space / ↑ / W | Jump (tap again in the air for a double jump on the tiger and dolphin) |
 | Pause button (top right) | Esc / P | Pause |
 | | M | Music on/off |
+
+At Shark Family Reef you swim freely instead: drag anywhere (or hold the arrow keys or WASD) to swim up, down, left and right, and tap (or press Space) to WHOOSH, which also pops jellyfish.
 
 Each level has checkpoint flags. Run out of hearts and you can try again from the last flag. Boss levels have a red flag just before the boss.
 
@@ -96,9 +109,11 @@ All in `index.html`:
 - **Milo**: `buildMilo`. His follow, save and return logic is in `updateLevel`.
 - **Overworld**: `buildWorld` makes the island, and `GATE_AT` says where each level's gate is.
 - **Levels**: `THEMES` holds each level's settings, and `ST` holds each level's look: obstacles, scenery and backdrop. `genCourse` lays out obstacles and treats from a fixed seed, `buildLevel` builds the track, and `updateLevel` runs it.
+- **Shark Family Reef**: its own free-swimming level, made by `genReef` (what's where), `buildReef` and `updateReef`, with the boss in `updateGrumbles`. `buildFamShark` makes the sharks. The reef repeats after the race finish, so the boss fight can last as long as it needs to.
+- **Ride pictures**: `pictureOf` takes a little picture of the dinosaur and shark models for the cards, because there are no emoji for most of them.
 - **Bosses**: `makeBoss` and `updateBoss`.
 - **Sound**: synth sound effects and looping tunes made with Web Audio.
 
 To add a new level, add an entry to `THEMES` and `ST`, and give it a gate in `GATE_AT`.
 
-For testing, the address can jump straight in: `?play=dinos` opens a level (`&ride=raptor` picks the ride, `&at=1200` starts further along, `&sim=8` runs it for 8 seconds first), `?menu=dino` opens the ride menu on a tab, and `?map=-20,30` puts Iyla on the map there.
+For testing, the address can jump straight in: `?play=dinos` opens a level (`&ride=raptor` picks the ride, `&at=1200` starts further along, `&sim=8` runs it for 8 seconds first), `?menu=dino` opens the ride menu on a tab, `&auto=1` makes Shark Family Reef play itself, and `?map=-20,30` puts Iyla on the map there.
