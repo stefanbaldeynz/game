@@ -117,7 +117,7 @@ All in `index.html`:
 - **Iyla and the rides**: built from simple shapes. `buildIyla(outfit)` dresses her. Each ride has its own builder (`buildGiraffe`, `buildDolphin`…), and `animRider` makes them gallop or swim.
 - **Milo**: `buildMilo`. His follow, save and return logic is in `updateLevel`.
 - **Animals**: `loft` stretches a smooth skin over a row of rings, and `atelier` puts the parts together, with knees that bend.
-- **Overworld**: `buildWorld` makes the island (`paintIsland` paints the ground, `mapKit` has the plants, `dots` makes the fire, smoke, snow and sparkles, `herd` adds wandering animals). If it runs slowly, `easeOff` turns the detail down a step at a time. and `GATE_AT` says where each level's gate is.
+- **Overworld**: `buildWorld` makes the island (`paintIsland` paints the ground, `mapKit` has the plants, `dots` makes the fire, smoke, snow and sparkles, `herd` adds wandering animals). If it runs slowly, `easeOff` turns the detail down a step at a time. `GATE_AT` says where each level's gate is.
 - **Levels**: `THEMES` holds each level's settings, and `ST` holds each level's look: obstacles, scenery and backdrop. `genCourse` lays out obstacles and treats from a fixed seed, `buildLevel` builds the track, and `updateLevel` runs it.
 - **The big look**: `LUX` holds each running level's ground colours, hills, light and plants. `buildLux` makes the hills, scenery, hoops and rivals, and `updateLux` runs them. `BEND` curves the road in the distance (only for show: the track is straight).
 - **Pets**: `PETS`, with `buildPet`.
