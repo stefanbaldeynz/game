@@ -42,11 +42,11 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🦕 Brachiosaurus (dino) | Super tall, and its long neck grabs treats from far away |
 | Triceratops (dino) | Charges straight through rocks and logs, 4 hearts |
 | Ankylosaurus (dino) | Bony armour: a bump goes CLONK and doesn't hurt (then the armour rests for 12 seconds) |
-| Iyla Shark (sharks) | Pink with yellow stars. The fastest and nippiest, and small enough to squeeze past things |
-| Mum Shark (sharks) | A red stripy thresher shark who grabs pearls from far away, 4 hearts |
+| Iyla Shark (sharks) | Pink. The fastest and nippiest, and small enough to squeeze past things |
+| Mum Shark (sharks) | A red thresher shark who grabs pearls from far away, 4 hearts |
 | Dad Shark (sharks) | A green hammerhead who bonks jellyfish and pufferfish out of the way, 5 hearts |
-| Nana Shark (sharks) | Purple with pink hearts. A bubble shield takes a bump, then comes back after 12 seconds |
-| Granddad Shark (sharks) | A royal blue whale shark with the longest WHOOSH, 5 hearts |
+| Nana Shark (sharks) | Purple. A bubble shield takes a bump, then comes back after 12 seconds |
+| Granddad Shark (sharks) | A blue whale shark with the longest WHOOSH, 5 hearts |
 
 ### The levels
 
