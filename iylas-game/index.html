@@ -2673,25 +2673,16 @@ function buildAirship() { const g = new THREE.Group(); part(G.sph, 0xff7a5a, g, 
 /* ---------------- the shark family: every one is a different kind of shark ---------------- */
 // how each one's skin is painted. u goes round the body (0.5 is the tummy), v from the tail (0) to the nose (1)
 const FAM_LOOK = {
-  nibbles: { top: '#ff5fb0', low: '#fff4fa', dark: '#ffe14d', fin: 0xf0409a, scale: 0.8, wide: 1.04 },
-  mumcoral: { top: '#f0303c', low: '#fff4ec', dark: '#ffb0a0', fin: 0xd81f30, scale: 1.02, wide: 0.94 },
-  dadhugo: { top: '#2fb84a', low: '#f0ffe8', dark: '#187a30', fin: 0x209a3a, scale: 1.2, wide: 0.98 },
-  granpearl: { top: '#9a4ee0', low: '#f8f0ff', dark: '#ffb0e0', fin: 0x8038cc, scale: 1.04, wide: 1.02 },
-  grandbarney: { top: '#2458e0', low: '#eef6ff', dark: '#ffffff', fin: 0x1a44c0, scale: 1.26, wide: 1.2 },
+  nibbles: { top: '#ff5fb0', low: '#fff4fa', fin: 0xf0409a, scale: 0.8, wide: 1.04 },
+  mumcoral: { top: '#f0303c', low: '#fff4ec', fin: 0xd81f30, scale: 1.02, wide: 0.94 },
+  dadhugo: { top: '#2fb84a', low: '#f0ffe8', fin: 0x209a3a, scale: 1.2, wide: 0.98 },
+  granpearl: { top: '#9a4ee0', low: '#f8f0ff', fin: 0x8038cc, scale: 1.04, wide: 1.02 },
+  grandbarney: { top: '#2458e0', low: '#eef6ff', fin: 0x1a44c0, scale: 1.26, wide: 1.2 },
 };
 function famSkin(k) {
   const key = 'fam' + k; if (matCache[key]) return matCache[key];
-  const L = FAM_LOOK[k], [c, x] = cnv(512, 512), r = mulberry32(k.length * 77);
+  const L = FAM_LOOK[k], [c, x] = cnv(512, 512);
   x.fillStyle = L.top; x.fillRect(0, 0, 512, 512);
-  const both = f => { f(1); x.save(); x.translate(512, 0); x.scale(-1, 1); f(-1); x.restore(); };
-  x.fillStyle = L.dark; x.strokeStyle = L.dark; x.lineCap = 'round';
-  both(() => {
-    if (k === 'nibbles') for (let i = 0; i < 13; i++) { const cx = 14 + r() * 112, cy = 130 + i * 26, q = 9 + r() * 6; x.beginPath(); for (let j = 0; j < 10; j++) { const a = j / 10 * TAU, d = j % 2 ? q * 0.45 : q; x.lineTo(cx + Math.sin(a) * d, cy - Math.cos(a) * d); } x.fill(); }
-    if (k === 'mumcoral') for (let i = 0; i < 7; i++) { const y = 150 + i * 48; x.lineWidth = 15 - i; x.beginPath(); x.moveTo(-6, y); x.quadraticCurveTo(60, y + 14, 126 - (i % 2) * 30, y - 12); x.stroke(); }
-    if (k === 'dadhugo') { x.globalAlpha = 0.55; x.beginPath(); x.ellipse(0, 300, 62, 230, 0, 0, TAU); x.fill(); x.globalAlpha = 1; }
-    if (k === 'granpearl') for (let i = 0; i < 13; i++) { const cx = 14 + r() * 112, cy = 125 + i * 27, q = 8 + r() * 5; x.beginPath(); x.moveTo(cx, cy + q); x.bezierCurveTo(cx - q * 2, cy - q * 0.4, cx - q * 0.8, cy - q * 1.5, cx, cy - q * 0.4); x.bezierCurveTo(cx + q * 0.8, cy - q * 1.5, cx + q * 2, cy - q * 0.4, cx, cy + q); x.fill(); }
-    if (k === 'grandbarney') for (let j = 0; j < 13; j++) for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(i * 32 + (j % 2) * 16, 70 + j * 33, 5 + r() * 3, 0, TAU); x.fill(); }
-  });
   // the pale tummy, with a soft wavy edge
   x.fillStyle = L.low; x.beginPath();
   for (let y = 0; y <= 512; y += 8) x.lineTo(256 - 92 - Math.sin(y * 0.02) * 9, y);
