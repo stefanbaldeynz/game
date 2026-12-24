@@ -1794,7 +1794,24 @@ function mapKit() {
 function scatter(S, name, list) {
   if (!list.length) return; const K = mapKit()[name], im = new THREE.InstancedMesh(K.geo, K.m, list.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
   list.forEach((o, i) => { im.setMatrixAt(i, m.compose(v.set(o.x, (o.y ?? heightAt(o.x, o.z)), o.z), q.setFromEuler(e.set(0, o.ry ?? Math.random() * TAU, 0)), s.setScalar(o.s || 1))); im.setColorAt(i, c.set(o.c ?? 0xffffff)); });
-  im.frustumCulled = false; im.castShadow = !!K.cast; im.receiveShadow = true; S.add(im); return im;
+  im.frustumCulled = false; im.castShadow = !!K.cast; im.receiveShadow = true; S.add(im); if (S === W.scene) PLANTS.push({ im, list, big: { acacia0: 3.4, acacia1: 3.4, jungle: 3.6, palm: 3.2, pine: 2, reed: 1, bush: 1, fern: 1.2, crystal: 1 }[name] || 0 }); return im;
+}
+// the "Get ready" screen: look at Iyla from a side with nothing in the way, and hide any plant that would still be in front of her
+const PLANTS = [];
+const offLine = (x, z, ax, az, dx, dz, from, to) => { const t = clamp((x - ax) * dx + (z - az) * dz, from, to); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+function pickView() {
+  const { x, y, z } = W.pos; let best = 0, room = -99;
+  for (let i = 0; i < 24; i++) {
+    const a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, dx = Math.sin(a), dz = Math.cos(a); let c = 9;
+    for (const q of W.cols.concat({ x: -13.4, z: -40, r: 2 }, { x: 13.4, z: -40, r: 2 })) c = Math.min(c, offLine(q.x, q.z, x, z, dx, dz, 2, 14) - q.r); for (const k in W.gates) { const g = W.gates[k].g.position; c = Math.min(c, offLine(g.x, g.z, x, z, dx, dz, 2, 14) - 3); }
+    for (let d = 2; d < 14; d += 1.5) c = Math.min(c, (y + 0.6 - heightAt(x + dx * d, z + dz * d)) * 4); if (c > room + 0.01) { room = c; best = a; } if (c > 1.7) break;
+  }
+  W.view = best; hidePlants(true);
+}
+const inView = (x, z, r) => offLine(x, z, W.pos.x, W.pos.z, Math.sin(W.view), Math.cos(W.view), 0, portrait ? 15 : 10) < r;
+function hidePlants(on) {
+  const m = new THREE.Matrix4(), o = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (const p of PLANTS) { if (!p.big) continue; if (p.was) { p.was.forEach(([i, q]) => p.im.setMatrixAt(i, q)); p.was = null; p.im.instanceMatrix.needsUpdate = true; } if (on) p.list.forEach((t, i) => { if (!inView(t.x, t.z, p.big * (t.s || 1) + 0.9)) return; p.im.getMatrixAt(i, m); (p.was = p.was || []).push([i, m.clone()]); p.im.setMatrixAt(i, o); p.im.instanceMatrix.needsUpdate = true; }); }
 }
 /* a cloud of little glowing or puffy dots that moves by itself on the graphics card. The recipe is a bit of GLSL that sets
    p (where), s (size), a (how solid) and c (colour) from r (four random numbers) and uT (time). */
@@ -1894,7 +1911,7 @@ function herd(kind, x, z, range, n, s = 1, o = {}) {
 }
 function updateHerds(dt) {
   for (const h of W.herds) {
-    const dx0 = h.x - camera.position.x, dz0 = h.z - camera.position.z; h.a.g.visible = mode === 'title' || dx0 * dx0 + dz0 * dz0 < 3600;
+    const dx0 = h.x - camera.position.x, dz0 = h.z - camera.position.z; h.a.g.visible = mode === 'title' || dx0 * dx0 + dz0 * dz0 < 3600; if (mode === 'select' && inView(h.x, h.z, h.col.r + 1.6)) h.a.g.visible = false;
     h.t -= dt; if (h.t < 0) { if (h.go || h.still) { h.go = null; h.t = 3 + Math.random() * 5; } else { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * h.range; h.go = [h.hx + Math.cos(a) * d, h.hz + Math.sin(a) * d]; h.t = 9; } }
     let want = 0; if (h.go) {
       let dx = h.go[0] - h.x, dz = h.go[1] - h.z; const d = Math.hypot(dx, dz), you = Math.hypot(h.x - W.pos.x, h.z - W.pos.z) < h.col.r + 2.2, mate = W.herds.some(q => q !== h && q.hx === h.hx && Math.hypot(q.x - h.x - dx / d, q.z - h.z - dz / d) < (q.col.r + h.col.r) * 0.8);
@@ -2123,7 +2140,8 @@ function updateWorld(dt) {
   } else if (mode === 'select') {
     r.root.position.copy(W.pos); r.root.rotation.y += dt * 0.9;
     const h = ANIMALS[r.kind].camH;
-    camera.position.set(W.pos.x, W.pos.y + h * 0.6, W.pos.z + (portrait ? 13 : 8));
+    if (W.viewFor !== portrait) { W.viewFor = portrait; pickView(); }
+    const far = portrait ? 13 : 8; camera.position.set(W.pos.x + Math.sin(W.view) * far, W.pos.y + h * 0.6, W.pos.z + Math.cos(W.view) * far);
     camera.lookAt(W.pos.x, W.pos.y + h * (portrait ? 0.3 : 0.42), W.pos.z);
   }
   if (W.eye) W.eye();
@@ -3712,7 +3730,7 @@ function goMap() {
   ['lvlUI', 'pause', 'result', 'fail', 'title', 'select'].forEach(id => show(id, false));
   show('mapUI', true); mode = 'map'; startMusic('map');
   camera.far = 400; camera.updateProjectionMatrix();
-  setRider(save.animal); refreshLocks();
+  hidePlants(false); setRider(save.animal); refreshLocks();
   W.pos.y = heightAt(W.pos.x, W.pos.z);
   camera.position.set(W.pos.x, W.pos.y + 15, W.pos.z + 15);
   W.near = null; W.target = null; W.marker.visible = false;
@@ -3769,7 +3787,7 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
 function goSelect() {
   audioInit(); sfx('click');
   ['title', 'mapUI'].forEach(id => show(id, false)); $('pop').classList.remove('on'); W.near = null;
-  show('select', true); mode = 'select'; buildCards(); previewRide(); startMusic('map');
+  show('select', true); mode = 'select'; W.viewFor = null; buildCards(); previewRide(); startMusic('map');
 }
 $('title').addEventListener('pointerdown', () => {
   audioInit();
@@ -3894,7 +3912,8 @@ function boot() {
     for (let i = 0; i < Number(q.get('sim') || 0) * 60; i++) updateLevel(1 / 60);   // &sim=8 runs the level for 8 seconds first
     if (LV.auto && LV.swim) console.log('AUTO', ['s', 'state', 'phase', 'hearts', 'fruit', 'total', 'place', 'runT'].map(k => k + '=' + (typeof LV[k] === 'number' ? Math.round(LV[k]) : LV[k])).join(' '), 'boss=' + LV.gr.st + '/' + LV.gr.hp);
   }
-  else if (q.get('menu')) { selTab = q.get('menu'); goSelect(); if (q.get('turn')) W.rider.root.rotation.y = Number(q.get('turn')); if (q.get('clean')) $('select').style.visibility = 'hidden'; }
+  else if (q.get('menu')) { selTab = q.get('menu'); if (q.get('from')) { const [x, z] = q.get('from').split(',').map(Number); W.pos.set(x, heightAt(x, z), z); } goSelect();   // &from=x,z stands somewhere else on the map
+    if (q.get('turn')) W.rider.root.rotation.y = Number(q.get('turn')); if (q.get('clean')) $('select').style.visibility = 'hidden'; }
   else if (q.get('map')) {
     goMap(); const [x, z] = q.get('map').split(',').map(Number); if (!isNaN(z)) W.pos.set(x, heightAt(x, z), z);
     for (let i = 0; i < Number(q.get('sim') || 0) * 60; i++) updateWorld(1 / 60);   // &sim=30 lets the animals wander for 30 seconds first

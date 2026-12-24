@@ -128,4 +128,4 @@ All in `index.html`:
 
 To add a new level, add an entry to `THEMES` and `ST`, and give it a gate in `GATE_AT`.
 
-For testing, the address can jump straight in: `?play=dinos` opens a level (`&ride=raptor` picks the ride, `&at=1200` starts further along, `&sim=8` runs it for 8 seconds first), `?menu=dino` opens the ride menu on a tab, `&auto=1` makes Shark Family Reef or Eagle Mountains play itself (`&auto=x` only steers left and right), and `?map=-20,30` puts Iyla on the map there. On the map, `?map=12,6` starts at that spot, `&sim=30` lets the animals wander first, and `&eye=x,y,z` looks from there.
+For testing, the address can jump straight in: `?play=dinos` opens a level (`&ride=raptor` picks the ride, `&at=1200` starts further along, `&sim=8` runs it for 8 seconds first), `?menu=dino` opens the ride menu on a tab (`&from=10,8` stands there on the map first), `&auto=1` makes Shark Family Reef or Eagle Mountains play itself (`&auto=x` only steers left and right), and `?map=-20,30` puts Iyla on the map there. On the map, `?map=12,6` starts at that spot, `&sim=30` lets the animals wander first, and `&eye=x,y,z` looks from there.
