@@ -220,9 +220,10 @@ const ANIMALS = {
   dolphin: { sea: true, name: 'Dolphin', em: '🐬', desc: 'Fast, with double jumps!', jump: 9.6, hearts: 3, speed: 1.08, steer: 14, magnet: 1.8, camH: 5.2, double: true },
   shark: { sea: true, name: 'Shark', em: '🦈', desc: 'Chomps right through coral!', jump: 9.4, hearts: 4, speed: 1, steer: 12, magnet: 1.7, camH: 5.2, smash: true },
   whale: { sea: true, name: 'Whale', em: '🐋', desc: 'Big and strong: 5 hearts!', jump: 9.2, hearts: 5, speed: 0.92, steer: 10, magnet: 2.3, camH: 6.4 },
-  eagle: { sky: true, name: 'Eagle', em: '🦅', desc: 'Super high jump and a double jump!', jump: 13.5, hearts: 3, speed: 1.05, steer: 13, magnet: 1.8, camH: 6.2, double: true },
-  owl: { sky: true, name: 'Owl', em: '🦉', desc: 'Double jump and 4 hearts', jump: 12, hearts: 4, speed: 0.95, steer: 11, magnet: 1.8, camH: 6.2, double: true },
-  parrot: { sky: true, name: 'Parrot', em: '🦜', desc: 'Speedy, double jump, grabs treats from far away', jump: 12, hearts: 3, speed: 1.12, steer: 15, magnet: 2.5, camH: 6, double: true },
+  eagle: { sky: true, name: 'Eagle', em: '🦅', desc: 'A fast, strong flyer', jump: 13.5, hearts: 3, speed: 1.05, steer: 13, magnet: 1.8, camH: 6.2, double: true },
+  owl: { sky: true, name: 'Owl', em: '🦉', desc: 'Calm and careful: 4 hearts', jump: 12, hearts: 4, speed: 0.95, steer: 11, magnet: 1.8, camH: 6.2, double: true },
+  parrot: { sky: true, name: 'Parrot', em: '🦜', desc: 'The speediest, and grabs treats from far away', jump: 12, hearts: 3, speed: 1.12, steer: 15, magnet: 2.5, camH: 6, double: true },
+  ptero: { sky: true, name: 'Pterodactyl', em: '🦖', desc: 'Dino wings! Swoops right through storm clouds', jump: 12, hearts: 4, speed: 1.04, steer: 13, magnet: 2, camH: 6.4, smash: true },
   trex: { dino: true, name: 'T-Rex', em: '🦖', desc: 'ROAR! Stomps right through rocks', jump: 11, hearts: 4, speed: 1, steer: 11, magnet: 1.7, camH: 7.6, smash: true },
   raptor: { dino: true, name: 'Velociraptor', em: '🦎', desc: 'The speediest dino, with a double jump!', jump: 11.6, hearts: 3, speed: 1.18, steer: 16, magnet: 1.6, camH: 5.6, double: true },
   stego: { dino: true, name: 'Stegosaurus', em: '🦕', desc: 'Spiky and tough: 5 hearts!', jump: 10.8, hearts: 5, speed: 0.94, steer: 10, magnet: 1.7, camH: 6.4 },
@@ -300,7 +301,7 @@ const THEMES = {
   },
   mountain: {
     key: 'mountain', name: 'Eagle Mountains', em: '🏔️', len: 1250, seed: 6161, fly: true, swim: true, air: true, fogNear: 42, fogFar: 128,
-    desc: 'Fly anywhere: up, down, left and right! Race the other birds through the snowy mountains.',
+    desc: 'Fly anywhere: up, down, left and right! Race the other flyers through the snowy mountains.',
     sky: ['#3a8ae0', '#9fd0f5', '#eef6ff'], fog: 0xe2ecf7, ground: 'snow', path: 'stonePath', river: 'chasm', riverRY: 1,
     hemi: [0xffffff, 0x8aa0c0, 0.82], fruitEm: '🪶', fruitName: 'golden feathers', music: 'mountain',
     hints: { jelly: 'Grumpy storm clouds! Fly around them!', arch: 'Fly through the hole!', pillar: 'Rock towers! Fly around!', puffer: 'Hot-air balloons! Mind out!', clam: 'A golden egg! Swoop down and grab it!', stream: 'Ride the wind!' },
@@ -1111,6 +1112,39 @@ function buildAnky() {
   part(G.sph, 0xa8704a, tail.end, [0, 0.02, 0.36], [0.28, 0.24, 0.26]);
   return { g, body, legs, head, seatY: 2.02, seatZ: 0.2, bodyY: 1.35, runFreq: 11, legAmp: 0.6, shadow: 2.4, extra(ph) { swish(tail, ph * 0.5, 0.4); } };
 }
+// the Pterodactyl you ride over Eagle Mountains: leathery wings that bend in the middle, and a big crest
+const PTERO_WING = (() => {
+  const flat = pts => { const s = new THREE.Shape(); s.moveTo(...pts[0]); for (const p of pts.slice(1)) p.length === 4 ? s.quadraticCurveTo(...p) : s.lineTo(...p); const g = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false, curveSegments: 8 }); g.rotateX(Math.PI / 2); return g; };
+  return { inner: flat([[0, -0.45], [1.5, -0.75], [1.5, 0.55], [0.8, 0.35, 0, 0.95]]), outer: flat([[0, -0.75], [2.1, 0.35], [1.0, 0.05, 0, 0.55]]) };
+})();
+function buildPteroRide() {
+  const g = new THREE.Group(), skin = shiny(0x3f9f8c), B = 0xffe2b0, skinM = mat(0xff9a5a, { side: THREE.DoubleSide }), CR = 0xf0506a;
+  const body = grp(g, [0, 1.9, 0]);
+  part(G.sph, skin, body, [0, 0, 0], [0.55, 0.5, 1.15]); part(G.sph, B, body, [0, -0.17, -0.08], [0.46, 0.38, 0.98]);
+  const neck = grp(body, [0, 0.2, -0.95]); part(G.cyl, skin, neck, [0, 0.16, -0.18], [0.2, 0.62, 0.2], [-0.8, 0, 0]);
+  const head = grp(neck, [0, 0.42, -0.45]);
+  part(G.sph, skin, head, [0, 0, 0], [0.32, 0.3, 0.42]);
+  part(G.cone, 0xffc84a, head, [0, 0.0, -0.8], [0.17, 1.15, 0.12], [-Math.PI / 2, 0, 0]);
+  const jaw = grp(head, [0, -0.1, -0.25]); part(G.cone, 0xf0a830, jaw, [0, 0, -0.45], [0.13, 0.9, 0.07], [-Math.PI / 2, 0, 0]);
+  part(G.cone, CR, head, [0, 0.3, 0.52], [0.09, 1.15, 0.26], [1.15, 0, 0]);
+  dEyes(head, 0.22, 0.1, -0.18, 0.13);
+  const wings = [-1, 1].map(s => {
+    const w = grp(body, [s * 0.42, 0.2, -0.1]), a = grp(w); a.scale.x = s;
+    part(PTERO_WING.inner, skinM, a); part(G.cyl, skin, a, [0.75, 0, -0.6], [0.09, 1.55, 0.09], [0, 0.2, Math.PI / 2]);
+    const tip = grp(a, [1.5, 0, 0]); part(PTERO_WING.outer, skinM, tip); part(G.cyl, skin, tip, [1.0, 0, -0.2], [0.06, 2.3, 0.06], [0, -0.48, Math.PI / 2]);
+    for (let i = 0; i < 3; i++) part(G.cone, 0xfff4dc, tip, [0.05 + i * 0.09, 0.03, -0.86], [0.03, 0.2, 0.03], [-Math.PI / 2, 0, 0]);
+    return { w, tip, s };
+  });
+  const feet = [-1, 1].map(s => { const f = grp(body, [s * 0.22, -0.3, 0.8]); part(G.cyl, skin, f, [0, -0.05, 0.25], [0.07, 0.55, 0.07], [1.35, 0, 0]); part(G.sph, skin, f, [0, -0.12, 0.55], [0.12, 0.05, 0.17]); return f; });
+  const tail = grp(body, [0, 0.05, 1.05]); part(G.cone, skin, tail, [0, 0, 0.25], [0.16, 0.75, 0.1], [Math.PI / 2, 0, 0]); part(G.octa, CR, tail, [0, 0, 0.68], [0.17, 0.04, 0.2]);
+  return {
+    g, body, legs: [], head: neck, tail, fly: true, seatY: 2.38, seatZ: 0.15, bodyY: 1.9, runFreq: 6, shadow: 2.1,
+    extra(ph, k, air) {
+      const q = air ? 3.2 : 1.2, amp = air ? 0.65 : 0.32; wings.forEach(({ w, tip, s }) => { w.rotation.z = s * (Math.sin(ph * q) * amp + 0.08); tip.rotation.z = Math.sin(ph * q - 0.9) * amp * 0.9 - 0.1; });
+      jaw.rotation.x = air ? 0.4 : 0.08 + Math.max(0, Math.sin(ph * 0.23)) * 0.22; feet.forEach((f, i) => { f.rotation.x = Math.sin(ph * q + i) * 0.12; }); tail.rotation.x = air ? 0.3 : Math.sin(ph * 0.6) * 0.1;
+    },
+  };
+}
 // a pterodactyl flapping across the sky (scenery)
 function buildPtero(parent, x, y, z) {
   const g = grp(parent, [x, y, z]), C = 0xc8784a;
@@ -1275,7 +1309,7 @@ function buildIceSpire(parent, x, z, s = 1) {   // a tall spike of ice crystals
 const RIDE_BUILD = {
     giraffe: buildGiraffe, hippo: buildHippo, lion: () => buildCat(false), tiger: () => buildCat(true), flamingo: buildFlamingo,
     elephant: buildElephantRide, zebra: () => buildZebra(null, 0, 0, 0, true), dolphin: buildDolphin, shark: () => buildShark(false), whale: buildWhale,
-    eagle: () => buildBird('eagle'), owl: () => buildBird('owl'), parrot: () => buildBird('parrot'),
+    eagle: () => buildBird('eagle'), owl: () => buildBird('owl'), parrot: () => buildBird('parrot'), ptero: buildPteroRide,
     trex: buildTrex, raptor: buildRaptor, stego: buildStego, brachio: buildBrachio, triceratops: buildTrikeRide, anky: buildAnky, bosstrike: buildTrike,
     pip: () => buildPip(false), nibbles: () => buildFamShark('nibbles'), mumcoral: () => buildFamShark('mumcoral'), dadhugo: () => buildFamShark('dadhugo'), granpearl: () => buildFamShark('granpearl'), grandbarney: () => buildFamShark('grandbarney'),
     penguin: buildPenguin, walrus: buildWalrus, polarbear: buildPolarBear,
@@ -1298,7 +1332,7 @@ function pictureOf(k) {
   const w = r - l + 1, h = b - t + 1, z = Math.min(144 / w, 104 / h), [c2, x2] = cnv(Math.ceil(w * z), Math.ceil(h * z)); x2.imageSmoothingQuality = 'high'; x2.drawImage(c, l, t, w, h, 0, 0, w * z, h * z);   // trimmed to the animal
   return PICS[k] = c2.toDataURL();
 }
-const iconOf = k => !ANIMALS[k] || ANIMALS[k].dino || ANIMALS[k].fam ? `<img class="ic" alt="" src="${pictureOf(k)}">` : ANIMALS[k].em;
+const iconOf = k => !ANIMALS[k] || ANIMALS[k].dino || ANIMALS[k].fam || k === 'ptero' ? `<img class="ic" alt="" src="${pictureOf(k)}">` : ANIMALS[k].em;
 function buildRider(kind, outfit, sea) {
   const a = RIDE_BUILD[kind]();
   const iyla = buildIyla(outfit, sea);
@@ -2930,7 +2964,7 @@ function buildReef(key) {
   L.fx = makeFX(S, 130);
   // you, and the rest of the family to race
   const kind = rideOf(th); L.an = ANIMALS[kind]; L.rider = buildRider(kind, save.outfit, !air); L.rider.shadow.visible = false; L.rider.root.rotation.order = 'YXZ'; S.add(L.rider.root);
-  (air ? SKY : FAMILY).filter(k => k !== kind).forEach((k, i) => { const a = RIDE_BUILD[k](); a.g.rotation.order = 'YXZ'; S.add(a.g); L.racers.push({ k, a, i, meet: LEN * (air ? [0.35, 0.8] : [0.14, 0.36, 0.6, 0.83])[i], lead: [16, 32, 48, 62][i], slot: [[-5, 1.6], [5, 1.6], [-4.4, -2.4], [4.4, -2.4]][i], ph: i * 2 }); });
+  (air ? SKY : FAMILY).filter(k => k !== kind).forEach((k, i) => { const a = RIDE_BUILD[k](); a.g.rotation.order = 'YXZ'; S.add(a.g); L.racers.push({ k, a, i, meet: LEN * (air ? [0.24, 0.54, 0.83] : [0.14, 0.36, 0.6, 0.83])[i], lead: [16, 32, 48, 62][i], slot: [[-5, 1.6], [5, 1.6], [-4.4, -2.4], [4.4, -2.4]][i], ph: i * 2 }); });
   if (petOn()) { L.milo = { m: buildPet(!air), state: 'with', t: 0, x: 0, y: 0, zo: 0.8 }; S.add(L.milo.m.g); }
   const gm = buildGrumbles(); S.add(gm.g);
   const bandM = own(new THREE.MeshBasicMaterial({ color: 0xff3a4a, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
@@ -2999,7 +3033,7 @@ function updateReef(L, dt) {
   L.t += dt; reefT.value = L.t; L.fx.update(dt); const an = L.an; let speed = 0;
   if (L.state === 'count') {
     L.cd -= dt; const n = Math.ceil(L.cd); if (n !== L.lastCount && n > 0 && n <= 3) { L.lastCount = n; banner(String(n), 700); sfx('count'); }
-    if (L.cd <= 0) { L.state = 'run'; banner(L.air ? 'FLY!' : 'SWIM!', 800); sfx('go'); if (!L.s) hint(L.air ? 'Catch up with the other birds!' : 'Catch up with your shark family!', 3000); }
+    if (L.cd <= 0) { L.state = 'run'; banner(L.air ? 'FLY!' : 'SWIM!', 800); sfx('go'); if (!L.s) hint(L.air ? 'Catch up with the other flyers!' : 'Catch up with your shark family!', 3000); }
   } else if (L.state === 'run' || L.state === 'finish') {
     speed = reefBase(L.s) * an.speed * (L.slow > 0 ? 0.45 : 1) * (L.dash > 0 ? 1.75 : L.boost > 0 ? 1.35 : 1);
     if (L.phase === 'boss') speed = Math.min(speed, 22);
@@ -3025,7 +3059,7 @@ function updateReef(L, dt) {
     for (const o of L.items) {
       const d = o.s - s; if (d > 34) break; if (d < -20 || o.hit) continue;
       const dx = (o.x ?? o.ox) - L.ox, dy = (o.y ?? o.oy) - L.oy, dd = Math.hypot(dx, dy), near = Math.abs(d) < (o.r || 1) * 0.7 + 0.9;
-      const tip = o.kind === 'hoop' ? 'Swim through the golden hoops!' : L.th.hints[o.kind]; if (tip && d < 30 && !L.hinted[o.kind]) { L.hinted[o.kind] = true; hint(tip); }
+      const tip = o.kind === 'hoop' ? (L.air ? 'Fly' : 'Swim') + ' through the golden hoops!' : o.kind === 'jelly' && L.air && an.smash ? 'Storm clouds! Swoop right through!' : L.th.hints[o.kind]; if (tip && d < 30 && !L.hinted[o.kind]) { L.hinted[o.kind] = true; hint(tip); }
       if (o.kind === 'stream') { if (Math.abs(d) < o.len / 2 && dd < o.r + 0.6) { if (L.boost < 0.05) sfx('whoosh'); L.boost = 0.5; } continue; }
       if (o.kind === 'hoop') { if (Math.abs(d) < 1.2 && dd < o.r) { o.hit = true; o.pop = 0.01; L.boost = 1.3; sfx('check'); reefPop(L, px, wy, pz - 1, [0xffe14d, 0xffffff], 14); } continue; }
       if (!near) continue;
@@ -3418,7 +3452,7 @@ function buildCards() {
     c.appendChild(d);
   };
   if (selTab === 'ride') LAND.forEach(k => add(k, ANIMALS[k].em, ANIMALS[k].name, ANIMALS[k].desc, k === save.animal, 0, () => pickAnimal(k)));
-  if (selTab === 'sky') SKY.forEach(k => add(k, ANIMALS[k].em, ANIMALS[k].name, ANIMALS[k].desc, k === save.sky, 0, () => pickSky(k)));
+  if (selTab === 'sky') SKY.forEach(k => add(k, iconOf(k), ANIMALS[k].name, ANIMALS[k].desc, k === save.sky, 0, () => pickSky(k)));
   if (selTab === 'sea') SEA.forEach(k => add(k, ANIMALS[k].em, ANIMALS[k].name, ANIMALS[k].desc, k === save.sea, 0, () => pickSea(k)));
   if (selTab === 'dino') DINO.forEach(k => add(k, iconOf(k), ANIMALS[k].name, ANIMALS[k].desc, k === save.dino, 0, () => pickDino(k)));
   if (selTab === 'fam') FAMILY.forEach(k => add(k, iconOf(k), ANIMALS[k].name, ANIMALS[k].desc, k === save.fam, 0, () => pickFam(k)));
@@ -3440,7 +3474,7 @@ function previewRide() {
   setMapMilo();
 }
 function pickAnimal(k) { audioInit(); sfx('click'); save.animal = k; persist(); buildCards(); previewRide(); }
-function pickSky(k) { audioInit(); sfx('click'); save.sky = k; persist(); buildCards(); previewRide(); }
+function pickSky(k) { audioInit(); sfx(k === 'ptero' ? 'roar' : 'click'); save.sky = k; persist(); buildCards(); previewRide(); }
 function pickSea(k) { audioInit(); sfx('click'); save.sea = k; persist(); buildCards(); previewRide(); }
 function pickDino(k) { audioInit(); sfx(k === 'trex' ? 'roar' : 'click'); save.dino = k; persist(); buildCards(); previewRide(); }
 function pickFam(k) { audioInit(); sfx('bloop'); save.fam = k; persist(); buildCards(); previewRide(); }

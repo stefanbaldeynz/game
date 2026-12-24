@@ -10,7 +10,7 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
    - **Ride**: the animal for the land levels.
    - **Sea**: the animal for the underwater level.
    - **Sharks**: which of the Finnigan shark family you ride at Shark Family Reef.
-   - **Sky**: the bird for the mountain level.
+   - **Sky**: the bird or pterodactyl for the mountain level.
    - **Dino**: the dinosaur for Dinosaur Valley and Dino Land.
    - **Ice**: the penguin, walrus or polar bear for the Ice Kingdom.
    - **Outfit**: what Iyla wears. New outfits unlock as you collect stars.
@@ -32,9 +32,10 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🐬 Dolphin (sea) | Fast, with a double jump |
 | 🦈 Shark (sea) | Chomps straight through coral |
 | 🐋 Whale (sea) | 5 hearts |
-| 🦅 Eagle (sky) | Super high jump and a double jump |
-| 🦉 Owl (sky) | Double jump and 4 hearts |
-| 🦜 Parrot (sky) | Fast, double jump, and grabs treats from further away |
+| 🦅 Eagle (sky) | A fast, strong flyer |
+| 🦉 Owl (sky) | Calm and careful, 4 hearts |
+| 🦜 Parrot (sky) | The fastest flyer, and grabs treats from further away |
+| Pterodactyl (sky) | Swoops straight through storm clouds and balloons, 4 hearts |
 | 🦖 T-Rex (dino) | Stomps right through rocks, 4 hearts |
 | 🦎 Velociraptor (dino) | The fastest dino, with a double jump |
 | 🦕 Stegosaurus (dino) | Spiky and tough: 5 hearts |
@@ -56,13 +57,13 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🍭 Candyland | The pink plateau at the top | Hot fudge, gumdrops, candy canes, giant lollies |
 | 🐠 Under the Sea | The gate by the pier (south-east) | Coral, spiky urchins, an old mast, fish and a sunken ship. **Boss: the Giant Shark** |
 | 🦈 Shark Family Reef | The gate by the sea (east) | A free-swimming race: go up, down, left and right along a winding reef. Golden hoops and bubble streams speed you up, giant clams hold big pearls, and there are jellyfish, pufferfish, rock towers and arches to swim round or through. Pass the rest of the shark family, who then swim along with you. **Boss: Grumbles the octopus** |
-| 🏔️ Eagle Mountains | The snowy mountain (top right) | Fly freely: up, down, left and right through a winding snowy valley, racing the other two birds. Golden hoops and wind streams speed you up, nests hold golden eggs, and there are storm clouds, hot-air balloons, rock towers and arches to fly round or through. Collect golden feathers |
+| 🏔️ Eagle Mountains | The snowy mountain (top right) | Fly freely: up, down, left and right through a winding snowy valley, racing the other three flyers. Golden hoops and wind streams speed you up, nests hold golden eggs, and there are storm clouds, hot-air balloons, rock towers and arches to fly round or through. Collect golden feathers |
 | 🌋 Volcano Run | At the foot of the volcano | Lots of lava, obsidian spikes, and fireballs falling from the sky (red circles show where) |
 | 🦖 Dinosaur Valley | The bone gate in the dino corner (bottom left) | Tar pits, giant fossil bones, boulders and tree ferns, with volcanoes, nests of eggs and dinosaurs roaming the plain. Collect dino eggs. **Boss: the Triceratops** |
 | 🌴 Dino Land | The jungle gate past the dino corner | A steamy jungle: rivers, mossy logs, giant jungle trees, and coconuts falling from the trees (red circles show where). Dinosaurs wander through the trees. Collect bananas |
 | ❄️ Ice Kingdom | The icy gate past the volcano (right) | Ride a penguin (fast, double jump), a walrus (5 hearts, smashes ice) or a polar bear (grabs fish from far away). Icy water, ice blocks, frozen logs and giant icicles, snowballs falling (red circles show where), igloos, snowmen, penguins and the northern lights. Collect fish. **Boss: the Ice Monster** |
 
-Every level is also a race. Two other animals run beside the track (on Shark Family Reef it's the shark family, and in Eagle Mountains the other birds). Golden hoops make you zoom, and if you bump into something, one of the others may zoom past.
+Every level is also a race. Two other animals run beside the track (on Shark Family Reef it's the shark family, and in Eagle Mountains the other three flyers). Golden hoops make you zoom, and if you bump into something, one of the others may zoom past.
 
 Every level is open from the start, so you can play any of them whenever you like.
 
