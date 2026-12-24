@@ -231,7 +231,7 @@ const ANIMALS = {
   triceratops: { dino: true, name: 'Triceratops', em: '🦕', desc: 'Three big horns! Charges through rocks and logs', jump: 11, hearts: 4, speed: 1.04, steer: 11, magnet: 1.7, camH: 6.6, smash: true, smashBar: true },
   anky: { dino: true, name: 'Ankylosaurus', em: '🦕', desc: 'Bony armour! Bumps go CLONK and don’t hurt', jump: 10.9, hearts: 4, speed: 0.95, steer: 11, magnet: 1.7, camH: 5.6, armour: true },
   // the shark family, for Shark Family Reef
-  nibbles: { fam: true, name: 'Isla Shark', em: '🦈', desc: 'Tiny and zippy! Squeezes past everything', hearts: 3, speed: 1.08, steer: 15, magnet: 1.9, camH: 4.6, small: true },
+  nibbles: { fam: true, name: 'Iyla Shark', em: '🦈', desc: 'Tiny and zippy! Squeezes past everything', hearts: 3, speed: 1.08, steer: 15, magnet: 1.9, camH: 4.6, small: true },
   mumcoral: { fam: true, name: 'Mum Shark', em: '🦈', desc: 'Swishy tail! Grabs pearls from far away', hearts: 4, speed: 1.03, steer: 12, magnet: 3.3, camH: 5 },
   dadhugo: { fam: true, name: 'Dad Shark', em: '🦈', desc: 'Hammerhead! Bonks jellyfish out of the way', hearts: 5, speed: 1, steer: 11, magnet: 2, camH: 5.4, smash: true },
   granpearl: { fam: true, name: 'Nana Shark', em: '🦈', desc: 'Magic pearls: a bubble shield that comes back', hearts: 4, speed: 1, steer: 12, magnet: 2.1, camH: 5.2, armour: true },
@@ -1824,7 +1824,7 @@ const GATE_STYLE = {
   volcano: { label: 'VOLCANO', bg: '#3a1a14', fg: '#ff8a3a', post: 0x2a2224, beam: 0x3a2a28, tip: 0xff5a10, ring: 0xff5a10 },
   mountain: { label: 'MOUNTAINS', bg: '#e8f4ff', fg: '#3a5a8a', post: 0x6a7280, beam: 0x8a5a2b, tip: 0xffffff, ring: 0x8fd0ff },
   ocean: { label: 'UNDER THE SEA', bg: '#5fc8ff', fg: '#ffffff', post: 0xff6f61, beam: 0x4fd8c8, tip: 0xffd84a, ring: 0x5fd0ff },
-  reef: { label: 'SHARK FAMILY', bg: '#ff8468', fg: '#ffffff', post: 0x4fd6b4, beam: 0x6d5acb, tip: 0xffe14d, ring: 0x4fd6b4 },
+  reef: { label: 'SHARK FAMILY', bg: '#ff8468', fg: '#ffffff', post: 0x9a4ee0, beam: 0x2458e0, tip: 0xffe14d, ring: 0xff5fb0 },
   dinos: { label: 'DINO VALLEY', bg: '#ffb86b', fg: '#6a2a10', post: 0xf2e6c8, beam: 0xf2e6c8, tip: 0xff8a3a, ring: 0xffb04a },
   jungle: { label: 'DINO LAND', bg: '#6ad06a', fg: '#ffffff', post: 0x7a5a3a, beam: 0x4a8a2a, tip: 0xffd84a, ring: 0x8be06a },
   ice: { label: 'ICE KINGDOM', bg: '#dff4ff', fg: '#2a6ab0', post: 0xbfe8ff, beam: 0x8fd0ff, tip: 0xffffff, ring: 0x8fe0ff },
@@ -2673,11 +2673,11 @@ function buildAirship() { const g = new THREE.Group(); part(G.sph, 0xff7a5a, g, 
 /* ---------------- the shark family: every one is a different kind of shark ---------------- */
 // how each one's skin is painted. u goes round the body (0.5 is the tummy), v from the tail (0) to the nose (1)
 const FAM_LOOK = {
-  nibbles: { top: '#4fd6b4', low: '#f4fff2', dark: '#2fa88c', fin: 0x3cc4a2, scale: 0.8, wide: 1.04 },
-  mumcoral: { top: '#ff8468', low: '#fff4e4', dark: '#e2553f', fin: 0xf26a50, scale: 1.02, wide: 0.94 },
-  dadhugo: { top: '#6d5acb', low: '#ece6ff', dark: '#4e3ea6', fin: 0x5a48b8, scale: 1.2, wide: 0.98 },
-  granpearl: { top: '#ecd3ae', low: '#fffaf0', dark: '#b0785a', fin: 0xd9b88e, scale: 1.04, wide: 1.02 },
-  grandbarney: { top: '#245f80', low: '#e4f4f8', dark: '#dff6ff', fin: 0x1e5270, scale: 1.26, wide: 1.2 },
+  nibbles: { top: '#ff5fb0', low: '#fff4fa', dark: '#ffe14d', fin: 0xf0409a, scale: 0.8, wide: 1.04 },
+  mumcoral: { top: '#f0303c', low: '#fff4ec', dark: '#ffb0a0', fin: 0xd81f30, scale: 1.02, wide: 0.94 },
+  dadhugo: { top: '#2fb84a', low: '#f0ffe8', dark: '#187a30', fin: 0x209a3a, scale: 1.2, wide: 0.98 },
+  granpearl: { top: '#9a4ee0', low: '#f8f0ff', dark: '#ffb0e0', fin: 0x8038cc, scale: 1.04, wide: 1.02 },
+  grandbarney: { top: '#2458e0', low: '#eef6ff', dark: '#ffffff', fin: 0x1a44c0, scale: 1.26, wide: 1.2 },
 };
 function famSkin(k) {
   const key = 'fam' + k; if (matCache[key]) return matCache[key];
@@ -2686,10 +2686,10 @@ function famSkin(k) {
   const both = f => { f(1); x.save(); x.translate(512, 0); x.scale(-1, 1); f(-1); x.restore(); };
   x.fillStyle = L.dark; x.strokeStyle = L.dark; x.lineCap = 'round';
   both(() => {
-    if (k === 'nibbles') for (let i = 0; i < 16; i++) { x.beginPath(); x.arc(r() * 120, 120 + r() * 340, 4 + r() * 7, 0, TAU); x.fill(); }
+    if (k === 'nibbles') for (let i = 0; i < 13; i++) { const cx = 14 + r() * 112, cy = 130 + i * 26, q = 9 + r() * 6; x.beginPath(); for (let j = 0; j < 10; j++) { const a = j / 10 * TAU, d = j % 2 ? q * 0.45 : q; x.lineTo(cx + Math.sin(a) * d, cy - Math.cos(a) * d); } x.fill(); }
     if (k === 'mumcoral') for (let i = 0; i < 7; i++) { const y = 150 + i * 48; x.lineWidth = 15 - i; x.beginPath(); x.moveTo(-6, y); x.quadraticCurveTo(60, y + 14, 126 - (i % 2) * 30, y - 12); x.stroke(); }
     if (k === 'dadhugo') { x.globalAlpha = 0.55; x.beginPath(); x.ellipse(0, 300, 62, 230, 0, 0, TAU); x.fill(); x.globalAlpha = 1; }
-    if (k === 'granpearl') for (let i = 0; i < 26; i++) { x.beginPath(); x.ellipse(r() * 140, 90 + r() * 390, 7 + r() * 7, 6 + r() * 6, r() * 3, 0, TAU); x.fill(); }
+    if (k === 'granpearl') for (let i = 0; i < 13; i++) { const cx = 14 + r() * 112, cy = 125 + i * 27, q = 8 + r() * 5; x.beginPath(); x.moveTo(cx, cy + q); x.bezierCurveTo(cx - q * 2, cy - q * 0.4, cx - q * 0.8, cy - q * 1.5, cx, cy - q * 0.4); x.bezierCurveTo(cx + q * 0.8, cy - q * 1.5, cx + q * 2, cy - q * 0.4, cx, cy + q); x.fill(); }
     if (k === 'grandbarney') for (let j = 0; j < 13; j++) for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(i * 32 + (j % 2) * 16, 70 + j * 33, 5 + r() * 3, 0, TAU); x.fill(); }
   });
   // the pale tummy, with a soft wavy edge
@@ -2731,7 +2731,7 @@ function buildFamShark(k) {
   part(FIN_GEO, F, t1, [0, 0, 0.12], [1, -0.6, 0.45], [-0.45, 0, 0]);
   // face: big shiny eyes, rosy cheeks and a happy open smile
   const ex = k === 'dadhugo' ? 1.0 : W0 * 0.78, ez = k === 'dadhugo' ? -1.2 : -0.98, er = k === 'nibbles' ? 0.2 : 0.16;
-  if (k === 'dadhugo') { part(G.sph, 0x6d5acb, b, [0, 0.08, -1.18], [1.08, 0.2, 0.32]); for (const s of [-1, 1]) part(G.sph, 0x6d5acb, b, [s * 0.95, 0.08, -1.16], [0.22, 0.24, 0.34]); }
+  if (k === 'dadhugo') { part(G.sph, 0x2fb84a, b, [0, 0.08, -1.18], [1.08, 0.2, 0.32]); for (const s of [-1, 1]) part(G.sph, 0x2fb84a, b, [s * 0.95, 0.08, -1.16], [0.22, 0.24, 0.34]); }
   dEyes(b, ex, 0.2, ez, er);
   for (const s of [-1, 1]) part(G.sph, 0xff9fae, b, [s * W0 * 0.7, -0.06, -1.1], [0.09, 0.07, 0.05]);
   const mouth = grp(b, [0, -0.17, k === 'grandbarney' ? -1.38 : -1.42]);
@@ -2739,8 +2739,8 @@ function buildFamShark(k) {
   for (const s of [-1, 1]) part(G.cone, 0xffffff, mouth, [s * 0.11, 0.05, -0.17], [0.045, 0.09, 0.03], [Math.PI, 0, 0]);
   // something of their own
   if (k === 'nibbles') {
-    part(G.ring, mat(0xff5f6f), b, [0, -0.02, -0.52], [0.63, 0.6, 0.5]);
-    part(G.cone, 0xff5f6f, b, [0, -0.7, -0.58], [0.22, 0.32, 0.08], [Math.PI, 0, 0]);
+    part(G.ring, mat(0x2fc0e8), b, [0, -0.02, -0.52], [0.63, 0.6, 0.5]);
+    part(G.cone, 0x2fc0e8, b, [0, -0.7, -0.58], [0.22, 0.32, 0.08], [Math.PI, 0, 0]);
     part(G.octa, shiny(0xffd84a), b, [0, -0.62, -0.68], [0.09, 0.09, 0.05]);
   }
   if (k === 'mumcoral') {
