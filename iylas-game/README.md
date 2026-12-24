@@ -15,7 +15,7 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
    - **Ice**: the penguin, walrus or polar bear for the Ice Kingdom.
    - **Outfit**: what Iyla wears. New outfits unlock as you collect stars.
    - **Friend**: bring Will the little fish along, or Milo once he's unlocked.
-2. **Explore the map.** Tap the ground to ride there. Ride into a glowing gate to open its level.
+2. **Explore the map.** Tap the ground to ride there. Ride into a glowing gate to open its level. Zebras, elephants, giraffes, lions and more wander about while you explore, the volcano spits fire, and snow falls on the ice.
 3. **Run the level.** Your ride runs forward on its own down a 3-lane track. Collect treats, reach the finish, and earn 1 to 3 stars for how many treats you got.
 
 ### The rides
@@ -105,7 +105,7 @@ There are 30 stars in the game (3 per level). Stars, unlocks and choices are sav
 | Pause button (top right) | Esc / P | Pause |
 | | M | Music on/off |
 
-At Shark Family Reef and Eagle Mountains you move freely instead: drag anywhere (or hold the arrow keys or WASD) to swim up, down, left and right, and tap (or press Space) to WHOOSH, which also pops jellyfish and storm clouds. If you only steer left and right, the game steers up and down for you. Turn "Up and down help" off from the pause screen in those levels.
+At Shark Family Reef, Under the Sea and Eagle Mountains you move freely instead: drag anywhere (or hold the arrow keys or WASD) to swim up, down, left and right, and tap (or press Space) to WHOOSH, which also pops jellyfish and storm clouds. If you only steer left and right, the game steers up and down for you. Turn "Up and down help" off from the pause screen in those levels.
 
 Each level has checkpoint flags. Run out of hearts and you can try again from the last flag. Boss levels have a red flag just before the boss.
 
@@ -116,7 +116,8 @@ All in `index.html`:
 - **Textures**: painted onto canvases at start-up (`PAINT`).
 - **Iyla and the rides**: built from simple shapes. `buildIyla(outfit)` dresses her. Each ride has its own builder (`buildGiraffe`, `buildDolphin`…), and `animRider` makes them gallop or swim.
 - **Milo**: `buildMilo`. His follow, save and return logic is in `updateLevel`.
-- **Overworld**: `buildWorld` makes the island, and `GATE_AT` says where each level's gate is.
+- **Animals**: `loft` stretches a smooth skin over a row of rings, and `atelier` puts the parts together, with knees that bend.
+- **Overworld**: `buildWorld` makes the island (`paintIsland` paints the ground, `mapKit` has the plants, `dots` makes the fire, smoke, snow and sparkles, `herd` adds wandering animals). If it runs slowly, `easeOff` turns the detail down a step at a time. `GATE_AT` says where each level's gate is.
 - **Levels**: `THEMES` holds each level's settings, and `ST` holds each level's look: obstacles, scenery and backdrop. `genCourse` lays out obstacles and treats from a fixed seed, `buildLevel` builds the track, and `updateLevel` runs it.
 - **The big look**: `LUX` holds each running level's ground colours, hills, light and plants. `buildLux` makes the hills, scenery, hoops and rivals, and `updateLux` runs them. `BEND` curves the road in the distance (only for show: the track is straight).
 - **Pets**: `PETS`, with `buildPet`.
@@ -127,4 +128,4 @@ All in `index.html`:
 
 To add a new level, add an entry to `THEMES` and `ST`, and give it a gate in `GATE_AT`.
 
-For testing, the address can jump straight in: `?play=dinos` opens a level (`&ride=raptor` picks the ride, `&at=1200` starts further along, `&sim=8` runs it for 8 seconds first), `?menu=dino` opens the ride menu on a tab, `&auto=1` makes Shark Family Reef or Eagle Mountains play itself (`&auto=x` only steers left and right), and `?map=-20,30` puts Iyla on the map there.
+For testing, the address can jump straight in: `?play=dinos` opens a level (`&ride=raptor` picks the ride, `&at=1200` starts further along, `&sim=8` runs it for 8 seconds first), `?menu=dino` opens the ride menu on a tab, `&auto=1` makes Shark Family Reef or Eagle Mountains play itself (`&auto=x` only steers left and right), and `?map=-20,30` puts Iyla on the map there. On the map, `?map=12,6` starts at that spot, `&sim=30` lets the animals wander first, and `&eye=x,y,z` looks from there.
