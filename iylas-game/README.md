@@ -29,9 +29,9 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🦓 Zebra | The fastest |
 | 🐯 Tiger | Double jump: tap jump again in mid-air |
 | 🦩 Flamingo | Flaps and floats down slowly after a jump |
-| 🐬 Dolphin (sea) | Fast, with a double jump |
-| 🦈 Shark (sea) | Chomps straight through coral |
-| 🐋 Whale (sea) | 5 hearts |
+| 🐬 Dolphin (sea) | Fast, and soon ready for another WHOOSH |
+| 🦈 Shark (sea) | Chomps straight through old masts, urchins and jellyfish |
+| 🐋 Whale (sea) | 5 hearts, and grabs treats from further away |
 | 🦅 Eagle (sky) | A fast, strong flyer |
 | 🦉 Owl (sky) | Calm and careful, 4 hearts |
 | 🦜 Parrot (sky) | The fastest flyer, and grabs treats from further away |
@@ -55,7 +55,7 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🌍 Serengeti Stampede | Wooden gate on the savanna | Lava streams, rocks, logs, termite mounds |
 | 🏜️ Desert Dash | The desert with the pyramids (west) | Quicksand, cactus, fallen pillars, camels. **Boss: the Rhino** |
 | 🍭 Candyland | The pink plateau at the top | Hot fudge, gumdrops, candy canes, giant lollies |
-| 🐠 Under the Sea | The gate by the pier (south-east) | Coral, spiky urchins, an old mast, fish and a sunken ship. **Boss: the Giant Shark** |
+| 🐠 Under the Sea | The gate by the pier (south-east) | Swim freely: up, down, left and right through a sunken city, racing the other two sea animals. Swim over or under old masts, round marble columns and spiky urchins, through stone rings, and right through a shipwreck. Golden hoops and bubble streams speed you up, and treasure chests are worth 5 starfish. **Boss: the Giant Shark** |
 | 🦈 Shark Family Reef | The gate by the sea (east) | A free-swimming race: go up, down, left and right along a winding reef. Golden hoops and bubble streams speed you up, giant clams hold big pearls, and there are jellyfish, pufferfish, rock towers and arches to swim round or through. Pass the rest of the shark family, who then swim along with you. **Boss: Grumbles the octopus** |
 | 🏔️ Eagle Mountains | The snowy mountain (top right) | Fly freely: up, down, left and right through a winding snowy valley, racing the other three flyers. Golden hoops and wind streams speed you up, nests hold golden eggs, and there are storm clouds, hot-air balloons, rock towers and arches to fly round or through. Collect golden feathers |
 | 🌋 Volcano Run | At the foot of the volcano | Lots of lava, obsidian spikes, and fireballs falling from the sky (red circles show where) |
@@ -63,13 +63,15 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🌴 Dino Land | The jungle gate past the dino corner | A steamy jungle: rivers, mossy logs, giant jungle trees, and coconuts falling from the trees (red circles show where). Dinosaurs wander through the trees. Collect bananas |
 | ❄️ Ice Kingdom | The icy gate past the volcano (right) | Ride a penguin (fast, double jump), a walrus (5 hearts, smashes ice) or a polar bear (grabs fish from far away). Icy water, ice blocks, frozen logs and giant icicles, snowballs falling (red circles show where), igloos, snowmen, penguins and the northern lights. Collect fish. **Boss: the Ice Monster** |
 
-Every level is also a race. Two other animals run beside the track (on Shark Family Reef it's the shark family, and in Eagle Mountains the other three flyers). Golden hoops make you zoom, and if you bump into something, one of the others may zoom past.
+Every level is also a race. Two other animals run beside the track (on Shark Family Reef it's the shark family, Under the Sea it's the other two sea animals, and in Eagle Mountains the other three flyers). Golden hoops make you zoom, and if you bump into something, one of the others may zoom past.
 
 Every level is open from the start, so you can play any of them whenever you like.
 
 ### Boss fights
 
-At the end of the Desert, Under the Sea, Dinosaur Valley and Ice Kingdom levels, a boss chases you down (the Rhino, the Giant Shark, the Triceratops and the Ice Monster). It charges at you down a lane (the lane flashes red first), so move out of the way. Every third attack it stomps (or slaps its tail) and sends a wave along the ground: jump it. Survive five attacks and the boss gets dizzy and gives up, and the finish line appears.
+At the end of the Desert, Dinosaur Valley and Ice Kingdom levels, a boss chases you down (the Rhino, the Triceratops and the Ice Monster). It charges at you down a lane (the lane flashes red first), so move out of the way. Every third attack it stomps and sends a wave along the ground: jump it. Survive five attacks and the boss gets dizzy and gives up, and the finish line appears.
+
+Under the Sea, the Giant Shark swims ahead and charges back at you. Red rings show where, so swim out of them. Every third time he slaps his tail and sends a wall of bubbles through the top or bottom half: swim to the other half. After five he's all dizzy, and the finish appears.
 
 At Shark Family Reef the boss is Grumbles, a grumpy octopus. Dodge his ink blobs (red rings show where) and swinging tentacles (swim out of the red side), and catch his smiley giggle bubbles. Every three bubbles, the whole family zooms in to tickle him. After four tickles he's happy, and everyone has a party at the finish.
 
