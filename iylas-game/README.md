@@ -9,12 +9,12 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 1. **Get ready.** The menu has these tabs:
    - **Ride**: the animal for the land levels.
    - **Sea**: the animal for the underwater level.
-   - **Sharks**: which of the Finnigan shark family you ride at Shark Family Reef.
+   - **Sharks**: which of the shark family you ride at Shark Family Reef.
    - **Sky**: the bird or pterodactyl for the mountain level.
    - **Dino**: the dinosaur for Dinosaur Valley and Dino Land.
    - **Ice**: the penguin, walrus or polar bear for the Ice Kingdom.
    - **Outfit**: what Iyla wears. New outfits unlock as you collect stars.
-   - **Friend**: bring Pip the little fish along, or Milo once he's unlocked.
+   - **Friend**: bring Will the little fish along, or Milo once he's unlocked.
 2. **Explore the map.** Tap the ground to ride there. Ride into a glowing gate to open its level.
 3. **Run the level.** Your ride runs forward on its own down a 3-lane track. Collect treats, reach the finish, and earn 1 to 3 stars for how many treats you got.
 
@@ -42,11 +42,11 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🦕 Brachiosaurus (dino) | Super tall, and its long neck grabs treats from far away |
 | Triceratops (dino) | Charges straight through rocks and logs, 4 hearts |
 | Ankylosaurus (dino) | Bony armour: a bump goes CLONK and doesn't hurt (then the armour rests for 12 seconds) |
-| Baby Nibbles (sharks) | The fastest and nippiest, and small enough to squeeze past things |
-| Mummy Coral (sharks) | A thresher shark who grabs pearls from far away, 4 hearts |
-| Daddy Hugo (sharks) | A hammerhead who bonks jellyfish and pufferfish out of the way, 5 hearts |
-| Granny Pearl (sharks) | A bubble shield takes a bump, then comes back after 12 seconds |
-| Grandpa Barney (sharks) | A whale shark with the longest WHOOSH, 5 hearts |
+| Isla Shark (sharks) | The fastest and nippiest, and small enough to squeeze past things |
+| Mum Shark (sharks) | A thresher shark who grabs pearls from far away, 4 hearts |
+| Dad Shark (sharks) | A hammerhead who bonks jellyfish and pufferfish out of the way, 5 hearts |
+| Nana Shark (sharks) | A bubble shield takes a bump, then comes back after 12 seconds |
+| Granddad Shark (sharks) | A whale shark with the longest WHOOSH, 5 hearts |
 
 ### The levels
 
@@ -73,9 +73,9 @@ At the end of the Desert, Under the Sea, Dinosaur Valley and Ice Kingdom levels,
 
 At Shark Family Reef the boss is Grumbles, a grumpy octopus. Dodge his ink blobs (red rings show where) and swinging tentacles (swim out of the red side), and catch his smiley giggle bubbles. Every three bubbles, the whole family zooms in to tickle him. After four tickles he's happy, and everyone has a party at the finish.
 
-### Pip the little fish
+### Will the little fish
 
-Pip is a purple fish with turquoise fins, and he can come from the very start. He floats along in a bubble (or swims, under the sea). He helps just like Milo does.
+Will is a purple fish with turquoise fins, and he can come from the very start. He floats along in a bubble (or swims, under the sea). He helps just like Milo does.
 
 ### Milo the sausage dog
 

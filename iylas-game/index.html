@@ -188,7 +188,7 @@ h2.t small{font-size:.55em;color:#ffe14d}
    auto-running levels: Serengeti, Desert (rhino boss), Volcano,
    Under the Sea (shark boss), Candyland, Eagle Mountains, Dinosaur
    Valley (triceratops boss), Dino Land, and Shark Family Reef, a
-   free-swimming race with the Finnigan sharks. Milo the sausage dog can
+   free-swimming race with the shark family. Milo the sausage dog can
    run along as a spare life. Everything (models, textures, music) is
    made in code in this file.
    ===================================================================== */
@@ -230,12 +230,12 @@ const ANIMALS = {
   brachio: { dino: true, name: 'Brachiosaurus', em: '🦕', desc: 'Super tall! Its long neck grabs treats from far away', jump: 12.4, hearts: 4, speed: 0.96, steer: 10, magnet: 3.2, camH: 11.5 },
   triceratops: { dino: true, name: 'Triceratops', em: '🦕', desc: 'Three big horns! Charges through rocks and logs', jump: 11, hearts: 4, speed: 1.04, steer: 11, magnet: 1.7, camH: 6.6, smash: true, smashBar: true },
   anky: { dino: true, name: 'Ankylosaurus', em: '🦕', desc: 'Bony armour! Bumps go CLONK and don’t hurt', jump: 10.9, hearts: 4, speed: 0.95, steer: 11, magnet: 1.7, camH: 5.6, armour: true },
-  // the Finnigan shark family, for Shark Family Reef
-  nibbles: { fam: true, name: 'Baby Nibbles', em: '🦈', desc: 'Tiny and zippy! Squeezes past everything', hearts: 3, speed: 1.08, steer: 15, magnet: 1.9, camH: 4.6, small: true },
-  mumcoral: { fam: true, name: 'Mummy Coral', em: '🦈', desc: 'Swishy tail! Grabs pearls from far away', hearts: 4, speed: 1.03, steer: 12, magnet: 3.3, camH: 5 },
-  dadhugo: { fam: true, name: 'Daddy Hugo', em: '🦈', desc: 'Hammerhead! Bonks jellyfish out of the way', hearts: 5, speed: 1, steer: 11, magnet: 2, camH: 5.4, smash: true },
-  granpearl: { fam: true, name: 'Granny Pearl', em: '🦈', desc: 'Magic pearls: a bubble shield that comes back', hearts: 4, speed: 1, steer: 12, magnet: 2.1, camH: 5.2, armour: true },
-  grandbarney: { fam: true, name: 'Grandpa Barney', em: '🦈', desc: 'Big whale shark with the longest WHOOSH!', hearts: 5, speed: 1, steer: 10, magnet: 2.4, camH: 5.8, dashT: 1.6, dashCd: 2.4 },
+  // the shark family, for Shark Family Reef
+  nibbles: { fam: true, name: 'Isla Shark', em: '🦈', desc: 'Tiny and zippy! Squeezes past everything', hearts: 3, speed: 1.08, steer: 15, magnet: 1.9, camH: 4.6, small: true },
+  mumcoral: { fam: true, name: 'Mum Shark', em: '🦈', desc: 'Swishy tail! Grabs pearls from far away', hearts: 4, speed: 1.03, steer: 12, magnet: 3.3, camH: 5 },
+  dadhugo: { fam: true, name: 'Dad Shark', em: '🦈', desc: 'Hammerhead! Bonks jellyfish out of the way', hearts: 5, speed: 1, steer: 11, magnet: 2, camH: 5.4, smash: true },
+  granpearl: { fam: true, name: 'Nana Shark', em: '🦈', desc: 'Magic pearls: a bubble shield that comes back', hearts: 4, speed: 1, steer: 12, magnet: 2.1, camH: 5.2, armour: true },
+  grandbarney: { fam: true, name: 'Granddad Shark', em: '🦈', desc: 'Big whale shark with the longest WHOOSH!', hearts: 5, speed: 1, steer: 10, magnet: 2.4, camH: 5.8, dashT: 1.6, dashCd: 2.4 },
   penguin: { ice: true, name: 'Penguin', em: '🐧', desc: 'Belly-slides super fast, with a double jump!', jump: 11, hearts: 3, speed: 1.16, steer: 15, magnet: 1.6, camH: 5.2, double: true },
   walrus: { ice: true, name: 'Walrus', em: '🦭', desc: 'Big tusks smash right through ice! 5 hearts', jump: 10.6, hearts: 5, speed: 0.94, steer: 10, magnet: 1.7, camH: 5.4, smash: true },
   polarbear: { ice: true, name: 'Polar Bear', em: '🐻‍❄️', desc: 'Strong and fluffy, and grabs fish from far away!', jump: 11.6, hearts: 4, speed: 1.06, steer: 13, magnet: 2.6, camH: 6 },
@@ -294,7 +294,7 @@ const THEMES = {
   },
   reef: {
     key: 'reef', name: 'Shark Family Reef', em: '🦈', len: 1300, seed: 2718, sea: true, fam: true, swim: true,
-    desc: 'Swim anywhere: up, down, left and right! Race the Finnigan shark family, then cheer up a grumpy octopus together.',
+    desc: 'Swim anywhere: up, down, left and right! Race the shark family, then cheer up a grumpy octopus together.',
     sky: ['#d4fff6', '#5fdcf0', '#2a9ad8'], fog: 0x52c4e4, fogNear: 34, fogFar: 124,
     hemi: [0xe8fdff, 0x6a8ac0, 0.86], fruitEm: '🫧', fruitName: 'pearls', music: 'reef',
     hints: { jelly: 'Jellyfish! Swim around them!', arch: 'Swim through the hole!', pillar: 'Rock towers! Swim around!', puffer: 'Pufferfish! It puffs up when you get close!', clam: 'Grab the big pearl when the clam opens!', stream: 'Ride the bubble stream!' },
@@ -2618,7 +2618,7 @@ function updateLux(L, dt, speed) {
   if (L.state === 'run') luxPlace(L);
 }
 
-/* ---------------- Pip the little fish, a pet who can come anywhere in his bubble ---------------- */
+/* ---------------- Will the little fish, a pet who can come anywhere in his bubble ---------------- */
 function buildPip(air) {
   const g = new THREE.Group(), C = shiny(0x8a5ae8), F = mat(0x3fe0d0, { side: THREE.DoubleSide }), body = grp(g, [0, 1.15, 0]);
   part(G.sph, C, body, [0, 0, 0], [0.25, 0.34, 0.42]); part(G.sph, 0xffd8f0, body, [0, -0.09, -0.05], [0.22, 0.24, 0.36]);
@@ -2632,7 +2632,7 @@ function buildPip(air) {
 function animPip(m, dt, run) { m.phase += dt * 11 * Math.max(run, 0.3); m.tail.rotation.y = Math.sin(m.phase) * 0.6; m.body.position.y = 1.15 + Math.sin(m.phase * 0.3) * 0.12; m.ears.forEach((e, i) => { e.rotation.z = (i ? 1 : -1) * Math.sin(m.phase * 0.7) * 0.5; }); }
 const PETS = {
   milo: { name: 'Milo', em: '🐶', need: 2, say: 'bark', build: buildMilo, anim: animMilo },
-  pip: { name: 'Pip', em: '🐟', need: 0, say: 'bloop', build: sea => buildPip(!sea), anim: animPip },
+  pip: { name: 'Will', em: '🐟', need: 0, say: 'bloop', build: sea => buildPip(!sea), anim: animPip },
 };
 const petOn = () => PETS[save.friend] && totalStars() >= PETS[save.friend].need;
 function buildPet(sea) { const p = PETS[save.friend], m = p.build(sea); m.anim = p.anim; m.kind = save.friend; return m; }
@@ -2667,10 +2667,10 @@ function buildAirship() { const g = new THREE.Group(); part(G.sph, 0xff7a5a, g, 
 
 /* =====================================================================
    SHARK FAMILY REEF: a free-swimming race. Swim up, down, left and right
-   along a winding reef, pass the rest of the Finnigan family, then tickle
+   along a winding reef, pass the rest of the shark family, then tickle
    Grumbles the octopus together.
    ===================================================================== */
-/* ---------------- the Finnigans: every one is a different kind of shark ---------------- */
+/* ---------------- the shark family: every one is a different kind of shark ---------------- */
 // how each one's skin is painted. u goes round the body (0.5 is the tummy), v from the tail (0) to the nose (1)
 const FAM_LOOK = {
   nibbles: { top: '#4fd6b4', low: '#f4fff2', dark: '#2fa88c', fin: 0x3cc4a2, scale: 0.8, wide: 1.04 },
@@ -3244,7 +3244,7 @@ function hurt(L, src) {
     for (let i = 0; i < 10; i++) L.fx.spawn(L.px + rand(-1, 1), L.swim ? L.wy : 1.5, L.pz, 0xff6fa8, { vy: rand(2, 4), g: 3, size: 0.45, life: 0.8 });
     updateHUD(); return true;
   }
-  if (L.an.armour && !(L.armT > 0)) {   // armour (or Granny's bubble shield) takes the bump, then needs a little rest
+  if (L.an.armour && !(L.armT > 0)) {   // armour (or Nana's bubble shield) takes the bump, then needs a little rest
     L.armT = 12; sfx('smash'); banner(L.swim ? 'Bubble shield!' : 'CLONK! Armour!', 900); return true;
   }
   L.hearts--; updateHUD();
@@ -3460,7 +3460,7 @@ function buildCards() {
   if (selTab === 'outfit') OUTFITS.forEach(o => add(o.k, o.em, o.name, 'Tap to wear', o.k === save.outfit, o.need, () => pickOutfit(o.k)));
   if (selTab === 'friend') {
     add('none', '🙅', 'No friend', 'Ride on your own', !petOn(), 0, () => pickFriend(''));
-    add('pip', iconOf('pip'), 'Pip', 'A little fish in a bubble! Saves you from a bump, and grabs treats', save.friend === 'pip', 0, () => pickFriend('pip'));
+    add('pip', iconOf('pip'), 'Will', 'A little fish in a bubble! Saves you from a bump, and grabs treats', save.friend === 'pip', 0, () => pickFriend('pip'));
     add('milo', '🐶', 'Milo', 'Sausage dog! Saves you when you get hurt, and grabs treats', save.friend === 'milo' && miloOpen(), MILO_NEED, () => pickFriend('milo'));
   }
   const on = c.querySelector('.card.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
