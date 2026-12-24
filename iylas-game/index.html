@@ -153,7 +153,8 @@ h2.t small{font-size:.55em;color:#ffe14d}
   <div style="margin-top:3vh">
     <button class="btn green" id="resumeBtn">Keep going ▶</button><br>
     <button class="btn blue small" id="restartBtn">Start again</button>
-    <button class="btn small" id="quitBtn">Back to the map</button>
+    <button class="btn small" id="quitBtn">Back to the map</button><br>
+    <button class="btn small blue" id="helpBtn"></button>
   </div>
 </div>
 
@@ -298,11 +299,11 @@ const THEMES = {
     hints: { jelly: 'Jellyfish! Swim around them!', arch: 'Swim through the hole!', pillar: 'Rock towers! Swim around!', puffer: 'Pufferfish! It puffs up when you get close!', clam: 'Grab the big pearl when the clam opens!', stream: 'Ride the bubble stream!' },
   },
   mountain: {
-    key: 'mountain', name: 'Eagle Mountains', em: '🏔️', len: 1250, seed: 6161, fly: true, grav: 24, meteors: true, meteorColor: 0xffffff,
-    desc: 'Fly over the snowy mountains on a bird! Flap over canyons and dodge the pine trees.',
+    key: 'mountain', name: 'Eagle Mountains', em: '🏔️', len: 1250, seed: 6161, fly: true, swim: true, air: true, fogNear: 42, fogFar: 128,
+    desc: 'Fly anywhere: up, down, left and right! Race the other birds through the snowy mountains.',
     sky: ['#3a8ae0', '#9fd0f5', '#eef6ff'], fog: 0xe2ecf7, ground: 'snow', path: 'stonePath', river: 'chasm', riverRY: 1,
     hemi: [0xffffff, 0x8aa0c0, 0.82], fruitEm: '🪶', fruitName: 'golden feathers', music: 'mountain',
-    hints: { low: 'Flap over the snowy rocks!', river: 'Fly over the canyon!', bar: 'Flap over the log!', tall: 'Pine tree! Fly around it!', meteor: 'Snowball! Get off the red circle!' },
+    hints: { jelly: 'Grumpy storm clouds! Fly around them!', arch: 'Fly through the hole!', pillar: 'Rock towers! Fly around!', puffer: 'Hot-air balloons! Mind out!', clam: 'A golden egg! Swoop down and grab it!', stream: 'Ride the wind!' },
   },
   candy: {
     key: 'candy', name: 'Candyland', em: '🍭', len: 1300, seed: 7331, req: 'serengeti',
@@ -1276,14 +1277,14 @@ const RIDE_BUILD = {
     elephant: buildElephantRide, zebra: () => buildZebra(null, 0, 0, 0, true), dolphin: buildDolphin, shark: () => buildShark(false), whale: buildWhale,
     eagle: () => buildBird('eagle'), owl: () => buildBird('owl'), parrot: () => buildBird('parrot'),
     trex: buildTrex, raptor: buildRaptor, stego: buildStego, brachio: buildBrachio, triceratops: buildTrikeRide, anky: buildAnky, bosstrike: buildTrike,
-    nibbles: () => buildFamShark('nibbles'), mumcoral: () => buildFamShark('mumcoral'), dadhugo: () => buildFamShark('dadhugo'), granpearl: () => buildFamShark('granpearl'), grandbarney: () => buildFamShark('grandbarney'),
+    pip: () => buildPip(false), nibbles: () => buildFamShark('nibbles'), mumcoral: () => buildFamShark('mumcoral'), dadhugo: () => buildFamShark('dadhugo'), granpearl: () => buildFamShark('granpearl'), grandbarney: () => buildFamShark('grandbarney'),
     penguin: buildPenguin, walrus: buildWalrus, polarbear: buildPolarBear,
 };
 // emoji don't have a Stegosaurus (or five different sharks), so those rides get a little picture of their own model
 const PICS = {};
 function pictureOf(k) {
   if (PICS[k]) return PICS[k];
-  const N = 256, S = new THREE.Scene(), a = RIDE_BUILD[k](), rt = new THREE.WebGLRenderTarget(N, N);
+  BEND.value.set(0, 0); const N = 256, S = new THREE.Scene(), a = RIDE_BUILD[k](), rt = new THREE.WebGLRenderTarget(N, N);
   S.add(new THREE.HemisphereLight(0xffffff, 0xb0a0b0, 0.95)); const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(-3, 6, -5); S.add(sun);
   if (a.neck) a.neck.rotation.x = a.neckX; if (a.extra) a.extra(0.6, 0, false);
   S.add(a.g); S.updateMatrixWorld(true);
@@ -1828,9 +1829,9 @@ function setRider(kind) {
   setMapMilo();
 }
 function setMapMilo() {
-  const want = save.friend === 'milo' && miloOpen();
-  if (W.milo && !want) { W.scene.remove(W.milo.g); W.milo = null; }
-  if (!W.milo && want) { W.milo = buildMilo(false); W.scene.add(W.milo.g); W.milo.g.position.set(W.pos.x + 1.5, W.pos.y, W.pos.z + 1.5); }
+  const want = petOn();
+  if (W.milo && (!want || W.milo.kind !== save.friend)) { W.scene.remove(W.milo.g); W.milo = null; }
+  if (!W.milo && want) { W.milo = buildPet(false); W.scene.add(W.milo.g); W.milo.g.position.set(W.pos.x + 1.5, W.pos.y, W.pos.z + 1.5); }
 }
 
 let mode = 'loading';
@@ -1881,7 +1882,7 @@ function updateWorld(dt) {
     if (d > 0.3) { const sp = Math.min(d * 4, 14); m.g.position.x += ex / d * sp * dt; m.g.position.z += ez / d * sp * dt; m.g.rotation.y = Math.atan2(-ex, -ez); run = Math.min(1, d); }
     else if (mode === 'select') m.g.rotation.y = f;
     m.g.position.y = heightAt(m.g.position.x, m.g.position.z);
-    animMilo(m, dt, run);
+    m.anim(m, dt, run);
   }
   if (W.brachio) { const B = W.brachio; B.neck.rotation.x = -0.3 + Math.sin(t * 0.7) * 0.12; B.extra(t * 2.5); }
   for (const e of W.elephants) { e.phase += dt; e.ears.forEach((ep, i) => ep.rotation.y = (i ? -1 : 1) * Math.sin(e.phase * 2) * 0.25); e.trunk.rotation.x = 0.3 + Math.sin(e.phase * 1.3) * 0.25; }
@@ -2239,11 +2240,9 @@ function buildLevel(key) {
   if (th.boss) L.cps.push({ z: -len, passed: false, boss: true });
   L.progLen = len + (th.boss ? 380 : 0);
   const mid = -total / 2 + 150;
-  const groundGeo = new THREE.PlaneGeometry(320, total); L.disp.push(groundGeo);
-  part(groundGeo, new THREE.MeshLambertMaterial({ map: texOf(th.ground, 40, total / 8) }), S, [0, 0, mid], null, [-Math.PI / 2, 0, 0]);
-  const pathGeo = new THREE.PlaneGeometry(8.6, total); L.disp.push(pathGeo);
+  const pathGeo = new THREE.PlaneGeometry(8.6, total, 1, Math.ceil(total / 4)); L.disp.push(pathGeo);
   part(pathGeo, new THREE.MeshLambertMaterial({ map: texOf(th.path, 1, total / 8.6) }), S, [0, 0.02, mid], null, [-Math.PI / 2, 0, 0]);
-  const curbGeo = new THREE.CylinderGeometry(0.22, 0.22, total, 8); L.disp.push(curbGeo);
+  const curbGeo = new THREE.CylinderGeometry(0.22, 0.22, total, 8, Math.ceil(total / 4)); L.disp.push(curbGeo);
   const curbM = st.curb(total);
   for (const s of [-1, 1]) part(curbGeo, curbM, S, [s * 4.45, 0.12, mid], null, [Math.PI / 2, 0, 0]);
 
@@ -2276,6 +2275,7 @@ function buildLevel(key) {
     }
   }
   L.riverZs = riverZs;
+  buildLux(L, total);
   for (const f of course.fr) { const m = makeTreat(key); m.position.set(f.x, f.y, f.z); S.add(m); L.fruits.push({ ...f, m, got: false }); }
   L.fruits.sort((a, b) => b.z - a.z);
   L.total = L.fruits.length;
@@ -2309,9 +2309,10 @@ function buildLevel(key) {
       const x = s * (7.5 + dr() * dr() * 32);
       if (nearRiver(z)) continue;
       const o = st.decor(S, x, z, dr, L);
-      if (o) freeze(o);
+      if (o) { o.position.y += landH(L, x, z); freeze(o); }
     }
   }
+  for (const w of L.walkers) w.ground = w.g.position.y < 0.5;
   // little tufts along the path edges (one instanced mesh)
   const tf = st.tuft, NT = 900;
   const tufts = new THREE.InstancedMesh(tf.geo(), tf.m(), NT);
@@ -2319,7 +2320,7 @@ function buildLevel(key) {
   for (let i = 0; i < NT; i++) {
     const z = 20 - (i / NT) * (trackEnd + 20), x = (i % 2 ? 1 : -1) * (5 + dr() * 2.5);
     const s = 0.25 + dr() * 0.22;
-    ps.set(x, tf.flat ? 0.1 : s * 1.2, z + dr() * 2); sc.set(s, tf.flat ? s * 0.8 : s * 2.4, s); m4.compose(ps, q, sc);
+    ps.set(x, tf.flat ? 0.1 : s * 1.2, z + dr() * 2); sc.set(tf.flat ? s : s * 0.38, tf.flat ? s * 0.8 : s * 2.2, tf.flat ? s : s * 0.38); m4.compose(ps, q, sc);
     tufts.setMatrixAt(i, m4); tufts.setColorAt(i, col.setHex(tf.cols[i % tf.cols.length]));
   }
   tufts.frustumCulled = false; S.add(tufts);
@@ -2329,7 +2330,7 @@ function buildLevel(key) {
   const kind = rideOf(th);
   L.an = ANIMALS[kind];
   L.rider = buildRider(kind, save.outfit, sea); S.add(L.rider.root);
-  if (save.friend === 'milo' && miloOpen()) { L.milo = { m: buildMilo(sea), state: 'with', t: 0, x: 1.6, y: 0, zo: 0.8 }; S.add(L.milo.m.g); }
+  if (petOn()) { L.milo = { m: buildPet(sea), state: 'with', t: 0, x: 1.6, y: 0, zo: 0.8 }; S.add(L.milo.m.g); }
   if (th.boss) L.boss = makeBoss(th.boss, S);
   return L;
 }
@@ -2445,6 +2446,190 @@ function bossDefeated(L) {
   L.finishZ = L.pz - 75; L.finG.position.z = L.finishZ; L.finG.visible = true;
   startMusic(L.th.music);
 }
+
+/* =====================================================================
+   THE BIG LOOK: rolling hills, roads that wind, thick scenery, moving
+   light, golden hoops and a race, shared by all the running levels
+   ===================================================================== */
+// roads and hills curve away in the distance. It's only for show: the track itself stays straight.
+const BEND = { value: new THREE.Vector2() };
+THREE.Material.prototype.onBeforeCompile = function (sh) { sh.uniforms.uBend = BEND; };
+const BEND_GLSL = 'float bendD = clamp(-mvPosition.z - 14.0, 0.0, 110.0); mvPosition.xy += uBend * bendD * bendD; gl_Position = projectionMatrix * mvPosition;';
+THREE.ShaderChunk.uv_pars_vertex = 'uniform vec2 uBend;\n' + THREE.ShaderChunk.uv_pars_vertex;
+THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace(/gl_Position\s*=\s*projectionMatrix\s*\*\s*mvPosition;/, BEND_GLSL);
+THREE.ShaderLib.sprite.vertexShader = THREE.ShaderLib.sprite.vertexShader.replace(/gl_Position\s*=\s*projectionMatrix\s*\*\s*mvPosition;/, BEND_GLSL);
+
+// g: ground tints (by the path, on the slopes, on the hilltops), hills: how high, fx: the light on the ground, kit: what grows there
+const LUX = {
+  serengeti: { g: [0xffffff, 0xf4e08a, 0xc8d470], hills: 7, fx: 'cloud', motes: [0xffe9a0, 0xffffff], rays: 0.1, kit: ['grass', 'grass', 'grass', 'flower', 'bush', 'pebble', 'acacia', 'mound'], grass: [0xd8b84a, 0xb8a83a], tints: [0xff8a4a, 0xffd84a, 0xff6a8a] },
+  desert: { g: [0xffffff, 0xffd89a, 0xf0a868], hills: 8, fx: 'cloud', motes: [0xffe2a8], rays: 0.08, kit: ['grass', 'pebble', 'pebble', 'flower', 'cactus', 'palm', 'ruin', 'pot'], grass: [0xc8b060, 0xa8a050], tints: [0xff5fa8, 0xffc93a, 0xffffff] },
+  volcano: { g: [0xffffff, 0xc89080, 0x8a5a58], hills: 9, fx: 'lava', motes: [0xff8a30, 0xffd040], kit: ['pebble', 'pebble', 'gem', 'gem', 'vent', 'spikes', 'dead'], tints: [0xff5a3a, 0xffa030, 0xd84aff] },
+  ocean: { g: [0xffffff, 0xd8a8f0, 0x7a9af0], hills: 9, fx: 'sea', reef: true },
+  candy: { g: [0xffffff, 0xffc0e8, 0xc8b0ff], hills: 7, fx: 'spark', motes: [0xffffff, 0xffb3e0, 0xa8f0ff], rays: 0.12, kit: ['grass', 'flower', 'flower', 'gum', 'gum', 'lolly', 'cupcake', 'swirl'], grass: [0x8ae0c0, 0xffa8d8], tints: GUM },
+  dinos: { g: [0xffffff, 0xd8e890, 0xa8b868], hills: 8, fx: 'cloud', motes: [0xffe9b0], rays: 0.1, kit: ['grass', 'grass', 'fern', 'fern', 'flower', 'pebble', 'treefern', 'mush'], grass: [0x8aaa3a, 0xb0b84a], tints: [0xff7a3a, 0xffe060, 0xff5fa8] },
+  jungle: { g: [0xffffff, 0xa8e078, 0x68b868], hills: 9, fx: 'cloud', motes: [0xd8ff80, 0xffffa0], rays: 0.16, kit: ['grass', 'grass', 'fern', 'fern', 'flower', 'mush', 'bush', 'treefern', 'jtree'], grass: [0x4aa83a, 0x78c848], tints: [0xff4f9a, 0xffc93a, 0xb87aff, 0xff7a3a] },
+  ice: { g: [0xb8cce6, 0xa0c0ea, 0x88a8e0], hills: 9, fx: 'spark', rays: 0.08, kit: ['pebble', 'gem', 'gem', 'drift', 'drift', 'pine', 'spire'], tints: [0x8fe0ff, 0xb8a8ff, 0xc8f8ff] },
+};
+const LUX_BIG = { acacia: 1, palm: 1, cactus: 1, ruin: 1, dead: 1, spikes: 1, lolly: 1, swirl: 1, cupcake: 1, treefern: 1, jtree: 1, pine: 1, spire: 1, kelp: 1, mound: 1 };
+const swayMat = (sw, em = 0x101010) => {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: em });
+  if (sw) { m.onBeforeCompile = sh => { sh.uniforms.uBend = BEND; sh.uniforms.uT = reefT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n float sw = sin(uT * 1.6 + position.y * 0.45 + instanceMatrix[3].z) * position.y * ${sw.toFixed(3)}; transformed.x += sw; transformed.z += sw * 0.5;`); }; m.customProgramCacheKey = () => 'sway' + sw; }
+  return m;
+};
+const LUX_KITS = {};
+function luxKit(key) {
+  if (LUX_KITS[key]) return LUX_KITS[key];
+  const X = LUX[key], r = mulberry32(key.length * 31), W = 0xffffff, K = {}, B = f => { const g = new THREE.Group(); f(g); return bakeGroup(g); };
+  const gr = X.grass || [0x88aa44, 0xaabb55], make = {
+    grass: () => ({ sway: 0.12, geo: B(g => { for (let i = 0; i < 9; i++) part(G.coneLo, gr[i % 2], g, [r() * 1.8 - 0.9, 0.5, r() * 1.8 - 0.9], [0.09, 0.9 + r() * 0.8, 0.09], [r() * 0.3 - 0.15, 0, r() * 0.3 - 0.15]); }) }),
+    flower: () => ({ sway: 0.08, tint: 1, geo: B(g => { for (let i = 0; i < 4; i++) { const x = r() * 1.6 - 0.8, z = r() * 1.6 - 0.8, h = 0.5 + r() * 0.5; part(G.cylLo, 0x5aa84a, g, [x, h / 2, z], [0.03, h, 0.03]); for (let j = 0; j < 5; j++) { const a = j / 5 * TAU; part(G.octa, W, g, [x + Math.cos(a) * 0.15, h, z + Math.sin(a) * 0.15], [0.13, 0.05, 0.13]); } part(G.octa, 0xffe060, g, [x, h + 0.04, z], 0.08); } }) }),
+    pebble: () => ({ geo: B(g => { const c = { volcano: [0x3a2c2c, 0x54403c], desert: [0xd0a468, 0xb88850], ice: [0xe8f6ff, 0xa8d0f0] }[key] || [0x9a9080, 0x80786c]; for (let i = 0; i < 4; i++) part(G.rock, c[i % 2], g, [r() * 1.6 - 0.8, 0.1, r() * 1.6 - 0.8], [0.25 + r() * 0.3, 0.2 + r() * 0.2, 0.25 + r() * 0.25], rand3(r)); }) }),
+    bush: () => ({ geo: B(g => { const c = key === 'jungle' ? [0x3f9a3a, 0x57b84c] : [0x8aa040, 0xa4b850]; for (let i = 0; i < 5; i++) part(G.sphLo, c[i % 2], g, [r() * 1.6 - 0.8, 0.45 + r() * 0.3, r() * 1.2 - 0.6], 0.5 + r() * 0.3); }) }),
+    gem: () => ({ tint: 1, em: 0x303030, geo: B(g => { for (let i = 0; i < 5; i++) part(G.octa, i % 2 ? 0xd8d8d8 : W, g, [r() - 0.5, 0.45, r() - 0.5], [0.16, 0.6 + r() * 0.6, 0.16], [r() * 0.9 - 0.45, 0, r() * 0.9 - 0.45]); }) }),
+    vent: () => ({ em: 0x401000, geo: B(g => { part(G.coneLo, 0x4a3432, g, [0, 0.6, 0], [1.1, 1.3, 1.1]); part(G.sphLo, 0xff7a20, g, [0, 1.15, 0], [0.34, 0.2, 0.34]); for (let i = 0; i < 3; i++) part(G.box, 0xff5a10, g, [Math.cos(i * 2.1) * 0.5, 0.6, Math.sin(i * 2.1) * 0.5], [0.14, 1.1, 0.14], [Math.sin(i * 2.1) * -0.6, 0, Math.cos(i * 2.1) * 0.6]); }) }),
+    drift: () => ({ geo: B(g => { part(G.sphLo, 0xffffff, g, [0, 0, 0], [1.7, 0.6, 1.2]); part(G.sphLo, 0xe0f0ff, g, [1, 0, 0.4], [1, 0.4, 0.8]); }) }),
+    gum: () => ({ tint: 1, geo: B(g => { part(G.sph, W, g, [0, 0.3, 0], [0.55, 0.65, 0.55]); part(G.sphLo, W, g, [0.7, 0.15, 0.3], [0.3, 0.36, 0.3]); }) }),
+    swirl: () => ({ tint: 1, geo: B(g => { for (let i = 0; i < 5; i++) part(G.sph, i % 2 ? 0xfff4fa : W, g, [Math.sin(i) * 0.12, 0.45 + i * 0.75, 0], [1.25 - i * 0.22, 0.5, 1.25 - i * 0.22]); part(G.sphLo, 0xff4f6a, g, [0, 4.0, 0], 0.32); }) }),
+    pot: () => ({ geo: B(g => { part(G.sphLo, 0xc8703a, g, [0, 0.42, 0], [0.42, 0.46, 0.42]); part(G.cylLo, 0xe08a4a, g, [0, 0.9, 0], [0.24, 0.16, 0.24]); part(G.cylLo, 0x3a9ab0, g, [0, 0.45, 0], [0.435, 0.1, 0.435]); }) }),
+    ruin: () => ({ geo: B(g => { for (const [x, h] of [[-0.9, 3.4], [0.9, 2.2]]) { part(G.cyl, 0xecd09a, g, [x, h / 2, 0], [0.42, h, 0.42]); part(G.box, 0xd8b878, g, [x, 0.15, 0], [1.2, 0.3, 1.2]); part(G.box, 0xd8b878, g, [x, h, 0], [1.1, 0.25, 1.1]); } }) }),
+    mound: () => ({ geo: B(g => { part(G.cone, 0xb8693e, g, [0, 1.3, 0], [0.9, 2.6, 0.9]); part(G.cone, 0xc77a4a, g, [0.6, 0.7, 0.2], [0.5, 1.5, 0.5]); }) }),
+    acacia: () => ({ geo: B(g => buildAcacia(g, 0, 0, 1)) }), cactus: () => ({ geo: B(g => buildCactus(g, 0, 0, 0.9)) }), palm: () => ({ geo: B(g => buildPalm(g, 0, 0, 1)) }),
+    spikes: () => ({ geo: B(g => buildSpikes(g, 0, 0, 1.1)) }), dead: () => ({ geo: B(g => buildDeadTree(g, 0, 0, 1)) }), lolly: () => ({ geo: B(g => buildLolly(g, 0, 0, 0, 1)) }), cupcake: () => ({ geo: B(g => buildCupcake(g, 0, 0, 0, 0.9)) }),
+    fern: () => ({ sway: 0.04, geo: B(g => buildFern(g, 0, 0, 1.1)) }), treefern: () => ({ geo: B(g => buildTreeFern(g, 0, 0, 1.1)) }), mush: () => ({ geo: B(g => buildMushrooms(g, 0, 0, 1.4)) }), jtree: () => ({ geo: B(g => buildJungleTree(g, 0, 0, 1)) }),
+    pine: () => ({ geo: B(g => buildPine(g, 0, 0, 1)) }), spire: () => ({ em: 0x203a50, geo: B(g => buildIceSpire(g, 0, 0, 0.9)) }),
+  };
+  if (X.reef) { const kk = reefKit(); return LUX_KITS[key] = { K: kk.K, names: ['branch', 'branch', 'fan', 'table', 'tubes', 'brain', 'anem', 'kelp', 'grass', 'grass', 'rock', 'star'], tints: REEF_TINTS }; }
+  for (const k of new Set(X.kit)) { K[k] = make[k](); K[k].m = swayMat(K[k].sway, K[k].em); }
+  return LUX_KITS[key] = { K, names: X.kit, tints: X.tints || GUM };
+}
+// how high the land is: flat along the track and at the rivers, hills either side
+function landH(L, x, z) {
+  const d = Math.abs(x); if (d < 9) return 0;
+  let near = 99; for (const rz of L.riverZs) { const q = Math.abs(rz - z); if (q < near) near = q; }
+  return LUX[L.key].hills * smooth((d - 9) / 27) * (0.6 + 0.4 * Math.sin(x * 0.09 + z * 0.045) * Math.cos(z * 0.031 - x * 0.05)) * smooth((near - 2.6) / 10);
+}
+const GROUND_FX = {
+  sea: 'vec2 q = vWp.xz * 0.55; float w = sin(q.x + sin(q.y * 1.3 + uT) * 1.5) + sin(q.y * 1.1 + sin(q.x * 0.9 - uT * 1.2) * 1.5); diffuseColor.rgb *= 0.86 + 0.45 * pow(1.0 - min(1.0, abs(w) * 0.5), 5.0);',
+  cloud: 'float w = sin(vWp.x * 0.05 + uT * 0.3 + sin(vWp.z * 0.043) * 1.5) * sin(vWp.z * 0.05 - uT * 0.2); diffuseColor.rgb *= 0.84 + 0.2 * smoothstep(-0.35, 0.35, w);',
+  spark: 'vec2 c = floor(vWp.xz * 4.0); float h = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5); diffuseColor.rgb *= 0.95 + 0.04 * sin(vWp.x * 0.2 + vWp.z * 0.13); diffuseColor.rgb += vec3(0.6) * step(0.965, h) * pow(max(0.0, sin(uT * 2.0 + h * 900.0)), 6.0);',
+  lava: 'vec2 q = vWp.xz * 0.3; float w = sin(q.x + sin(q.y * 1.7) * 1.6) + sin(q.y * 1.2 + sin(q.x * 1.3) * 1.6); float glowL = pow(1.0 - min(1.0, abs(w) * 0.5), 14.0) * smoothstep(5.5, 9.0, abs(vWp.x)); diffuseColor.rgb *= 1.0 - glowL * 0.6; totalEmissiveRadiance += vec3(1.0, 0.36, 0.05) * glowL * (0.75 + 0.25 * sin(uT * 2.0 + vWp.z * 0.2));',
+};
+function groundFx(m, fx) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uBend = BEND; sh.uniforms.uT = reefT; sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = position;');
+    sh.fragmentShader = 'uniform float uT; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + GROUND_FX[fx]);
+  };
+  m.customProgramCacheKey = () => 'ground' + fx; return m;
+}
+function buildLux(L, total) {
+  const X = LUX[L.key], S = L.scene, own = o => { L.disp.push(o); return o; }, r = mulberry32(L.th.seed + 9);
+  const us = [-160, -110, -80, -60, -47, -37, -30, -24, -19, -15, -12, -9, -4.5, 4.5, 9, 12, 15, 19, 24, 30, 37, 47, 60, 80, 110, 160], P = [], C = [], U = [], I = [], c = X.g.map(h => new THREE.Color(h)), cc = new THREE.Color(), n = us.length, rows = Math.ceil(total / 5);
+  for (let j = 0; j <= rows; j++) { const z = 150 - j * 5; for (const x of us) { const h = landH(L, x, z); P.push(x, h, z); U.push(x / 8, -z / 8); cc.copy(c[0]).lerp(c[1], smooth(h / (X.hills * 0.4))).lerp(c[2], smooth((h / X.hills - 0.4) / 0.5)); C.push(cc.r, cc.g, cc.b); } }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, d = a + n, e = d + 1; I.push(a, b, d, b, e, d); }
+  const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  const land = new THREE.Mesh(g, groundFx(own(new THREE.MeshLambertMaterial({ map: texOf(L.th.ground, 1, 1), vertexColors: true })), X.fx)); land.frustumCulled = false; S.add(land);
+  // thick scenery, in chunks that are only drawn when they're near
+  const kit = luxKit(L.key), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color(); L.chunks = [];
+  for (let s0 = -20; s0 < L.trackEnd + 60; s0 += 70) {
+    const by = {}, grpC = grp(S);
+    for (let s = s0; s < s0 + 70; s += 1.7) for (const side of [-1, 1]) {
+      const k = kit.names[Math.floor(r() * kit.names.length)], big = LUX_BIG[k], x = side * (big ? 14 + r() * 34 : 7.6 + Math.pow(r(), 1.6) * 26), z = -s - r() * 1.5; if (L.riverZs.some(rz => Math.abs(rz - z) < 3.6)) continue;
+      (by[k] = by[k] || []).push({ x, z, y: landH(L, x, z) - 0.08, s: 0.75 + r() * 0.75, ry: r() * TAU, c: kit.tints[Math.floor(r() * kit.tints.length)] });
+    }
+    for (const k in by) { const K = kit.K[k], im = own(new THREE.InstancedMesh(K.geo, K.m, by[k].length)); im.frustumCulled = false; by[k].forEach((o, i) => { im.setMatrixAt(i, m4.compose(v.set(o.x, o.y, o.z), q.setFromEuler(e.set(0, o.ry, 0)), sc.setScalar(o.s))); im.setColorAt(i, col.setHex(K.tint ? o.c : 0xffffff)); }); grpC.add(im); }
+    L.chunks.push({ g: grpC, s0, s1: s0 + 72 });
+  }
+  if (X.rays) { L.luxRays = []; L.rayM = own(new THREE.MeshBasicMaterial({ map: texOf('ray'), color: 0xfff2c8, transparent: true, opacity: X.rays, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); }
+  // golden hoops just after some of the obstacles
+  L.hoops = []; const tg = own(new THREE.TorusGeometry(1.45, 0.14, 8, 30)), gm = shiny(0xffd23a, 0x7a5000);
+  L.obs.forEach((o, i) => { const nx = L.obs[i + 1]; if (!nx || o.z - nx.z < 25 || r() < 0.45) return; const ln = Math.floor(r() * 3) - 1, h = grp(S, [ln * LANE, 1.65, o.z - 8]); part(tg, gm, h); for (let j = 0; j < 6; j++) { const a = j / 6 * TAU; part(G.sphLo, shiny(0xffffff, 0x404040), h, [Math.cos(a) * 1.45, Math.sin(a) * 1.45, 0], 0.2); } L.hoops.push({ g: h, x: ln * LANE, z: o.z - 8, pop: 0 }); });
+  // two others to race, running beside the track
+  const kind = rideOf(L.th), set = L.sea ? SEA : L.th.dino ? DINO : L.th.ice ? ICE : LAND, others = set.filter(k => k !== kind), at = L.th.seed % others.length;
+  L.rivals = [others[at], others[(at + 1) % others.length]].map((k, i) => { const a = RIDE_BUILD[k](); S.add(a.g); return { k, i, a, iyla: { tails: [], arms: [] }, phase: i * 2, side: i ? 1 : -1, meet0: L.len * [0.36, 0.76][i], lead0: [24, 44][i] }; });
+}
+function resetLux(L) {
+  const s = -L.pz; L.boost = 0; L.place = null; L.raceDone = false;
+  for (const h of L.hoops) if (h.z < L.pz) { h.pop = 0; h.got = false; h.g.visible = true; h.g.scale.setScalar(1); }
+  for (const R of L.rivals) { R.from = 0; R.meet = R.meet0; R.lead = R.lead0; R.past = R.meet < s; R.s = R.past ? s - 4 : s + Math.max(6, R.lead * (1 - s / R.meet)); R.a.g.visible = s < L.len; }
+  luxPlace(L, true);
+}
+function luxPlace(L, quiet) {
+  if (L.raceDone && !quiet) return; L.raceDone = -L.pz >= L.len - 1;
+  const p = 1 + L.rivals.filter(R => !R.past).length; if (L.place && p !== L.place) sfx(p < L.place ? 'check' : 'bloop'); if (!L.raceDone || !L.place) L.place = p;
+  $('placePill').textContent = '🏁 ' + ORD[L.place - 1];
+}
+// bump into something and one of the others zooms past
+function luxZoom(L) { if (!L.rivals || -L.pz > L.len - 30) return; const R = L.rivals.find(q => q.past && q.s > -L.pz - 12); if (!R) return; R.past = false; R.s = -L.pz + 5; R.lead = 13; R.from = -L.pz; R.meet = R.from + 120; }
+function updateLux(L, dt, speed) {
+  const s = -L.pz; reefT.value = L.t; if (L.boost > 0) L.boost -= dt;
+  L.bend = [(Math.sin(s * 0.0075) * 0.75 + Math.sin(s * 0.017 + 2) * 0.4) * 0.0022 * smooth(s / 90), (Math.sin(s * 0.011 + 1) * 0.0007 - 0.0003) * smooth(s / 90)];
+  for (const c of L.chunks) c.g.visible = c.s1 > s - 16 && c.s0 < s + 150;
+  for (const h of L.hoops) { if (h.z > L.pz + 12 || h.z < L.pz - 130) continue; h.g.rotation.z += dt; if (h.got) { h.pop += dt; h.g.scale.setScalar(1 + h.pop * 3); h.g.visible = h.pop < 0.35; } else if (L.state === 'run' && Math.abs(h.z - L.pz) < 0.9 && Math.abs(h.x - L.px) < 1.2 && L.py < 2) { h.got = true; L.boost = 0.85; sfx('check'); for (let i = 0; i < 14; i++) L.fx.spawn(h.x, 1.6, h.z, i % 2 ? 0xffe14d : 0xffffff, { vx: rand(-4, 4), vy: rand(-3, 5), g: 0, size: 0.4, life: 0.6 }); if (!L.hinted.hoop) { L.hinted.hoop = true; hint('Golden hoops make you zoom!'); } } }
+  if (L.boost > 0 && Math.random() < dt * 40) L.fx.spawn(L.px + rand(-0.7, 0.7), L.py + rand(0.3, 1.8), L.pz + 1.5, 0xffe9a0, { vx: 0, vy: 0, vz: 6, g: 0, size: 0.35, life: 0.4 });
+  const mo = LUX[L.key].motes; if (mo && Math.random() < dt * 9) L.fx.spawn(L.px + rand(-14, 14), rand(1, 7), L.pz - rand(4, 40), pick(mo), { vx: rand(-0.6, 0.6), vy: rand(-0.2, 0.6), vz: 0, g: 0, size: rand(0.12, 0.26), life: 3, op: 0.8 });
+  if (L.luxRays) { if (!L.luxRays.length) for (let i = 0; i < 6; i++) L.luxRays.push(part(G.plane, L.rayM, L.backdrop, [rand(-34, 34), 20, rand(-105, -45)], [rand(6, 11), 56, 1], [0, 0, 0.3])); L.luxRays.forEach((q, i) => { q.rotation.z = 0.32 + Math.sin(L.t * 0.25 + i) * 0.07; }); }
+  for (const R of L.rivals) {
+    if (!R.a.g.visible) continue; const gap = R.s - s; let v = 0;
+    if (L.state === 'run' || L.state === 'finish') {
+      const base = (13 + 6 * clamp(s / L.len, 0, 1)) * L.an.speed;
+      if (s > L.len && L.boss) v = base + 14;   // they race off when the boss comes
+      else if (R.past) v = speed + (-2.6 - R.i * 0.8 - gap) * 1.5;
+      else v = base * (1 - R.lead / (R.meet - R.from)) + clamp((R.lead * Math.max(0, 1 - (s - R.from) / (R.meet - R.from)) - gap) * 0.5, -3, 4);
+    }
+    R.s += v * dt; if (s > L.len && L.boss && gap > 130) { R.a.g.visible = false; continue; }
+    if (!R.past && L.state === 'run' && s < L.len && gap < -0.6) { R.past = true; const n = ANIMALS[R.k].name; hint(pick([`You passed the ${n}!`, `Zoom! Bye bye, ${n}!`])); }
+    let hop = 0; for (const rz of L.riverZs) { const q = Math.abs(-rz - R.s); if (q < 5) hop = Math.max(hop, 2.6 * (1 - q * q / 25)); }
+    R.a.g.position.set(R.side * 6.7, hop, -R.s); animRider(R, dt, L.state === 'count' ? 0.15 : v / 14, hop > 0.1);
+  }
+  if (L.state === 'run') luxPlace(L);
+}
+
+/* ---------------- Pip the little fish, a pet who can come anywhere in his bubble ---------------- */
+function buildPip(air) {
+  const g = new THREE.Group(), C = shiny(0x8a5ae8), F = mat(0x3fe0d0, { side: THREE.DoubleSide }), body = grp(g, [0, 1.15, 0]);
+  part(G.sph, C, body, [0, 0, 0], [0.25, 0.34, 0.42]); part(G.sph, 0xffd8f0, body, [0, -0.09, -0.05], [0.22, 0.24, 0.36]);
+  for (let i = 0; i < 3; i++) part(G.octa, 0xffe14d, body, [0, 0.36 - i * 0.03, -0.12 + i * 0.16], [0.03, 0.13, 0.09]);
+  dEyes(body, 0.17, 0.08, -0.24, 0.11); part(G.smile, 0x7a2a5a, body, [0, -0.09, -0.4], 0.06, [0, 0, Math.PI]);
+  const tail = grp(body, [0, 0, 0.38]); for (const s of [-1, 0, 1]) part(G.sph, F, tail, [0, s * 0.2, 0.26], [0.03, 0.12, 0.32], [s * -0.6, 0, 0]);
+  const ears = [-1, 1].map(s => { const f = grp(body, [s * 0.22, -0.05, -0.02]); part(G.sph, F, f, [s * 0.16, 0, 0.1], [0.2, 0.03, 0.13], [0, -s * 0.5, 0]); return f; });
+  if (air) part(G.sph, bubbleM, body, [0, 0, 0.1], 0.72);
+  g.scale.setScalar(1.25); return { g, body, legs: [], ears, tail, phase: 0 };
+}
+function animPip(m, dt, run) { m.phase += dt * 11 * Math.max(run, 0.3); m.tail.rotation.y = Math.sin(m.phase) * 0.6; m.body.position.y = 1.15 + Math.sin(m.phase * 0.3) * 0.12; m.ears.forEach((e, i) => { e.rotation.z = (i ? 1 : -1) * Math.sin(m.phase * 0.7) * 0.5; }); }
+const PETS = {
+  milo: { name: 'Milo', em: '🐶', need: 2, say: 'bark', build: buildMilo, anim: animMilo },
+  pip: { name: 'Pip', em: '🐟', need: 0, say: 'bloop', build: sea => buildPip(!sea), anim: animPip },
+};
+const petOn = () => PETS[save.friend] && totalStars() >= PETS[save.friend].need;
+function buildPet(sea) { const p = PETS[save.friend], m = p.build(sea); m.anim = p.anim; m.kind = save.friend; return m; }
+
+/* ---------------- Eagle Mountains, for flying freely (it uses the same course as the reef) ---------------- */
+let AIR_KIT = null;
+function airKit() {
+  if (AIR_KIT) return AIR_KIT; const r = mulberry32(12), B = f => { const g = new THREE.Group(); f(g); return bakeGroup(g); }, W = 0xffffff, K = {
+    pine: { geo: B(g => buildPine(g, 0, 0, 1.3)) }, rock: { geo: B(g => { part(G.rock, 0x8a90a4, g, [0, 0.8, 0], [1.6, 1.4, 1.4], [0.3, 1, 0.2]); part(G.rock, 0x9aa0b4, g, [1.3, 0.4, 0.4], 0.8, [1, 0.4, 0]); part(G.sphLo, W, g, [0, 1.8, 0], [1.2, 0.4, 1]); }) },
+    drift: { geo: B(g => { part(G.sphLo, W, g, [0, 0, 0], [2, 0.7, 1.4]); part(G.sphLo, 0xe4f0ff, g, [1.2, 0, 0.5], [1.2, 0.5, 1]); }) },
+    crystal: { tint: 1, geo: B(g => { for (let i = 0; i < 6; i++) part(G.octa, i % 2 ? 0xdadada : W, g, [r() * 1.2 - 0.6, 0.7, r() * 1.2 - 0.6], [0.2, 0.8 + r() * 0.8, 0.2], [r() * 0.9 - 0.45, 0, r() * 0.9 - 0.45]); }) },
+    flower: { tint: 1, geo: B(g => { for (let i = 0; i < 6; i++) { const x = r() * 2 - 1, z = r() * 2 - 1; part(G.cylLo, 0x5aa86a, g, [x, 0.3, z], [0.04, 0.6, 0.04]); part(G.octa, W, g, [x, 0.65, z], [0.22, 0.1, 0.22]); part(G.octa, 0xffe060, g, [x, 0.72, z], 0.08); } }) },
+  };
+  for (const k in K) K[k].m = swayMat(0);
+  const birds = [0xffffff, 0x5a7ab0, 0xffb84a, 0xff7a9a].map(c => B(g => { for (let i = 0; i < 7; i++) { const f = grp(g, [(i - 3) * 0.9, r() * 0.6, Math.abs(i - 3) * 0.7]); part(G.sphLo, c, f, [0, 0, 0], [0.13, 0.12, 0.34]); for (const s of [-1, 1]) part(G.sphLo, c, f, [s * 0.38, 0.1, 0], [0.4, 0.03, 0.14], [0, 0, s * 0.35]); part(G.coneLo, 0xff9a30, f, [0, 0, -0.38], [0.05, 0.14, 0.05], [-Math.PI / 2, 0, 0]); } }));
+  return AIR_KIT = { K, names: ['pine', 'pine', 'pine', 'pine', 'rock', 'rock', 'drift', 'drift', 'crystal', 'flower', 'flower'], deco: ['crystal', 'flower'], fishG: birds, fishM: new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x202020 }) };
+}
+function buildStorm(parent) {
+  const g = grp(parent), C = 0x7a84a8, bell = grp(g); [[0, 0.1, 0, 0.85], [0.8, 0, 0, 0.6], [-0.8, 0, 0, 0.6], [0.3, 0.5, 0, 0.6]].forEach(([x, y, z, q]) => part(G.sph, C, bell, [x, y, z], q));
+  dEyes(bell, 0.3, 0.1, 0.8, 0.17); bell.children.slice(-6).forEach(o => { o.position.z = 1.6 - o.position.z; }); for (const s of [-1, 1]) part(G.box, 0x3a4260, bell, [s * 0.32, 0.36, 0.95], [0.36, 0.08, 0.08], [0, 0, s * 0.45]);
+  const legs = [-0.5, 0.1, 0.6].map(x => { const l = grp(g, [x, -0.5, 0]); part(G.coneLo, glowM(0xffe14d), l, [0, -0.4, 0], [0.16, 0.8, 0.08], [Math.PI, 0, 0.2]); return l; }); return { g, bell, legs };
+}
+function buildBalloon(parent, c1, c2) {
+  const g = grp(parent); part(G.sph, c1, g, [0, 0, 0], [1, 1.1, 1]); for (let i = 0; i < 4; i++) part(G.ring, c2, g, [0, 0, 0], [0.98, 1.08, 0.5], [0, i * Math.PI / 4, 0]); part(G.taper, c2, g, [0, -1.05, 0], [0.42, 0.3, 0.42], [Math.PI, 0, 0]);
+  for (const s of [-1, 1]) part(G.cylLo, 0x7a4a24, g, [s * 0.2, -1.4, 0], [0.025, 0.6, 0.025]); part(G.box, 0xb07a40, g, [0, -1.8, 0], [0.55, 0.4, 0.55]); return g;
+}
+function buildNest(parent) {
+  const g = grp(parent); part(G.torus, 0x8a5a30, g, [0, 0.5, 0], [1, 1, 1.3], [Math.PI / 2, 0, 0]); part(G.torus, 0xa06a3a, g, [0, 0.5, 0], [1, 1, 1.3], [Math.PI / 2, 0, Math.PI]); part(G.cyl, 0x7a4a24, g, [0, 0.35, 0], [1, 0.2, 1]);
+  return { g, lid: grp(g), pearl: part(G.sph, shiny(0xffcf1a, 0x7a5000), g, [0, 1.05, 0], [0.55, 0.72, 0.55]) };
+}
+function buildAirship() { const g = new THREE.Group(); part(G.sph, 0xff7a5a, g, [0, 0, 0], [1, 1, 2.6]); part(G.ring, 0xfff0d0, g, [0, 0, 0], [1.01, 1.01, 2]); part(G.ring, 0xfff0d0, g, [0, 0, -1.2], [0.89, 0.89, 1.5]); for (let i = 0; i < 4; i++) part(G.box, 0x4a8ad8, g, [Math.cos(i * TAU / 4) * 0.6, Math.sin(i * TAU / 4) * 0.6, 2.2], [i % 2 ? 0.08 : 0.8, i % 2 ? 0.8 : 0.08, 0.7]); part(G.box, 0x8a5a30, g, [0, -1.15, -0.2], [0.6, 0.4, 1.4]); const p = grp(g, [0, -1.1, 0.7]); part(G.box, 0xffe14d, p, [0, 0, 0], [0.9, 0.1, 0.04]); return { g, extra(ph) { p.rotation.z = ph * 6; } }; }
 
 /* =====================================================================
    SHARK FAMILY REEF: a free-swimming race. Swim up, down, left and right
@@ -2590,12 +2775,14 @@ function bakeGroup(g) {
   g.updateMatrixWorld(true); const P = [], N = [], C = [];
   g.traverse(o => {
     if (!o.isMesh) return; const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld);
-    const c = o.material.color; for (let i = 0; i < q.attributes.position.count; i++) { P.push(q.attributes.position.getX(i), q.attributes.position.getY(i), q.attributes.position.getZ(i)); N.push(q.attributes.normal.getX(i), q.attributes.normal.getY(i), q.attributes.normal.getZ(i)); C.push(c.r, c.g, c.b); }
+    const mt = Array.isArray(o.material) ? o.material[1] || o.material[0] : o.material, c = mt.map ? averageOf(mt) : mt.color; for (let i = 0; i < q.attributes.position.count; i++) { P.push(q.attributes.position.getX(i), q.attributes.position.getY(i), q.attributes.position.getZ(i)); N.push(q.attributes.normal.getX(i), q.attributes.normal.getY(i), q.attributes.normal.getZ(i)); C.push(c.r, c.g, c.b); }
     q.dispose();
   });
   const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   return b;
 }
+// the average colour of a painted texture
+function averageOf(m) { if (m.userData.avg) return m.userData.avg; const [, x] = cnv(1, 1); x.drawImage(m.map.image, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return m.userData.avg = new THREE.Color(d[0] / 255, d[1] / 255, d[2] / 255).multiply(m.color); }
 const reefT = { value: 0 };
 let REEF_KIT = null;
 function reefKit() {
@@ -2615,7 +2802,7 @@ function reefKit() {
   K.star = { geo: lo(g => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; part(G.cone, W, g, [Math.sin(a) * 0.3, 0.12, Math.cos(a) * 0.3], [0.17, 0.62, 0.1], [Math.PI / 2, 0, -a]); } part(G.sph, W, g, [0, 0.14, 0], [0.24, 0.12, 0.24]); }), tint: 1 };
   for (const k in K) {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x141420 }), sw = K[k].sway;
-    if (sw) { m.onBeforeCompile = sh => { sh.uniforms.uT = reefT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n float sw = sin(uT * 1.6 + position.y * 0.45 + instanceMatrix[3].z) * position.y * ${sw.toFixed(3)}; transformed.x += sw; transformed.z += sw * 0.5;`); }; m.customProgramCacheKey = () => 'sway' + sw; }
+    if (sw) { m.onBeforeCompile = sh => { sh.uniforms.uBend = BEND; sh.uniforms.uT = reefT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n float sw = sin(uT * 1.6 + position.y * 0.45 + instanceMatrix[3].z) * position.y * ${sw.toFixed(3)}; transformed.x += sw; transformed.z += sw * 0.5;`); }; m.customProgramCacheKey = () => 'sway' + sw; }
     K[k].m = m;
   }
   const fishG = [0xffd84a, 0xff8a5a, 0x7ae0ff, 0xff8ac8].map(c => lo(g => { for (let i = 0; i < 9; i++) { const f = grp(g, [r() * 4 - 2, r() * 2.2 - 1.1, r() * 4 - 2]); part(G.sphLo, c, f, [0, 0, 0], [0.13, 0.24, 0.42]); part(G.coneLo, c, f, [0, 0, 0.5], [0.22, 0.32, 0.05], [-Math.PI / 2, 0, 0]); part(G.sphLo, 0xffffff, f, [0, 0, -0.08], [0.135, 0.245, 0.07]); part(G.sphLo, 0x202030, f, [0, 0.06, -0.3], [0.13, 0.05, 0.05]); } }));
@@ -2679,27 +2866,25 @@ function genReef(th) {
   return { items, fr, cps };
 }
 function buildReef(key) {
-  const th = THEMES[key], S = new THREE.Scene(), LEN = RF.LEN, END = LEN + 600;
+  const th = THEMES[key], air = !!th.air, S = new THREE.Scene(), LEN = RF.LEN, END = LEN + 600;
   S.background = skyTex(th.sky); S.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
   S.add(new THREE.HemisphereLight(th.hemi[0], th.hemi[1], th.hemi[2])); const sun = new THREE.DirectionalLight(0xfff6d8, 0.62); sun.position.set(-15, 40, 14); S.add(sun);
-  const { items, fr, cps } = genReef(th), kit = reefKit();
-  const L = { th, key, swim: true, sea: true, scene: S, len: LEN, items, fruits: [], cps: cps.map(z => ({ z: -z, passed: false })), disp: [], hinted: {}, t: 0, riverZs: [], progLen: LEN / 0.82, racers: [] };
+  const { items, fr, cps } = genReef(th), kit = air ? airKit() : reefKit();
+  const L = { th, key, air, swim: true, sea: !air, scene: S, len: LEN, items, fruits: [], cps: cps.map(z => ({ z: -z, passed: false })), disp: [], hinted: {}, t: 0, riverZs: [], progLen: LEN / 0.82, racers: [] };
   L.cps.push({ z: -LEN, passed: false, boss: true });
+  if (air) L.progLen = LEN;
   const own = o => { L.disp.push(o); return o; };
   // the seabed: sandy in the middle, rising to coral cliffs each side, with sunlight rippling over it
-  const us = [-75, -58, -44, -36, -30, -26, -22, -19, -16, -13.5, -11, -8, -5, -2, 2, 5, 8, 11, 13.5, 16, 19, 22, 26, 30, 36, 44, 58, 75], rows = Math.ceil((END + 60) / 4), P = [], C = [], U = [], I = [], cA = new THREE.Color(0xffdc9a), cB = new THREE.Color(0xd08ae0), cC = new THREE.Color(0x5a8ae0), cc = new THREE.Color();
+  const us = [-75, -58, -44, -36, -30, -26, -22, -19, -16, -13.5, -11, -8, -5, -2, 2, 5, 8, 11, 13.5, 16, 19, 22, 26, 30, 36, 44, 58, 75], rows = Math.ceil((END + 60) / 4), P = [], C = [], U = [], I = [], cA = new THREE.Color(air ? 0xb8c8e2 : 0xffdc9a), cB = new THREE.Color(air ? 0x9cb4e4 : 0xd08ae0), cC = new THREE.Color(air ? 0x8c9cd0 : 0x5a8ae0), cc = new THREE.Color();
   for (let j = 0; j <= rows; j++) { const s = -50 + j * 4; for (const u of us) { const h = reefFloor(u, s), x = reefX(s) + u; P.push(x, h, -s); U.push(x / 9, s / 9); cc.copy(cA).lerp(cB, smooth((h - 1.5) / 7)).lerp(cC, smooth((h - 9) / 12)); C.push(cc.r, cc.g, cc.b); } }
   const nU = us.length; for (let j = 0; j < rows; j++) for (let i = 0; i < nU - 1; i++) { const a = j * nU + i, b = a + 1, c = a + nU, d = c + 1; I.push(a, b, c, b, d, c); }
   const bed = own(new THREE.BufferGeometry()); bed.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bed.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); bed.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); bed.setIndex(I); bed.computeVertexNormals();
   const bedM = own(new THREE.MeshLambertMaterial({ map: texOf('reefSand', 1, 1), vertexColors: true }));
-  bedM.onBeforeCompile = sh => {
-    sh.uniforms.uT = reefT; sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = position;');
-    sh.fragmentShader = 'uniform float uT; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n vec2 q = vWp.xz * 0.55; float w = sin(q.x + sin(q.y * 1.3 + uT) * 1.5) + sin(q.y * 1.1 + sin(q.x * 0.9 - uT * 1.2) * 1.5); diffuseColor.rgb *= 0.74 + 0.3 * pow(1.0 - min(1.0, abs(w) * 0.5), 5.0);');
-  };
+  groundFx(bedM, air ? 'cloud' : 'sea');
   const bm = new THREE.Mesh(bed, bedM); bm.frustumCulled = false; S.add(bm);
   // corals, kelp, sponges and rocks, in chunks that are only drawn when they're near
-  L.chunks = []; const dr = mulberry32(th.seed + 3), names = ['branch', 'branch', 'fan', 'table', 'tubes', 'brain', 'anem', 'anem', 'kelp', 'kelp', 'grass', 'grass', 'grass', 'rock', 'star'], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
-  const lay = (s0, s1, rnd, end) => { const list = []; for (let s = s0; s < s1; s += 1.15) for (const side of [-1, 1]) { const u = side * (3 + Math.pow(rnd(), 0.8) * 34), k = names[Math.floor(rnd() * names.length)]; if (k === 'kelp' && Math.abs(u) < 12) { rnd(); continue; } list.push({ k, s: s + rnd(), u, z: 0.8 + rnd() * 0.9 + Math.max(0, Math.abs(u) - 12) * 0.035, ry: rnd() * TAU, c: REEF_TINTS[Math.floor(rnd() * 7)] }); } return list; };
+  L.chunks = []; const dr = mulberry32(th.seed + 3), names = kit.names || ['branch', 'branch', 'fan', 'table', 'tubes', 'brain', 'anem', 'anem', 'kelp', 'kelp', 'grass', 'grass', 'grass', 'rock', 'star'], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+  const lay = (s0, s1, rnd, end) => { const list = []; for (let s = s0; s < s1; s += 1.15) for (const side of [-1, 1]) { const u = side * (3 + Math.pow(rnd(), 0.8) * 34), k = names[Math.floor(rnd() * names.length)]; if ((k === 'kelp' || k === 'pine') && Math.abs(u) < 12) { rnd(); continue; } list.push({ k, s: s + rnd(), u, z: 0.8 + rnd() * 0.9 + Math.max(0, Math.abs(u) - 12) * 0.035, ry: rnd() * TAU, c: REEF_TINTS[Math.floor(rnd() * 7)] }); } return list; };
   const place = (list, s0, s1) => {
     const by = {}; list.forEach(o => (by[o.k] = by[o.k] || []).push(o)); const g = grp(S);
     for (const k in by) { const K = kit.K[k], im = new THREE.InstancedMesh(K.geo, K.m, by[k].length); im.frustumCulled = false; by[k].forEach((o, i) => { v.set(reefX(o.s) + o.u, reefFloor(o.u, o.s) - 0.15, -o.s); const small = Math.abs(o.u) < 9 ? 0.75 : 1; sc.setScalar(o.z * small); q.setFromEuler(e.set(0, o.ry, 0)); im.setMatrixAt(i, m4.compose(v, q, sc)); im.setColorAt(i, col.setHex(K.tint ? o.c : 0xffffff)); }); g.add(im); own(im); }
@@ -2709,26 +2894,26 @@ function buildReef(key) {
   const loop = lay(LEN, LEN + RF.LOOP, dr);
   for (let i = 0; i * RF.LOOP < END - LEN; i++) for (const h of [0, 1]) { const a = LEN + i * RF.LOOP + h * 80; place(loop.filter(o => (o.s >= LEN + 80) === !!h).map(o => ({ ...o, s: o.s + i * RF.LOOP })), a, a + 80); }
   // the things to swim round, through and into
-  const rockM = own(new THREE.MeshLambertMaterial({ color: 0x9a86c8, map: texOf('reefSand', 2, 2) }));
+  const rockM = own(new THREE.MeshLambertMaterial({ color: air ? 0x98a4c4 : 0x9a86c8, map: texOf('reefSand', 2, 2) }));
   for (const o of items) {
     const g = grp(S, [reefX(o.s) + o.ox, reefY(o.s) + o.oy, -o.s]); o.g = g; g.rotation.y = -Math.atan(reefX(o.s + 1) - reefX(o.s));
-    if (o.kind === 'jelly') { o.j = buildJelly(g, pick([0xff7ad0, 0xb48aff, 0x7ad8ff], dr)); }
+    if (o.kind === 'jelly') { o.j = air ? buildStorm(g) : buildJelly(g, pick([0xff7ad0, 0xb48aff, 0x7ad8ff], dr)); }
     else if (o.kind === 'hoop') { o.ring = part(own(new THREE.TorusGeometry(2.5, 0.2, 10, 36)), new THREE.MeshPhongMaterial({ color: 0xffd23a, emissive: 0x7a5000, shininess: 100 }), g); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; part(G.sph, shiny(0xffffff, 0x404040), g, [Math.cos(a) * 2.5, Math.sin(a) * 2.5, 0], 0.3); } }
     else if (o.kind === 'arch') {
-      for (let i = 0; i < 17; i++) { const a = i / 17 * TAU, R = 4.6; part(G.sphLo, rockM, g, [Math.cos(a) * R, Math.sin(a) * R, (dr() - 0.5) * 0.8], [1.25 + dr() * 0.3, 1.2 + dr() * 0.3, 1.3], rand3(dr)); if (i % 2) { const b = new THREE.Mesh(kit.K.branch.geo, mat(0xffffff, { vertexColors: true })); b.material = famTint(pick(REEF_TINTS, dr)); b.position.set(Math.cos(a) * 5.4, Math.sin(a) * 5.4, 0.4); b.rotation.z = a - Math.PI / 2; b.scale.setScalar(0.6); g.add(b); } }
+      for (let i = 0; i < 17; i++) { const a = i / 17 * TAU, R = 4.6; part(G.sphLo, rockM, g, [Math.cos(a) * R, Math.sin(a) * R, (dr() - 0.5) * 0.8], [1.25 + dr() * 0.3, 1.2 + dr() * 0.3, 1.3], rand3(dr)); if (i % 2) { const b = new THREE.Mesh(kit.K[air ? 'crystal' : 'branch'].geo, famTint(pick(REEF_TINTS, dr))); b.position.set(Math.cos(a) * 5.4, Math.sin(a) * 5.4, 0.4); b.rotation.z = a - Math.PI / 2; b.scale.setScalar(0.6); g.add(b); } }
       const down = reefY(o.s) + o.oy - 5; part(G.taper, rockM, g, [0, -5 - down / 2, 0], [2.4, Math.max(1, down + 2), 1.8]);
     } else if (o.kind === 'pillar') {
       const y0 = -reefY(o.s); for (let y = y0 - 1, i = 0; y < 13; y += 1.7, i++) part(G.sphLo, rockM, g, [(dr() - 0.5) * 0.4, y, (dr() - 0.5) * 0.4], [1.35 + (y < y0 + 3 ? 0.5 : 0) + dr() * 0.2, 1.35, 1.35], rand3(dr));
-      for (let i = 0; i < 6; i++) { const a = dr() * TAU, b = new THREE.Mesh(kit.K[i % 2 ? 'anem' : 'branch'].geo, famTint(pick(REEF_TINTS, dr))); b.position.set(Math.cos(a) * 1.15, y0 + 3 + i * 2.6, Math.abs(Math.sin(a)) * 1.15); b.rotation.set(1.1 * Math.abs(Math.sin(a)), 0, -Math.cos(a) * 1.2); b.scale.setScalar(0.5); g.add(b); }
-    } else if (o.kind === 'puffer') o.p = buildPuffer(g);
-    else if (o.kind === 'clam') { o.c = buildClam(g); const down = reefY(o.s) + o.oy; part(G.taper, rockM, g, [0, -down / 2, 0], [1.9, down + 0.3, 1.6]); }
+      for (let i = 0; i < 6; i++) { const a = dr() * TAU, b = new THREE.Mesh(kit.K[(kit.deco || ['branch', 'anem'])[i % 2]].geo, famTint(pick(REEF_TINTS, dr))); b.position.set(Math.cos(a) * 1.15, y0 + 3 + i * 2.6, Math.abs(Math.sin(a)) * 1.15); b.rotation.set(1.1 * Math.abs(Math.sin(a)), 0, -Math.cos(a) * 1.2); b.scale.setScalar(0.5); g.add(b); }
+    } else if (o.kind === 'puffer') o.p = air ? buildBalloon(g, pick([0xff5f7a, 0xffa030, 0x5a9af0], dr), 0xfff0c8) : buildPuffer(g);
+    else if (o.kind === 'clam') { o.c = air ? buildNest(g) : buildClam(g); const down = reefY(o.s) + o.oy; part(G.taper, rockM, g, [0, -down / 2, 0], [1.9, down + 0.3, 1.6]); }
     else if (o.kind === 'stream') {
       o.rings = []; const m = own(new THREE.MeshBasicMaterial({ color: 0xd8fbff, transparent: true, opacity: 0.5, depthWrite: false })), tg = own(new THREE.TorusGeometry(2.3, 0.09, 6, 28)); S.remove(g);
       o.g = grp(S); for (let i = 0; i < 9; i++) { const w = part(tg, m, o.g); o.rings.push(w); }
     }
   }
   const pearlM = shiny(0xfff2fa, 0x503048), pinkM = shiny(0xffb8dc, 0x501838);
-  for (const f of fr) { const m = part(G.sph, L.fruits.length % 4 === 3 ? pinkM : pearlM, S, [reefX(f.s) + f.ox, reefY(f.s) + f.oy, -f.s], 0.42); part(G.ring, bubbleM, m, [0, 0, 0], [1.5, 1.5, 0.6]); L.fruits.push({ ...f, m, got: false }); }
+  for (const f of fr) { let m; if (air) { m = makeTreat(key); m.scale.setScalar(1.35); m.position.set(reefX(f.s) + f.ox, reefY(f.s) + f.oy, -f.s); S.add(m); } else { m = part(G.sph, L.fruits.length % 4 === 3 ? pinkM : pearlM, S, [reefX(f.s) + f.ox, reefY(f.s) + f.oy, -f.s], 0.42); part(G.ring, bubbleM, m, [0, 0, 0], [1.5, 1.5, 0.6]); } L.fruits.push({ ...f, m, got: false }); }
   L.total = L.fruits.length + items.filter(o => o.kind === 'clam').length * 5;
   // checkpoint and finish hoops
   const arch = (s, a, b) => { const g = grp(S, [reefX(s), reefY(s), -s]); g.rotation.y = -Math.atan(reefX(s + 1) - reefX(s)); for (let i = 0; i < 28; i++) { const t = i / 28 * TAU; part(G.sph, shiny(i % 2 ? a : b), g, [Math.cos(t) * 10.5, Math.sin(t) * 7.6, 0], 0.62); } return g; };
@@ -2736,16 +2921,17 @@ function buildReef(key) {
   L.finG = arch(LEN, 0xffd84a, 0xff8ac8); buildSign(L.finG, 'HOORAY!', '#ffe14d', '#a02a6a', '#ffffff', 0, 8.4, 0.3, 9);
   // friends in the water: fish that scatter as you get near, turtles, and one enormous whale
   L.schools = []; for (let s = 40; s < END; s += 26) { const m = new THREE.Mesh(kit.fishG[L.schools.length % 4], kit.fishM); S.add(m); L.schools.push({ m, s, ox: (dr() < 0.5 ? -1 : 1) * (6 + dr() * 11), oy: dr() * 10 - 4, ph: dr() * 6, k: 1 }); }
-  L.turtles = [0.12, 0.4, 0.62, 0.9, 1.12].map((p, i) => { const g = grp(S), G1 = 0x4fae6a; part(G.sph, 0x8a6a3a, g, [0, 0.12, 0], [1.1, 0.5, 1.35]); part(G.sph, 0xe8d8a0, g, [0, -0.08, 0], [1, 0.32, 1.25]); for (let j = 0; j < 6; j++) { const a = j / 6 * TAU; part(G.sph, 0xb08a4a, g, [Math.cos(a) * 0.6, 0.45, Math.sin(a) * 0.75], [0.27, 0.12, 0.3]); } part(G.sph, G1, g, [0, 0.12, -1.6], [0.36, 0.32, 0.45]); dEyes(g, 0.24, 0.22, -1.75, 0.1); const f = [-1, 1].map(s => { const w = grp(g, [s * 0.85, 0, -0.7]); part(G.sph, G1, w, [s * 0.75, 0, 0.2], [0.9, 0.09, 0.32], [0, -s * 0.45, 0]); return w; }); for (const s of [-1, 1]) part(G.sph, G1, g, [s * 0.75, -0.05, 1.15], [0.5, 0.08, 0.25], [0, -s * 0.8, 0]); return { g, f, s: p * LEN, ox: (i % 2 ? -1 : 1) * 10, oy: 4 }; });
-  L.whale = buildWhale(); L.whale.g.scale.setScalar(4.2); S.add(L.whale.g);
+  L.turtles = [0.12, 0.4, 0.62, 0.9, 1.12].map((p, i) => { if (air) { const b = buildBalloon(S, [0xffd84a, 0x6ad0a0, 0xff8ac8, 0x8a7af0, 0xff7a4a][i], 0xffffff); b.scale.setScalar(2.4); return { g: b, f: [], s: p * LEN, ox: (i % 2 ? -1 : 1) * 15, oy: 7 }; } const g = grp(S), G1 = 0x4fae6a; part(G.sph, 0x8a6a3a, g, [0, 0.12, 0], [1.1, 0.5, 1.35]); part(G.sph, 0xe8d8a0, g, [0, -0.08, 0], [1, 0.32, 1.25]); for (let j = 0; j < 6; j++) { const a = j / 6 * TAU; part(G.sph, 0xb08a4a, g, [Math.cos(a) * 0.6, 0.45, Math.sin(a) * 0.75], [0.27, 0.12, 0.3]); } part(G.sph, G1, g, [0, 0.12, -1.6], [0.36, 0.32, 0.45]); dEyes(g, 0.24, 0.22, -1.75, 0.1); const f = [-1, 1].map(s => { const w = grp(g, [s * 0.85, 0, -0.7]); part(G.sph, G1, w, [s * 0.75, 0, 0.2], [0.9, 0.09, 0.32], [0, -s * 0.45, 0]); return w; }); for (const s of [-1, 1]) part(G.sph, G1, g, [s * 0.75, -0.05, 1.15], [0.5, 0.08, 0.25], [0, -s * 0.8, 0]); return { g, f, s: p * LEN, ox: (i % 2 ? -1 : 1) * 10, oy: 4 }; });
+  L.whale = air ? buildAirship() : buildWhale(); L.whale.g.scale.setScalar(4.2); S.add(L.whale.g);
   // light coming down from the surface
   const bd = grp(S); L.backdrop = bd; const rayM = own(new THREE.MeshBasicMaterial({ map: texOf('ray'), transparent: true, opacity: 0.17, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   L.rays = []; for (let i = 0; i < 9; i++) L.rays.push(part(G.plane, rayM, bd, [rand(-36, 36), 20, rand(-100, -25)], [rand(5, 10), 56, 1], [0, 0, 0.3]));
+  if (air) { L.peaks = grp(S); ST[key].backdrop(L.peaks, L); }
   L.fx = makeFX(S, 130);
   // you, and the rest of the family to race
-  const kind = rideOf(th); L.an = ANIMALS[kind]; L.rider = buildRider(kind, save.outfit, true); L.rider.shadow.visible = false; L.rider.root.rotation.order = 'YXZ'; S.add(L.rider.root);
-  FAMILY.filter(k => k !== kind).forEach((k, i) => { const a = buildFamShark(k); a.g.rotation.order = 'YXZ'; S.add(a.g); L.racers.push({ k, a, i, meet: LEN * [0.14, 0.36, 0.6, 0.83][i], lead: [16, 32, 48, 62][i], slot: [[-5, 1.6], [5, 1.6], [-4.4, -2.4], [4.4, -2.4]][i], ph: i * 2 }); });
-  if (save.friend === 'milo' && miloOpen()) { L.milo = { m: buildMilo(true), state: 'with', t: 0, x: 0, y: 0, zo: 0.8 }; S.add(L.milo.m.g); }
+  const kind = rideOf(th); L.an = ANIMALS[kind]; L.rider = buildRider(kind, save.outfit, !air); L.rider.shadow.visible = false; L.rider.root.rotation.order = 'YXZ'; S.add(L.rider.root);
+  (air ? SKY : FAMILY).filter(k => k !== kind).forEach((k, i) => { const a = RIDE_BUILD[k](); a.g.rotation.order = 'YXZ'; S.add(a.g); L.racers.push({ k, a, i, meet: LEN * (air ? [0.35, 0.8] : [0.14, 0.36, 0.6, 0.83])[i], lead: [16, 32, 48, 62][i], slot: [[-5, 1.6], [5, 1.6], [-4.4, -2.4], [4.4, -2.4]][i], ph: i * 2 }); });
+  if (petOn()) { L.milo = { m: buildPet(!air), state: 'with', t: 0, x: 0, y: 0, zo: 0.8 }; S.add(L.milo.m.g); }
   const gm = buildGrumbles(); S.add(gm.g);
   const bandM = own(new THREE.MeshBasicMaterial({ color: 0xff3a4a, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
   L.gr = { m: gm, band: part(G.plane, bandM, S), arm: grp(S), ink: [], gold: [], max: 4 };
@@ -2761,7 +2947,7 @@ const reefBase = s => 14.5 + 4.5 * clamp(s / RF.LEN, 0, 1);
 function resetReef(L, fromZ) {
   const s = -fromZ;
   Object.assign(L, { s, pz: fromZ, ox: 0, oy: 0, tx: 0, ty: 0, vx: 0, vy: 0, px: 0, py: 0, hearts: L.an.hearts, inv: s ? 2.2 : 0, shake: 0, fruit: L.cpFruit, state: 'count', cd: s ? 2 : 3, lastCount: 0, fin: 0, shown: false, runT: 0, slow: 0, boost: 0, dash: 0, dashCd: 0, armT: 0, phase: s >= RF.LEN ? 'boss' : 'race', finS: 1e9 });
-  if (!s) { L.place = 5; L.cps.forEach(c => { c.passed = false; }); }
+  L.idleY = 9; if (!s) { L.place = L.racers.length + 1; L.cps.forEach(c => { c.passed = false; }); }
   for (const o of L.items) if (o.s > s - 1) { o.hit = false; o.pop = 0; o.g.visible = true; o.g.scale.setScalar(1); if (o.c) o.c.pearl.visible = true; }
   for (const f of L.fruits) if (f.s > s) { f.got = false; f.m.visible = true; }
   for (const R of L.racers) { const past = R.meet < s || L.phase === 'boss'; R.past = past; R.s = past ? s - 3 : s + R.lead * clamp((R.meet - s) / R.meet, 0.25, 1); R.ox = past ? R.slot[0] : Math.sin(R.ph) * 5; R.oy = past ? R.slot[1] : Math.cos(R.ph * 2) * 2.5; R.dive = 0; R.told = past; }
@@ -2793,19 +2979,27 @@ function reefCam(L, k) {
   const x = reefX(a) + L.ox * f, y = reefY(a) + L.oy * f + 2.7; camera.position.set(k === 1 ? x : camera.position.x + (x - camera.position.x) * k, k === 1 ? y : camera.position.y + (y - camera.position.y) * k, -a);
   camera.lookAt(reefX(b) + L.ox * f * 0.8, reefY(b) + L.oy * f * 0.75 + 0.6, -b);
 }
+// help with up and down: when you aren't steering that way yourself, you drift to the height of whatever's next
+function reefHelp(L, dt) {
+  L.idleY += dt; if (L.idleY < 0.5) return; const B = L.gr; let y = null;
+  if (L.phase === 'boss') { const q = B.gold.filter(g => g.on && g.rel > 0).sort((a, b) => a.rel - b.rel)[0]; y = B.st === 'sweep' && B.zone === 'up' ? -3 : B.st === 'sweep' && B.zone === 'down' ? 3 : q ? q.y : 0; }
+  else { const f = L.fruits.find(q => !q.got && q.s > L.s + 1.5); if (f && f.s < L.s + 45) y = f.oy; }
+  if (y != null) L.ty += (y - L.ty) * Math.min(1, dt * 3.2);
+}
 // for testing (?auto=1): swims to the pearls and bubbles by itself, away from most of the trouble
 function reefAuto(L) {
   const B = L.gr; let to = null;
   if (L.phase === 'boss') { const q = B.gold.filter(g => g.on && g.rel > 0 && g.rel < 16).sort((a, b) => a.rel - b.rel)[0]; if (q) to = [q.x, q.y]; else if (B.st === 'sweep') to = B.zone === 'up' ? [L.ox, -3] : B.zone === 'down' ? [L.ox, 3] : B.zone === 'left' ? [4, L.oy] : [-4, L.oy]; else if (B.st === 'ink') to = [Math.sin(L.t * 1.6) * 6, Math.cos(L.t * 1.6) * 3]; }
   else { const f = L.fruits.find(q => !q.got && q.s > L.s + 2); if (f && f.s < L.s + 40) to = [f.ox, f.oy]; }
-  if (to) { L.tx = to[0]; L.ty = to[1]; }
+  if (to) { L.tx = to[0]; if (L.auto !== 'x') L.ty = to[1]; }   // auto=x only steers left and right
 }
 function updateReef(L, dt) {
   if (L.auto) reefAuto(L);
+  if (save.helpY !== false && L.state === 'run') reefHelp(L, dt);
   L.t += dt; reefT.value = L.t; L.fx.update(dt); const an = L.an; let speed = 0;
   if (L.state === 'count') {
     L.cd -= dt; const n = Math.ceil(L.cd); if (n !== L.lastCount && n > 0 && n <= 3) { L.lastCount = n; banner(String(n), 700); sfx('count'); }
-    if (L.cd <= 0) { L.state = 'run'; banner('SWIM!', 800); sfx('go'); if (!L.s) hint('Catch up with your shark family!', 3000); }
+    if (L.cd <= 0) { L.state = 'run'; banner(L.air ? 'FLY!' : 'SWIM!', 800); sfx('go'); if (!L.s) hint(L.air ? 'Catch up with the other birds!' : 'Catch up with your shark family!', 3000); }
   } else if (L.state === 'run' || L.state === 'finish') {
     speed = reefBase(L.s) * an.speed * (L.slow > 0 ? 0.45 : 1) * (L.dash > 0 ? 1.75 : L.boost > 0 ? 1.35 : 1);
     if (L.phase === 'boss') speed = Math.min(speed, 22);
@@ -2818,7 +3012,7 @@ function updateReef(L, dt) {
   // swimming: held keys move where you're heading, a finger drags it
   if (L.state === 'run' || L.state === 'count') {
     const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
-    if (kx) L.tx = clamp(L.ox + kx * 3.4, -RF.W, RF.W); if (ky) L.ty = clamp(L.oy + ky * 2.9, -RF.H, RF.H);
+    if (kx) L.tx = clamp(L.ox + kx * 3.4, -RF.W, RF.W); if (ky) { L.ty = clamp(L.oy + ky * 2.9, -RF.H, RF.H); L.idleY = 0; }
   } else if (L.state === 'finish') { L.tx = 0; L.ty = 0; }
   const ease = 1 - Math.exp(-an.steer * 0.42 * dt), ax = L.ox, ay = L.oy;
   L.ox += (L.tx - L.ox) * ease; L.oy += (L.ty - L.oy) * ease;
@@ -2835,38 +3029,39 @@ function updateReef(L, dt) {
       if (o.kind === 'stream') { if (Math.abs(d) < o.len / 2 && dd < o.r + 0.6) { if (L.boost < 0.05) sfx('whoosh'); L.boost = 0.5; } continue; }
       if (o.kind === 'hoop') { if (Math.abs(d) < 1.2 && dd < o.r) { o.hit = true; o.pop = 0.01; L.boost = 1.3; sfx('check'); reefPop(L, px, wy, pz - 1, [0xffe14d, 0xffffff], 14); } continue; }
       if (!near) continue;
-      if (o.kind === 'clam') { if (dd < o.r + 0.4 + (an.magnet - 1.8) * 0.5 && o.open > 0.45) { o.hit = true; o.c.pearl.visible = false; L.fruit += 5; sfx('win'); banner('Big pearl! +5', 900); updateHUD(); reefPop(L, px, wy, pz, [0xffffff, 0xffb8dc]); } continue; }
+      if (o.kind === 'clam') { if (dd < o.r + 0.4 + (an.magnet - 1.8) * 0.5 && o.open > 0.45) { o.hit = true; o.c.pearl.visible = false; L.fruit += 5; sfx('win'); banner(L.air ? 'Golden egg! +5' : 'Big pearl! +5', 900); updateHUD(); reefPop(L, px, wy, pz, [0xffffff, 0xffb8dc]); } continue; }
       if (o.kind === 'jelly' || o.kind === 'puffer') {
         if (dd > (o.kind === 'jelly' ? 1 : 1.15 * (o.big || 1)) + me * 0.8) continue;
-        if (an.smash || L.dash > 0) { o.hit = true; o.pop = 0.01; sfx('smash'); banner(o.kind === 'jelly' ? 'BOING!' : 'WHOOSH!', 500); reefPop(L, px, wy, pz - 1, [0xff9fe0, 0xffffff]); }
-        else if (L.inv <= 0) { o.hit = true; o.pop = 0.01; reefBump(L, o.kind === 'jelly' ? 'Bzzt! Tickly!' : 'Ouch, spiky!'); }
+        if (an.smash || L.dash > 0) { o.hit = true; o.pop = 0.01; sfx('smash'); banner(o.kind === 'jelly' && !L.air ? 'BOING!' : 'WHOOSH!', 500); reefPop(L, px, wy, pz - 1, [0xff9fe0, 0xffffff]); }
+        else if (L.inv <= 0) { o.hit = true; o.pop = 0.01; reefBump(L, o.kind === 'jelly' ? 'Bzzt!' : L.air ? 'Boing!' : 'Ouch, spiky!'); }
       } else if (o.kind === 'arch') { if (Math.abs(d) < 1.3 && dd > o.r - me * 0.45 && dd < o.R + me * 0.4) { o.hit = true; reefBump(L, 'Bonk!'); if (dd < 4.7) { L.tx = o.ox; L.ty = o.oy; } } }
       else if (o.kind === 'pillar') { if (Math.abs(d) < 1.6 && Math.abs(dx) < o.r + me * 0.65) { o.hit = true; reefBump(L, 'Bonk!', dx > 0 ? -3.4 : 3.4); } }
     }
     for (const f of L.fruits) { if (f.s > s + 5) break; if (f.got || f.s < s - 3) continue; if (Math.hypot(f.ox - L.ox, f.oy - L.oy, f.s - s) < an.magnet + 0.3) { f.got = true; f.m.visible = false; L.fruit++; sfx('collect'); updateHUD(); reefPop(L, f.m.position.x, f.m.position.y, f.m.position.z, [0xffffff, 0xffc8e8], 6, 3); } }
     for (const cp of L.cps) if (!cp.passed && pz < cp.z) {
       cp.passed = true; L.lastCp = cp.z; L.cpFruit = L.fruit; reefPop(L, px, wy, pz - 3, GUM, 24, 8);
-      if (!cp.boss) { banner('Checkpoint!', 1100); sfx('check'); } else if (L.phase === 'race') { reefPlace(L); L.phase = 'boss'; L.racers.forEach(R => { R.past = true; }); banner(L.place === 1 ? 'You WON the race!' : 'You came ' + ORD[L.place - 1] + '!', 1900); sfx('win'); }
+      if (!cp.boss) { banner('Checkpoint!', 1100); sfx('check'); } else if (L.phase === 'race') { reefPlace(L); L.phase = L.air ? 'done' : 'boss'; if (L.air) { L.finS = s + 90; L.finG.position.set(reefX(L.finS), reefY(L.finS), -L.finS); L.finG.visible = true; } L.racers.forEach(R => { R.past = true; }); banner(L.place === 1 ? 'You WON the race!' : 'You came ' + ORD[L.place - 1] + '!', 1900); sfx('win'); }
     }
-    if (s > L.finS) { L.state = 'finish'; L.fin = 0; banner('Hooray!', 2200); sfx('win'); reefPop(L, px, wy, pz - 4, GUM, 50, 10); hint('Shark family party!', 3500); }
+    if (s > L.finS) { L.state = 'finish'; L.fin = 0; banner('Hooray!', 2200); sfx('win'); reefPop(L, px, wy, pz - 4, GUM, 50, 10); hint(L.air ? 'What a flight!' : 'Shark family party!', 3500); }
   }
   // move the scenery that moves
   for (const o of L.items) {
     if (o.s > s + 135) break; if (o.kind !== 'stream') o.g.visible = o.s > s - 20 && !(o.pop > 0.4); if (o.s < s - 20) continue; const t = L.t + (o.ph || 0);
     if (o.pop) { o.pop += dt; o.g.scale.setScalar(1 + o.pop * 2); if (o.kind === 'jelly' || o.kind === 'puffer') { o.g.position.y += dt * 12; } }
     if (o.j) { o.x = o.ox; o.y = o.oy + Math.sin(t * 1.3) * o.bob; if (!o.pop) o.g.position.y = reefY(o.s) + o.y; const q = Math.sin(t * 2.6); o.j.bell.scale.set(1 + q * 0.12, 0.95 - q * 0.15, 1 + q * 0.12); o.j.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 2.6 + i) * 0.25; l.rotation.x = Math.cos(t * 2 + i) * 0.2; }); }
-    if (o.p) { o.x = Math.sin(t * 0.7) * o.amp; o.y = o.oy; o.big = 0.85 + 0.75 * smooth((30 - Math.abs(o.s - s)) / 16) + Math.sin(t * 5) * 0.04; if (!o.pop) { o.g.position.x = reefX(o.s) + o.x; o.p.scale.setScalar(o.big); o.p.rotation.z = Math.sin(t * 2) * 0.15; } }
+    if (o.p) { o.x = Math.sin(t * 0.7) * o.amp; o.y = o.oy; o.big = L.air ? 1.4 : 0.85 + 0.75 * smooth((30 - Math.abs(o.s - s)) / 16) + Math.sin(t * 5) * 0.04; if (!o.pop) { o.g.position.x = reefX(o.s) + o.x; o.p.scale.setScalar(o.big); o.p.rotation.z = Math.sin(t * 2) * 0.15; } }
     if (o.kind === 'hoop' && !o.pop) o.g.rotation.z = L.t * 0.8;
-    if (o.c) { o.open = clamp(0.5 + Math.sin(t * 1.5) * 0.9, 0.05, 1); o.c.lid.rotation.x = -o.open * 1.1; }
+    if (o.c) { o.open = L.air ? 1 : clamp(0.5 + Math.sin(t * 1.5) * 0.9, 0.05, 1); o.c.lid.rotation.x = -o.open * 1.1; }
     if (o.rings) { o.g.visible = o.s > s - 30; o.rings.forEach((w, i) => { const u = (i / 9 + L.t * 0.35) % 1, q = o.s - o.len / 2 + u * o.len; reefPut(w, q, o.ox, o.oy); w.scale.setScalar(0.75 + 0.3 * Math.sin(u * Math.PI)); }); if (o.s < s + 50 && Math.random() < dt * 14) { const q = o.s + rand(-13, 13), a = rand(0, TAU); L.fx.spawn(reefX(q) + o.ox + Math.cos(a) * 2, reefY(q) + o.oy + Math.sin(a) * 2, -q, 0xffffff, { vx: 0, vy: 0.3, vz: -14, g: 0, size: 0.3, life: 0.8 }); } }
   }
   for (const f of L.fruits) { if (f.s > s + 110) break; if (f.s < s - 8) { f.m.visible = false; continue; } if (!f.got) f.m.rotation.y += dt * 2; }
   for (const c of L.chunks) c.g.visible = c.s1 > s - 22 && c.s0 < s + 130;
   for (const f of L.schools) { f.m.visible = Math.abs(f.s - s - 50) < 85; if (!f.m.visible) continue; const n = Math.hypot(f.ox - L.ox, f.s - s) < 13 ? 2.6 : 1; f.k += (n - f.k) * Math.min(1, dt * 3); reefPut(f.m, f.s + Math.sin(L.t * 0.3 + f.ph) * 6, f.ox + Math.sin(L.t * 0.5 + f.ph) * 2, f.oy + Math.sin(L.t + f.ph) * 0.6 + (f.k - 1)); f.m.scale.setScalar(f.k); f.m.rotation.y += Math.sin(L.t * 0.3 + f.ph + 1.6) > 0 ? 0 : Math.PI; }
   for (const T of L.turtles) { T.g.visible = Math.abs(T.s - s - 40) < 100; if (T.g.visible) { reefPut(T.g, T.s, T.ox + Math.sin(L.t * 0.4) * 1.5, T.oy + Math.sin(L.t * 0.8 + T.s)); T.g.rotation.y += T.ox > 0 ? 0.4 : -0.4; T.f.forEach((f, i) => { f.rotation.z = (i ? 1 : -1) * Math.sin(L.t * 2.2) * 0.5; }); } }
-  const wv = (s - 480) / 260; L.whale.g.visible = wv > 0 && wv < 1; if (L.whale.g.visible) { reefPut(L.whale.g, s + 72 - wv * 60, -44 + wv * 84, 11 + Math.sin(L.t * 0.5)); L.whale.g.rotation.set(0, -1.15, 0.1); L.whale.extra(L.t * 1.4, 1, false); if (!L.hinted.whale && wv > 0.12) { L.hinted.whale = true; hint('Wow, a giant whale!'); } }
+  const wv = (s - 480) / 260; L.whale.g.visible = wv > 0 && wv < 1; if (L.whale.g.visible) { reefPut(L.whale.g, s + 72 - wv * 60, -44 + wv * 84, 11 + Math.sin(L.t * 0.5)); L.whale.g.rotation.set(0, -1.15, 0.1); L.whale.extra(L.t * 1.4, 1, false); if (!L.hinted.whale && wv > 0.12) { L.hinted.whale = true; hint(L.air ? 'Wow, an airship!' : 'Wow, a giant whale!'); } }
+  if (L.peaks) L.peaks.position.set(reefX(s) * 0.8, 2, pz);
   L.backdrop.position.set(reefX(s + 40), 0, pz); L.rays.forEach((r, i) => { r.rotation.z = 0.25 + Math.sin(L.t * 0.3 + i) * 0.1; });
-  if (Math.random() < dt * 12) L.fx.spawn(px + rand(-14, 14), wy + rand(-7, 4), pz - rand(4, 36), 0xe8fbff, { vy: rand(1.5, 3), vx: 0, vz: 0, g: -0.5, size: rand(0.12, 0.34), life: 2.5, op: 0.7 });
+  if (Math.random() < dt * (L.air ? 26 : 12)) L.fx.spawn(px + rand(-14, 14), wy + rand(-7, L.air ? 9 : 4), pz - rand(4, 36), 0xe8fbff, { vy: L.air ? -rand(1, 2) : rand(1.5, 3), vx: 0, vz: 0, g: L.air ? 0 : -0.5, size: rand(0.12, 0.34), life: 2.5, op: 0.7 });
   if (L.finG.visible) L.finG.rotation.z = Math.sin(L.t) * 0.05;
   // the family
   if (!(L.slow > 0)) L.zoomed = false;
@@ -2884,7 +3079,7 @@ function updateReef(L, dt) {
     if (L.gr.st === 'tickle') { const q = L.gr.t * 5 + R.i * TAU / 4; v = (s + L.gr.rel - 4 + Math.cos(q) * 2 - R.s) * 5 + speed; wx = L.gr.bx + Math.cos(q) * 4.5; wyy = Math.sin(q) * 3.4 + 0.5; }
     if (L.state === 'finish') { const q = L.t * 1.5 + R.i * TAU / 4; v = (s + 4 + Math.sin(q) * 4.5 - R.s) * 4; wx = L.ox + Math.cos(q) * 6; wyy = L.oy + Math.sin(q * 2) * 1.6; }
     R.s += v * dt; const ox = R.ox; R.ox += (wx - R.ox) * Math.min(1, dt * 2.6); R.oy += (wyy - R.oy) * Math.min(1, dt * 2.6);
-    R.a.g.visible = R.s < s + 125; reefPut(R.a.g, R.s, R.ox, R.oy, 1.3); R.a.g.rotation.y -= clamp((R.ox - ox) / Math.max(dt, 0.001) * 0.06, -0.7, 0.7); if (L.state === 'finish') R.a.g.rotation.y = L.t * -1.5 - R.i * TAU / 4 + Math.PI / 2;
+    R.a.g.visible = R.s < s + 125; reefPut(R.a.g, R.s, R.ox, R.oy, R.a.bodyY); R.a.g.rotation.y -= clamp((R.ox - ox) / Math.max(dt, 0.001) * 0.06, -0.7, 0.7); if (L.state === 'finish') R.a.g.rotation.y = L.t * -1.5 - R.i * TAU / 4 + Math.PI / 2;
     R.sw = (R.sw || R.ph) + dt * R.a.runFreq * (L.state === 'count' ? 0.4 : 1.1); R.a.extra(R.sw, 1, false); R.a.body.rotation.z = Math.sin(R.sw * 0.4) * 0.08;
     if (!R.past && L.phase === 'race' && L.state === 'run' && gap < -0.5) { R.past = true; const n = ANIMALS[R.k].name; hint(R.told ? `You passed ${n} again!` : pick([`You passed ${n}!`, `${n}: "Wait for me!"`, `${n}: "Wow, you're fast!"`])); R.told = true; reefPop(L, px, wy, pz, GUM, 10, 5); }
   }
@@ -2896,8 +3091,8 @@ function updateReef(L, dt) {
   r.root.visible = L.inv > 0 && L.state === 'run' ? Math.floor(L.inv * 12) % 2 === 0 : true;
   if (speed > 1 && Math.random() < dt * (L.dash > 0 || L.boost > 0 ? 60 : 16)) L.fx.spawn(px + rand(-0.4, 0.4), wy + rand(-0.4, 0.3), pz + 1.8, 0xe8fbff, { vx: 0, vy: rand(0.4, 1.4), vz: 2, g: 0, size: rand(0.15, 0.4), life: 0.8, op: 0.8 });
   if (L.milo) {
-    const M = L.milo; M.t += dt; if (M.state === 'away') { M.zo += dt * 14; if (M.zo > 25) M.m.g.visible = false; if (M.t > 20 && L.state === 'run') { M.state = 'back'; M.zo = 18; M.m.g.visible = true; } } else if (M.state === 'back') { M.zo -= dt * 8; if (M.zo < 0.9) { M.state = 'with'; banner('Milo is back! 🐶', 1100); sfx('bark'); updateHUD(); } }
-    M.x += (L.ox + (L.ox > 3 ? -2.2 : 2.2) - M.x) * Math.min(1, dt * 6); M.y += (L.oy - 0.5 - M.y) * Math.min(1, dt * 6); reefPut(M.m.g, s - M.zo, M.x, M.y, 0.4); if (M.state === 'away') M.m.g.rotation.y += Math.PI; animMilo(M.m, dt, 1.2);
+    const M = L.milo; M.t += dt; if (M.state === 'away') { M.zo += dt * 14; if (M.zo > 25) M.m.g.visible = false; if (M.t > 20 && L.state === 'run') { M.state = 'back'; M.zo = 18; M.m.g.visible = true; } } else if (M.state === 'back') { M.zo -= dt * 8; if (M.zo < 0.9) { M.state = 'with'; banner(`${PETS[M.m.kind].name} is back! ${PETS[M.m.kind].em}`, 1100); sfx(PETS[M.m.kind].say); updateHUD(); } }
+    M.x += (L.ox + (L.ox > 3 ? -2.2 : 2.2) - M.x) * Math.min(1, dt * 6); M.y += (L.oy - 0.5 - M.y) * Math.min(1, dt * 6); reefPut(M.m.g, s - M.zo, M.x, M.y, 0.4); if (M.state === 'away') M.m.g.rotation.y += Math.PI; M.m.anim(M.m, dt, 1.2);
   }
   reefCam(L, 1 - Math.exp(-dt * 7)); if (L.shake > 0) { L.shake -= dt; camera.position.x += rand(-1, 1) * L.shake * 0.5; camera.position.y += rand(-1, 1) * L.shake * 0.5; }
   const pp = L.phase === 'race' ? s / L.progLen * 100 : 82 + 18 * (L.finS < 1e9 ? 1 : 1 - L.gr.hp / L.gr.max); $('prog').querySelector('.fill').style.width = pp + '%'; $('prog').querySelector('.who').style.left = pp + '%';
@@ -2960,10 +3155,10 @@ function startLevel(key) {
   const pr = $('prog'); pr.querySelectorAll('.cp').forEach(e => e.remove());
   for (const cp of L.cps) { const d = document.createElement('div'); d.className = 'cp'; d.style.left = (-cp.z / L.progLen * 100) + '%'; if (cp.boss) d.style.background = '#e8203a'; pr.appendChild(d); }
   pr.querySelector('.who').innerHTML = iconOf(rideOf(L.th));
-  pr.querySelector('.end').innerHTML = L.swim ? '🐙' : L.th.boss === 'trike' ? iconOf('bosstrike') : L.th.boss ? BOSSES[L.th.boss].em : '🏁';
-  $('raceRow').classList.toggle('on', !!L.swim);
-  $('zones').innerHTML = L.swim ? '<div>drag to swim anywhere!</div><div>tap to WHOOSH 💨</div>' : '<div>◀ tap</div><div>tap middle to JUMP</div><div>tap ▶</div>';
-  $('miloPill').style.display = L.milo ? '' : 'none';
+  pr.querySelector('.end').innerHTML = L.air ? '🏁' : L.swim ? '🐙' : L.th.boss === 'trike' ? iconOf('bosstrike') : L.th.boss ? BOSSES[L.th.boss].em : '🏁';
+  $('raceRow').classList.add('on'); $('dashPill').style.display = L.swim ? '' : 'none';
+  $('zones').innerHTML = L.swim ? `<div>drag to ${L.air ? 'fly' : 'swim'} anywhere!</div><div>tap to WHOOSH 💨</div>` : '<div>◀ tap</div><div>tap middle to JUMP</div><div>tap ▶</div>';
+  $('miloPill').style.display = L.milo ? '' : 'none'; $('miloPill').innerHTML = save.friend === 'pip' ? iconOf('pip') : '🐶';
   $('zones').style.opacity = 1;
   startMusic(L.th.music);
   updateHUD();
@@ -2983,7 +3178,7 @@ function resetRun(L, fromZ) {
   if (L.boss) resetBoss(L);
   L.finishZ = L.th.boss ? -1e9 : -L.len; L.finG.visible = !L.th.boss; L.finG.position.z = -L.len;
   if (L.milo) { L.milo.state = 'with'; L.milo.zo = 0.8; L.milo.m.g.visible = true; }
-  L.rider.root.visible = true;
+  L.rider.root.visible = true; resetLux(L);
   camera.position.set(0, L.an.camH + 3, L.pz + 16);
   updateHUD();
 }
@@ -3011,7 +3206,7 @@ function hurt(L, src) {
   L.inv = 1.6; L.shake = 0.45;
   if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) { }
   if (L.milo && L.milo.state === 'with') {
-    L.milo.state = 'away'; L.milo.t = 0; sfx('bark'); banner('Milo saved you! 🐶', 1300);
+    L.milo.state = 'away'; L.milo.t = 0; sfx(PETS[L.milo.m.kind].say); banner(`${PETS[L.milo.m.kind].name} saved you! ${PETS[L.milo.m.kind].em}`, 1300);
     for (let i = 0; i < 10; i++) L.fx.spawn(L.px + rand(-1, 1), L.swim ? L.wy : 1.5, L.pz, 0xff6fa8, { vy: rand(2, 4), g: 3, size: 0.45, life: 0.8 });
     updateHUD(); return true;
   }
@@ -3041,6 +3236,7 @@ function hitObstacle(L, o) {
     banner({ candy: 'Sticky!', desert: 'Sinky sand!', ocean: 'Ouch, spiky!', mountain: 'Whoa! Too low!', dinos: 'Sticky tar!', jungle: 'Splash!', ice: 'Brrr! Icy water!' }[L.key] || 'Hot hot hot!', 900);
     for (let i = 0; i < 12; i++) L.fx.spawn(L.px + rand(-1, 1), 0.5, L.pz + rand(-1, 1), L.key === 'candy' ? 0x8a4a22 : L.key === 'desert' ? 0xc89a5a : L.sea ? 0x8a3aaa : L.key === 'mountain' ? 0xffffff : L.key === 'dinos' ? 0x2a2420 : L.key === 'jungle' || L.key === 'ice' ? 0x9fe8ff : 0xff7a10, { vy: rand(3, 6), g: 9, size: 0.45, life: 0.8 });
   } else { sfx('bonk'); banner('Ouch!', 700); knock(L, o); }
+  luxZoom(L);
   hurt(L, 'obstacle');
 }
 let paused = false;
@@ -3060,7 +3256,7 @@ function updateLevel(dt) {
     if (L.cd <= 0) { L.state = 'run'; banner('GO!', 800); sfx('go'); }
   } else if (L.state === 'run' || L.state === 'finish') {
     const p = clamp(-L.pz / L.len, 0, 1);
-    speed = (13 + 6 * p) * an.speed;
+    speed = (13 + 6 * p) * an.speed * (L.boost > 0 ? 1.35 : 1);
     if (L.state === 'finish') {
       L.fin += dt; speed *= Math.max(0, 1 - L.fin / 1.8);
       if (L.fin > 2.2 && !L.shown) { L.shown = true; finishLevel(L); }
@@ -3140,10 +3336,11 @@ function updateLevel(dt) {
     if (Math.abs(w.g.position.z - L.pz) > 150) continue;
     w.phase += dt * w.speed * 1.2; w.g.position.z -= w.speed * dt;
     w.legs.forEach((l, i) => l.rotation.x = Math.sin(w.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5);
-    if (!w.legs.length) w.g.position.y += Math.sin(w.phase) * dt * 0.5;
+    if (w.ground) w.g.position.y = landH(L, w.g.position.x, w.g.position.z); else if (!w.legs.length) w.g.position.y += Math.sin(w.phase) * dt * 0.5;
     if (w.extra) w.extra(w.phase, 1, false);
   }
   for (const cp of L.cps) cp.flags.forEach((f, i) => f.rotation.y = Math.sin(L.t * 5 + i) * 0.4);
+  updateLux(L, dt, speed);
   // rider
   const r = L.rider;
   r.root.position.set(L.px, L.py, L.pz);
@@ -3159,10 +3356,10 @@ function updateLevel(dt) {
     M.y += (L.py * 0.9 - M.y) * Math.min(1, dt * 9);
     if (M.state === 'with') M.zo += (0.8 - M.zo) * dt * 4;
     else if (M.state === 'away') { M.zo += dt * 14; if (M.zo > 25) M.m.g.visible = false; if (M.t > 20 && L.state === 'run') { M.state = 'back'; M.zo = 18; M.m.g.visible = true; } }
-    else if (M.state === 'back') { M.zo -= dt * 8; if (M.zo < 0.9) { M.state = 'with'; banner('Milo is back! 🐶', 1100); sfx('bark'); updateHUD(); } }
+    else if (M.state === 'back') { M.zo -= dt * 8; if (M.zo < 0.9) { M.state = 'with'; banner(`${PETS[M.m.kind].name} is back! ${PETS[M.m.kind].em}`, 1100); sfx(PETS[M.m.kind].say); updateHUD(); } }
     M.m.g.position.set(M.x, M.y + (L.sea ? 0.8 : 0), L.pz + M.zo);
     M.m.g.rotation.y = M.state === 'away' ? Math.PI : 0;
-    animMilo(M.m, dt, L.state === 'count' ? 0.2 : speed > 0 ? 1.2 : 0);
+    M.m.anim(M.m, dt, L.state === 'count' ? 0.2 : speed > 0 ? 1.2 : 0);
   }
   // camera
   const back = portrait ? 12.5 : 9.5, up = an.camH + (portrait ? 1.6 : 0);
@@ -3185,11 +3382,11 @@ function finishLevel(L) {
   save.done[L.key] = true;
   const after = totalStars(), news = [];
   for (const k in THEMES) if (isOpen(k) && !opened.includes(k)) news.push(`${THEMES[k].em} ${THEMES[k].name} is open!`);
-  if (before < MILO_NEED && after >= MILO_NEED) { news.push('🐶 Milo the sausage dog joins you!'); save.friend = 'milo'; }
+  if (before < MILO_NEED && after >= MILO_NEED) { news.push('🐶 Milo the sausage dog joins you!'); if (!petOn()) save.friend = 'milo'; }
   for (const o of OUTFITS) if (o.need > before && o.need <= after) news.push(`New outfit: ${o.em} ${o.name}!`);
   persist(); refreshLocks();
   $('resTitle').textContent = { candy: 'Sweet, Iyla!', ocean: 'Splashtastic, Iyla!', volcano: 'Red hot, Iyla!', mountain: 'Soaring, Iyla!', reef: 'Fin-tastic, Iyla!' }[L.key] || 'Hooray, Iyla!';
-  $('resBody').innerHTML = `<span class="stars">${starStr(stars)}</span>${L.th.fruitEm} ${L.fruit} of ${L.total} ${L.th.fruitName}` + (L.swim ? `<span class="new">🏁 You came ${ORD[L.place - 1]} in the race!</span>` : '') + news.map(n => `<span class="new">${n}</span>`).join('');
+  $('resBody').innerHTML = `<span class="stars">${starStr(stars)}</span>${L.th.fruitEm} ${L.fruit} of ${L.total} ${L.th.fruitName}` + (L.place ? `<span class="new">🏁 You came ${ORD[L.place - 1]} in the race!</span>` : '') + news.map(n => `<span class="new">${n}</span>`).join('');
   show('lvlUI', false); show('result', true);
 }
 function goMap() {
@@ -3228,7 +3425,8 @@ function buildCards() {
   if (selTab === 'ice') ICE.forEach(k => add(k, ANIMALS[k].em, ANIMALS[k].name, ANIMALS[k].desc, k === save.ice, 0, () => pickIce(k)));
   if (selTab === 'outfit') OUTFITS.forEach(o => add(o.k, o.em, o.name, 'Tap to wear', o.k === save.outfit, o.need, () => pickOutfit(o.k)));
   if (selTab === 'friend') {
-    add('none', '🙅', 'No friend', 'Ride on your own', save.friend !== 'milo', 0, () => pickFriend(''));
+    add('none', '🙅', 'No friend', 'Ride on your own', !petOn(), 0, () => pickFriend(''));
+    add('pip', iconOf('pip'), 'Pip', 'A little fish in a bubble! Saves you from a bump, and grabs treats', save.friend === 'pip', 0, () => pickFriend('pip'));
     add('milo', '🐶', 'Milo', 'Sausage dog! Saves you when you get hurt, and grabs treats', save.friend === 'milo' && miloOpen(), MILO_NEED, () => pickFriend('milo'));
   }
   const on = c.querySelector('.card.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -3248,7 +3446,7 @@ function pickDino(k) { audioInit(); sfx(k === 'trex' ? 'roar' : 'click'); save.d
 function pickFam(k) { audioInit(); sfx('bloop'); save.fam = k; persist(); buildCards(); previewRide(); }
 function pickIce(k) { audioInit(); sfx('click'); save.ice = k; persist(); buildCards(); previewRide(); }
 function pickOutfit(k) { audioInit(); sfx('click'); save.outfit = k; persist(); buildCards(); previewRide(); }
-function pickFriend(f) { audioInit(); save.friend = f; persist(); if (f) sfx('bark'); else sfx('click'); buildCards(); setMapMilo(); }
+function pickFriend(f) { audioInit(); save.friend = f; persist(); sfx(f ? PETS[f].say : 'click'); buildCards(); setMapMilo(); }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { audioInit(); sfx('click'); selTab = t.dataset.t; buildCards(); previewRide(); }));
 function goSelect() {
   audioInit(); sfx('click');
@@ -3275,6 +3473,8 @@ $('pauseBtn').addEventListener('click', () => setPaused(true));
 $('resumeBtn').addEventListener('click', () => setPaused(false));
 $('restartBtn').addEventListener('click', () => { paused = false; startLevel(LV.key); });
 $('quitBtn').addEventListener('click', goMap);
+const helpLabel = () => { $('helpBtn').textContent = 'Up and down help: ' + (save.helpY === false ? 'off' : 'on'); };
+$('helpBtn').addEventListener('click', () => { save.helpY = save.helpY === false; persist(); helpLabel(); sfx('click'); }); helpLabel();
 $('resMap').addEventListener('click', goMap);
 $('resAgain').addEventListener('click', () => startLevel(LV.key));
 $('failMap').addEventListener('click', goMap);
@@ -3285,7 +3485,7 @@ $('failRetry').addEventListener('click', () => {
 function setPaused(p) {
   if (mode !== 'level' || !LV) return;
   if (p && (LV.state === 'dead' || LV.state === 'finish')) return;
-  paused = p; show('pause', p); sfx('click');
+  paused = p; show('pause', p); $('helpBtn').style.display = LV.swim ? '' : 'none'; sfx('click');
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'level' && LV && LV.state === 'run') setPaused(true); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 
@@ -3309,7 +3509,7 @@ cv.addEventListener('pointermove', e => {
   if (mode === 'level' && LV && LV.swim) {   // the shark follows your finger
     const u = 26 / Math.min(innerWidth, innerHeight), dx = e.clientX - (ptr.lx ?? ptr.x), dy = e.clientY - (ptr.ly ?? ptr.y); ptr.lx = e.clientX; ptr.ly = e.clientY;
     if (Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) > 12) ptr.used = true;
-    if (!paused && (LV.state === 'run' || LV.state === 'count')) { LV.tx = clamp(LV.tx + dx * u, -RF.W, RF.W); LV.ty = clamp(LV.ty - dy * u, -RF.H, RF.H); }
+    if (!paused && (LV.state === 'run' || LV.state === 'count')) { LV.tx = clamp(LV.tx + dx * u, -RF.W, RF.W); if (save.helpY === false || Math.abs(e.clientY - ptr.y) > Math.abs(e.clientX - ptr.x) * 0.7) { LV.ty = clamp(LV.ty - dy * u, -RF.H, RF.H); if (Math.abs(dy) > 0.5) LV.idleY = 0; } }
     return;
   }
   if (mode !== 'level' || paused || ptr.used) return;
@@ -3356,9 +3556,9 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (mode === 'level' && LV) { if (!paused) updateLevel(dt); renderer.render(LV.scene, camera); }
-  else if (W.scene) { updateWorld(dt); renderer.render(W.scene, camera); }
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
+  if (mode === 'level' && LV) { if (!paused) updateLevel(dt); BEND.value.fromArray(LV.bend || [0, 0]); renderer.render(LV.scene, camera); }
+  else if (W.scene) { updateWorld(dt); BEND.value.set(0, 0); renderer.render(W.scene, camera); }
 }
 function boot() {
   buildWorld();

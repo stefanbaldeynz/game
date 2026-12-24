@@ -1,6 +1,6 @@
 # Iyla's Game
 
-A 3D runner made for phones. Iyla (blonde, pigtails) picks a ride and explores a little island of Africa, then races down auto-running tracks: jumping lava, dodging rocks and escaping boss animals.
+A 3D runner made for phones. Iyla (blonde, pigtails) picks a ride and explores a little island of Africa, then races other animals down auto-running tracks: jumping lava, dodging rocks and escaping boss animals.
 
 Everything (models, textures, music and sound) is in the one file, `index.html`. three.js loads from the internet.
 
@@ -14,7 +14,7 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
    - **Dino**: the dinosaur for Dinosaur Valley and Dino Land.
    - **Ice**: the penguin, walrus or polar bear for the Ice Kingdom.
    - **Outfit**: what Iyla wears. New outfits unlock as you collect stars.
-   - **Friend**: bring Milo along once he's unlocked.
+   - **Friend**: bring Pip the little fish along, or Milo once he's unlocked.
 2. **Explore the map.** Tap the ground to ride there. Ride into a glowing gate to open its level.
 3. **Run the level.** Your ride runs forward on its own down a 3-lane track. Collect treats, reach the finish, and earn 1 to 3 stars for how many treats you got.
 
@@ -56,11 +56,13 @@ Everything (models, textures, music and sound) is in the one file, `index.html`.
 | 🍭 Candyland | The pink plateau at the top | Hot fudge, gumdrops, candy canes, giant lollies |
 | 🐠 Under the Sea | The gate by the pier (south-east) | Coral, spiky urchins, an old mast, fish and a sunken ship. **Boss: the Giant Shark** |
 | 🦈 Shark Family Reef | The gate by the sea (east) | A free-swimming race: go up, down, left and right along a winding reef. Golden hoops and bubble streams speed you up, giant clams hold big pearls, and there are jellyfish, pufferfish, rock towers and arches to swim round or through. Pass the rest of the shark family, who then swim along with you. **Boss: Grumbles the octopus** |
-| 🏔️ Eagle Mountains | The snowy mountain (top right) | Fly a bird over canyons, snowy rocks and logs, dodge pine trees and falling snowballs. Collect golden feathers |
+| 🏔️ Eagle Mountains | The snowy mountain (top right) | Fly freely: up, down, left and right through a winding snowy valley, racing the other two birds. Golden hoops and wind streams speed you up, nests hold golden eggs, and there are storm clouds, hot-air balloons, rock towers and arches to fly round or through. Collect golden feathers |
 | 🌋 Volcano Run | At the foot of the volcano | Lots of lava, obsidian spikes, and fireballs falling from the sky (red circles show where) |
 | 🦖 Dinosaur Valley | The bone gate in the dino corner (bottom left) | Tar pits, giant fossil bones, boulders and tree ferns, with volcanoes, nests of eggs and dinosaurs roaming the plain. Collect dino eggs. **Boss: the Triceratops** |
 | 🌴 Dino Land | The jungle gate past the dino corner | A steamy jungle: rivers, mossy logs, giant jungle trees, and coconuts falling from the trees (red circles show where). Dinosaurs wander through the trees. Collect bananas |
 | ❄️ Ice Kingdom | The icy gate past the volcano (right) | Ride a penguin (fast, double jump), a walrus (5 hearts, smashes ice) or a polar bear (grabs fish from far away). Icy water, ice blocks, frozen logs and giant icicles, snowballs falling (red circles show where), igloos, snowmen, penguins and the northern lights. Collect fish. **Boss: the Ice Monster** |
+
+Every level is also a race. Two other animals run beside the track (on Shark Family Reef it's the shark family, and in Eagle Mountains the other birds). Golden hoops make you zoom, and if you bump into something, one of the others may zoom past.
 
 Every level is open from the start, so you can play any of them whenever you like.
 
@@ -69,6 +71,10 @@ Every level is open from the start, so you can play any of them whenever you lik
 At the end of the Desert, Under the Sea, Dinosaur Valley and Ice Kingdom levels, a boss chases you down (the Rhino, the Giant Shark, the Triceratops and the Ice Monster). It charges at you down a lane (the lane flashes red first), so move out of the way. Every third attack it stomps (or slaps its tail) and sends a wave along the ground: jump it. Survive five attacks and the boss gets dizzy and gives up, and the finish line appears.
 
 At Shark Family Reef the boss is Grumbles, a grumpy octopus. Dodge his ink blobs (red rings show where) and swinging tentacles (swim out of the red side), and catch his smiley giggle bubbles. Every three bubbles, the whole family zooms in to tickle him. After four tickles he's happy, and everyone has a party at the finish.
+
+### Pip the little fish
+
+Pip is a purple fish with turquoise fins, and he can come from the very start. He floats along in a bubble (or swims, under the sea). He helps just like Milo does.
 
 ### Milo the sausage dog
 
@@ -96,7 +102,7 @@ There are 30 stars in the game (3 per level). Stars, unlocks and choices are sav
 | Pause button (top right) | Esc / P | Pause |
 | | M | Music on/off |
 
-At Shark Family Reef you swim freely instead: drag anywhere (or hold the arrow keys or WASD) to swim up, down, left and right, and tap (or press Space) to WHOOSH, which also pops jellyfish.
+At Shark Family Reef and Eagle Mountains you move freely instead: drag anywhere (or hold the arrow keys or WASD) to swim up, down, left and right, and tap (or press Space) to WHOOSH, which also pops jellyfish and storm clouds. If you only steer left and right, the game steers up and down for you. Turn "Up and down help" off from the pause screen in those levels.
 
 Each level has checkpoint flags. Run out of hearts and you can try again from the last flag. Boss levels have a red flag just before the boss.
 
@@ -109,11 +115,13 @@ All in `index.html`:
 - **Milo**: `buildMilo`. His follow, save and return logic is in `updateLevel`.
 - **Overworld**: `buildWorld` makes the island, and `GATE_AT` says where each level's gate is.
 - **Levels**: `THEMES` holds each level's settings, and `ST` holds each level's look: obstacles, scenery and backdrop. `genCourse` lays out obstacles and treats from a fixed seed, `buildLevel` builds the track, and `updateLevel` runs it.
-- **Shark Family Reef**: its own free-swimming level, made by `genReef` (what's where), `buildReef` and `updateReef`, with the boss in `updateGrumbles`. `buildFamShark` makes the sharks. The reef repeats after the race finish, so the boss fight can last as long as it needs to.
+- **The big look**: `LUX` holds each running level's ground colours, hills, light and plants. `buildLux` makes the hills, scenery, hoops and rivals, and `updateLux` runs them. `BEND` curves the road in the distance (only for show: the track is straight).
+- **Pets**: `PETS`, with `buildPet`.
+- **Shark Family Reef and Eagle Mountains**: the free-moving levels, made by `genReef` (what's where), `buildReef` and `updateReef`, with the boss in `updateGrumbles`. `buildFamShark` makes the sharks. The reef repeats after the race finish, so the boss fight can last as long as it needs to.
 - **Ride pictures**: `pictureOf` takes a little picture of the dinosaur and shark models for the cards, because there are no emoji for most of them.
 - **Bosses**: `makeBoss` and `updateBoss`.
 - **Sound**: synth sound effects and looping tunes made with Web Audio.
 
 To add a new level, add an entry to `THEMES` and `ST`, and give it a gate in `GATE_AT`.
 
-For testing, the address can jump straight in: `?play=dinos` opens a level (`&ride=raptor` picks the ride, `&at=1200` starts further along, `&sim=8` runs it for 8 seconds first), `?menu=dino` opens the ride menu on a tab, `&auto=1` makes Shark Family Reef play itself, and `?map=-20,30` puts Iyla on the map there.
+For testing, the address can jump straight in: `?play=dinos` opens a level (`&ride=raptor` picks the ride, `&at=1200` starts further along, `&sim=8` runs it for 8 seconds first), `?menu=dino` opens the ride menu on a tab, `&auto=1` makes Shark Family Reef or Eagle Mountains play itself (`&auto=x` only steers left and right), and `?map=-20,30` puts Iyla on the map there.
