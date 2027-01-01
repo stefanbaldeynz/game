@@ -10,7 +10,8 @@ const GFX = { sky: 1, hfog: 1, detail: 1, ao: 1, farShadow: 1, reflect: 1, hitLi
 const gfxOn = k => !RETRO && !!GFX[k];
 const GFX_DBG = !!new URLSearchParams(location.search).get('gfxdbg');   // (&gfxdbg=1: logs what the features did, for testing)
 // what each place wants, by its theme (the rest get the defaults): clouds (0 none .. 1 overcast), fog: [floor, how fast it thins with height, strength]
-const GFX_PLACE = { bel_nargo: { clouds: .62, fog: [0, 25, .36], reflect: true,
+const GFX_PLACE = { bel_nargo: { clouds: .62, fog: [0, 25, .36], reflect: true, rays: .35,
+  spray: () => { const N_ = THEMES.bel_nargo.ng; return N_ ? [...N_.sprays.map(([s, x, r]) => [s, x, NG.WATER, r + 2, 1]), ...N_.wet.slice(0, 8).map(([s, x, r]) => [s, x, NG.WATER, r + .6, .25])] : []; },   // (spray: the foot of the fall, and where the river breaks round the rocks)
   wet: () => { const N_ = THEMES.bel_nargo.ng; if (!N_) return null; const spots = N_.sprays.map(([s, x]) => [s, x, NG.WATER + 1, 10]); if (N_.yardFx) spots.unshift([N_.yardFx[0], N_.yardFx[1], N_.yardFx[2] - 2.5, 3.6]);   /* (the basin, under the spout) */ return { y: NG.WATER, band: 2, spots }; } } };   // (wet: the Narog's edge, the foot of the fall, the fountain's basin)
 const GFX_DEF = { clouds: .3, fog: null };
 const gfxPlace = () => Object.assign({}, GFX_DEF, LV && GFX_PLACE[LV.theme]);
@@ -43,7 +44,7 @@ const GFX_SKY_FS = `uniform vec3 cTop, cMid, cHz, cHot, sunC, cloudC, hazeC, gC,
     c = mix(c, hazeC, exp(-abs(y) * 16.0) * uHaze);
     c = mix(c, gC, smoothstep(-.02, -.35, y) * uHdr);
     c += sunC * uSun * smoothstep(.99985, .99991, mu) * (1.0 - cov * .75) * (1.4 + uHdr * 14.0);
-    gl_FragColor = vec4(c, 1.0); }`;
+    gl_FragColor = vec4(c, 0.0); }`;   // (alpha 0: the sky marks itself in the picture, for the sunbeams)
 const gfxSkyU = () => ({ cTop: { value: new THREE.Color() }, cMid: { value: new THREE.Color() }, cHz: { value: new THREE.Color() }, cHot: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, cloudC: { value: new THREE.Color() }, hazeC: { value: new THREE.Color() }, gC: { value: new THREE.Color() },
   sunD: { value: new V3(0, 1, 0) }, uT: { value: 0 }, uCloud: { value: 0 }, uSun: { value: 1 }, uHaze: { value: .5 }, uHdr: { value: 0 } });
 const GFX_SKY = new THREE.ShaderMaterial({ uniforms: gfxSkyU(), vertexShader: GFX_SKY_VS, fragmentShader: GFX_SKY_FS, side: THREE.BackSide, fog: false, depthWrite: false });
@@ -119,6 +120,7 @@ function gfxFrame(dt, onMap) {
   const sk = gfxOn('sky') && !onMap;
   if (GFX_SKY_OLD) { skyMesh.material = sk ? GFX_SKY : GFX_SKY_OLD; if (GFX_DAY) clouds.visible = GFX_CLOUDS_OLD && !sk; }
   GFX_SKY.uniforms.uT.value += dt || 0; GFX_G2.on.value = gfxOn('detail') ? 1 : 0;
+  gfxParticles(dt || 0); for (let k = 4; k < plights.length; k++) plights[k].visible = gfxOn("hitLights");   // (the two lights more than today's pool only with the switch)
   if (!onMap) gfxReflDraw();   // (the water's mirror, drawn first)
   GFX_FSH.c.value.copy(moon.target.position); GFX_FSH.r.value = moon.shadow.camera.right;   // (where the real shadow map is: the baked far shadows give way to it)
 }
@@ -465,4 +467,84 @@ function gfxReflDraw() {
   const was = renderer.getRenderTarget(), sa = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
   renderer.setRenderTarget(R_.rt); renderer.clear(); renderer.render(scene, c_); renderer.setRenderTarget(was); renderer.shadowMap.autoUpdate = sa;
   GFX_REFL.on.value = 1; R_.drawn = (R_.drawn || new THREE.Matrix4()).copy(GFX_REFL.mat.value);
+}
+
+// =====================================================================
+//  G5 light in motion: every blow, spell and burst of fire lights what's round it for a moment (the pool of point lights grown to 6, lights moving
+//  between things without a pop); dust where you land, roll and dodge and where heavy foes step and fall, sparks off metal and stone, spray drifting
+//  off the foot of the falls and the rapids in the sun, the pollen thicker in the beams; and sunbeams through the air (god rays): the sky's own
+//  picture (the sky marks itself in the picture's alpha) blurred out from the sun, a quarter the size, added before the glow
+// =====================================================================
+const GFX_POOL = COARSE ? 4 : 6;
+while (plights.length < GFX_POOL) { const l = new THREE.PointLight(0xff9a40, 0, 15, 1.4); scene.add(l); plights.push(l); }
+// a flash of light: where, its colour, how bright, how long (the bigger, the longer it lasts)
+function gfxFlash(p, c, i = 1.6, life) { if (!gfxOn('hitLights') || !p) return; const L_ = life ?? clamp(.15 + i * .14, .15, .6); tempLights.push({ p: p.clone ? p.clone() : new V3(p.x, p.y, p.z), c, i, life: L_, max: L_, gfx: 1 }); if (tempLights.length > 24) tempLights.splice(0, tempLights.length - 24); }
+const GFX_LC = { fire: 0xffa040, bolt: 0xbcd8ff, phial: 0xe8f4ff, holy: 0xfff0c0, ice: 0xc8ecff, hit: 0xd8ecff, fin: 0xffd080, dark: 0xb080ff };
+// the pool: the brightest and nearest take it, each light stays with what it lights while it can (the same thing, or one of its colour within 2 m:
+// some are made anew each frame) and fades in and out instead of jumping from one to another
+const GFX_PL = plights.map(() => ({ src: null, last: new V3(), col: 0, c: null, i: 0 }));
+function gfxLights(cands, dt) {
+  const n = plights.length, chosen = cands.slice(0, n), taken = new Set();
+  const same = (S, c) => c.p === S.src || S.src && c.c === S.col && c.p.distanceToSquared(S.last) < 4;
+  for (const S of GFX_PL) { S.c = null; if (!S.src) continue; const c = chosen.find(c => !taken.has(c) && same(S, c)); if (c) { S.c = c; taken.add(c); } }
+  for (const c of chosen) { if (taken.has(c)) continue; const S = GFX_PL.find(S => !S.c && (!S.src || S.i <= .02)); if (!S) break; S.src = c.p; S.col = c.c; S.i = 0; S.c = c; taken.add(c); }
+  plights.forEach((l, k) => { const S = GFX_PL[k]; if (k >= GFX_POOL) { l.intensity = 0; return; }
+    if (S.c) { S.src = S.c.p; S.col = S.c.c; S.last.copy(S.c.p); l.position.copy(S.c.p); l.color.setHex(S.c.c); S.i = Math.min(S.c.i, S.i + dt * 24 * Math.max(S.c.i, 1)); }
+    else { S.i = Math.max(0, S.i - dt * 24 * Math.max(S.i, 1)); if (S.i <= .02) S.src = null; }
+    l.intensity = S.i; });
+}
+function gfxKindAt(s, x) { const T_ = TERR; if (!T_ || !T_.g) return null; const q = T_.sc || 1, i = Math.round(T_.cx - x / q), j = Math.round(T_.cy - s / q); return i < 0 || j < 0 || i >= T_.w || j >= T_.h ? null : T_.g[j * T_.w + i]; }
+// dust off the ground, coloured by what it is (pale on stone, green-brown on grass); sparks off metal or stone
+const GFX_DUSTC = { stone: [C(0xe0d8c8), C(0xcfc6b4)], grass: [C(0xa8a878), C(0x8a8a60)] };
+function gfxDust(s, x, y, n, sz = 1) {
+  if (!gfxOn('hitLights') && !gfxOn('rays')) return; let kd = 'stone'; { const k = gfxKindAt(s, x); if (k === "g" || k === "l") kd = "grass"; }
+  const [c0, c1] = GFX_DUSTC[kd], q = tw(s, x, y + .08); n = Math.round(n * (COARSE ? .5 : 1));
+  for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(.8, 2.2) * sz; smoke.spawn(q.x + Math.cos(a) * .25, q.y, q.z + Math.sin(a) * .25, Math.cos(a) * v, rand(.2, .8) * sz, Math.sin(a) * v, rand(.45, .8), .3 * sz, 1.1 * sz, c0, c1, -.2, 3.2); }
+}
+function gfxSparks(p, n = 10) { if (!gfxOn('hitLights')) return; sparks(p, Math.round(n * (COARSE ? .5 : 1)), 7, [1, .96, .8], [1, .6, .2], .14); }
+
+// ---- sunbeams (god rays) ----
+const GFX_RAYA = new THREE.WebGLRenderTarget(8, 8, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), GFX_RAYB = GFX_RAYA.clone();
+const GFX_RAYMASK = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector2() }, uAsp: { value: 1 } }, vertexShader: QUAD_VS, depthTest: false, depthWrite: false,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uSun; uniform float uAsp; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); float sky = 1.0 - clamp(c.a, 0.0, 1.0); vec2 d = (vUv - uSun) * vec2(uAsp, 1.0);
+      float near = exp(-dot(d, d) * 5.0), l = dot(c.rgb, vec3(.3, .5, .2)); gl_FragColor = vec4(c.rgb * sky * near * smoothstep(.5, .95, l), 1.0); }   /* (only the bright sky round the sun) */` });
+const GFX_RAYBLUR = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector2() }, uLen: { value: .9 }, uN: { value: 48 } }, vertexShader: QUAD_VS, depthTest: false, depthWrite: false,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uSun; uniform float uLen, uN; varying vec2 vUv;
+    void main(){ vec2 dl = (vUv - uSun) * uLen / uN; vec2 uv = vUv; vec3 s = vec3(0.0); float w = 1.0, tw_ = 0.0;
+      for (int i = 0; i < 48; i++) { if (float(i) >= uN) break; s += texture2D(tDiffuse, uv).rgb * w; tw_ += w; w *= .955; uv -= dl; }
+      gl_FragColor = vec4(s / tw_, 1.0); }` });
+const GFX_RAYADD = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uC: { value: new THREE.Color() }, uK: { value: 0 } }, vertexShader: QUAD_VS, depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 uC; uniform float uK; varying vec2 vUv;
+    void main(){ vec3 r = texture2D(tDiffuse, vUv).rgb; float l = dot(r, vec3(.3, .5, .2)); gl_FragColor = vec4(uC * l * uK, 1.0); }` });
+const _sunS = new V3(); let GFX_RAYK = 0;   // (how strong the beams were this frame: the pollen gathers in them)
+// after the scene is drawn and before the glow: the beams, if the sun is in front of you
+function gfxRays(onMap) {
+  GFX_RAYK = 0; if (onMap) return;
+  if (!gfxOn('rays') || !ENV) return; const P_ = gfxPlace(), k0 = P_.rays ?? 0; if (k0 <= 0) return;
+  _sunS.copy(SUN_DIR).multiplyScalar(800).add(camera.position).project(camera); const fw = camera.getWorldDirection(_rT).dot(SUN_DIR);
+  if (fw <= 0) return; const sx = _sunS.x * .5 + .5, sy = _sunS.y * .5 + .5, off = Math.max(Math.abs(_sunS.x), Math.abs(_sunS.y)), k = k0 * clamp((1.9 - off) / .8, 0, 1) * clamp(fw * 3, 0, 1) * (1 + (GFX_HF.value.x > 0 ? .25 : 0));
+  if (k <= .001) return;
+  const dv = COARSE ? 8 : 4, w = Math.max(8, RW / dv | 0), h = Math.max(8, RH / dv | 0); if (GFX_RAYA.width !== w || GFX_RAYA.height !== h) { GFX_RAYA.setSize(w, h); GFX_RAYB.setSize(w, h); }
+  GFX_RAYMASK.uniforms.tDiffuse.value = rt.texture; GFX_RAYMASK.uniforms.uSun.value.set(sx, sy); GFX_RAYMASK.uniforms.uAsp.value = RW / RH; quadPass(GFX_RAYMASK, GFX_RAYA);
+  GFX_RAYBLUR.uniforms.tDiffuse.value = GFX_RAYA.texture; GFX_RAYBLUR.uniforms.uSun.value.set(sx, sy); GFX_RAYBLUR.uniforms.uN.value = COARSE ? 24 : 48; quadPass(GFX_RAYBLUR, GFX_RAYB);
+  GFX_RAYADD.uniforms.tDiffuse.value = GFX_RAYB.texture; GFX_RAYADD.uniforms.uC.value.setHex(ENV.sun[0]); GFX_RAYADD.uniforms.uK.value = k;
+  const ac = renderer.autoClear; renderer.autoClear = false; quadPass(GFX_RAYADD, rt); renderer.autoClear = ac;   // (added onto the picture, not over it)
+  GFX_RAYK = k;
+}
+// ---- every frame: dust as you land, heavy foes' steps and falls, spray in the sun at the foot of the falls and round the rocks, pollen in the beams ----
+const GFX_PS = { ground: true, air: 0 }, _gP = new V3(), _gQ = new V3();
+function gfxParticles(dt) {
+  if (!gfxOn('hitLights') || state !== 'play' || !LV) { GFX_PS.ground = true; return; }
+  if (P.ground && !GFX_PS.ground && GFX_PS.air > .35) gfxDust(P.s, P.x, P.y, 10 + Math.min(10, GFX_PS.air * 8) | 0, 1 + Math.min(.6, GFX_PS.air * .3));
+  GFX_PS.ground = P.ground; GFX_PS.air = P.ground ? 0 : GFX_PS.air + dt;
+  if (khOn()) for (const u of URUKS) { const K = UK_KINDS[u.kind]; if (!K || !K.heavy) continue; if (!u.gfxP) { u.gfxP = [u.s, u.x]; u.gfxW = 0; }
+    const d = Math.hypot(u.s - u.gfxP[0], u.x - u.gfxP[1]); u.gfxP[0] = u.s; u.gfxP[1] = u.x; if (d < 2) u.gfxW += d; if (u.gfxW > 1.8) { u.gfxW = 0; gfxDust(u.s, u.x, u.y, 6, 1.3); }
+    if (u.dead && !u.gfxDead) { u.gfxDead = 1; gfxDust(u.s, u.x, u.y, 22, 1.8); } }
+  const P_ = gfxPlace(), sun = GFX_G2.sunC.value;
+  if (P_.spray) for (const [s, x, y, r, k = 1] of P_.spray()) if (Math.random() < dt * 16 * k * (COARSE ? .5 : 1)) { const a = rand(0, TAU), q = tw(s + Math.cos(a) * r * rand(.2, 1), x + Math.sin(a) * r * rand(.2, 1), y + rand(0, 1.5), _gP);
+    const lit = clamp(Math.cos(a) * SUN_DIR.z + Math.sin(a) * -SUN_DIR.x, 0, 1), c0 = [lerp(.9, Math.min(1, sun.r), lit), lerp(.97, Math.min(1, sun.g * .95), lit), lerp(1, Math.min(1, sun.b * .8), lit)];
+    fx.spawn(q.x, q.y, q.z, rand(-.6, .6), rand(.5, 1.6), rand(-.6, .6), rand(1.2, 2.2), rand(.5, .9), rand(1.4, 2.4), c0, [.5, .6, .62], -.15, .5); }
+  if (GFX_RAYK > .02 && Math.random() < dt * 60 * GFX_RAYK) { _gQ.copy(SUN_DIR).multiplyScalar(rand(4, 16)).add(camera.position); _gQ.x += rand(-5, 5); _gQ.y += rand(-3, 2); _gQ.z += rand(-5, 5);
+    fx.spawn(_gQ.x, _gQ.y, _gQ.z, rand(-.15, .15), rand(-.05, .1), rand(-.15, .15), rand(2, 3.4), rand(.05, .09), .02, [1, .92, .6], [1, .8, .4], 0, .1); }
 }

@@ -262,7 +262,7 @@ function buildNargothrond(L, TH) {
     for (let i = 0; i <= n; i++) { const u = i / n, p = crv.getPointAt(u), t = crv.getTangentAt(u); const hw_ = hw + 1.3 * ngSS(len - 15, len - 5, u * len); for (let a = 0; a <= A; a++) { const w = (a / A - .5) * 2 * hw_, s = p.x - t.z * w, x = p.z + t.x * w, q = tw(s, x, Math.max(at(s, x), at(s + .3, x), at(s - .3, x), at(s, x + .3), at(s, x - .3), at(p.x, p.z) - .3) + .1); pos.push(q.x, q.y, q.z); uv.push((w + hw_) / 3, u * len / 3); } }   /* (wider up the ramp to the bridge, over all of it) */
     for (let i = 0; i < n; i++) for (let a = 0; a < A; a++) { const k = i * (A + 1) + a; idx.push(k, k + A + 1, k + 1, k + 1, k + A + 1, k + A + 2); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const rm = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, side: THREE.DoubleSide, flags: true }); rm.polygonOffset = true; rm.polygonOffsetFactor = -2; rm.polygonOffsetUnits = -4;
+    const rm = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, side: THREE.DoubleSide });   /* (no flags: laid in rings they swirl) */ rm.polygonOffset = true; rm.polygonOffsetFactor = -2; rm.polygonOffsetUnits = -4;
     const m = new THREE.Mesh(geo, rm); m.receiveShadow = true; m.userData.keep = true; scene.add(m); }
   // --- beyond the level: the mountain, the gorge and the valley (ngFar), out to the haze; the Narog's water under all of it
   { const co = []; for (let c = 0, st = 4; c < 1000; ) { co.push(c); if (c < 100) c += 4; else { c += st; st = Math.min(48, st * 1.1 + .5); } }

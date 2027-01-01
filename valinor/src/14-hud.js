@@ -93,7 +93,8 @@ function updateLights() {
   if (LV.glows) { tw(P.s, P.x, P.y, _g); for (const g of LV.glows) { const dd = g.p.distanceTo(_g); if (dd < 34 || g.pri !== undefined) cands.push({ p: g.p, c: g.c, i: g.i * (.94 + .06 * Math.sin(T * 3 + g.p.x)), sc: g.pri ?? dd * .3 }); } }
   if (LV.fall && KH.boss && KH.boss.m.root.visible) cands.push({ p: tw(KH.boss.s, KH.boss.x, KH.boss.y + 7), c: 0xffa060, i: 11, sc: -3 });
   cands.sort((a, b) => a.sc - b.sc);
-  plights.forEach((l, i) => { const c = cands[i]; if (c) { l.position.copy(c.p); l.color.setHex(c.c); l.intensity = c.i; } else l.intensity = 0; });
+  if (gfxOn("hitLights")) { gfxLights(cands, 1 / 60); return; }   // (src/60-graphics.js: 6 lights that fade between things)
+  plights.forEach((l, i) => { const c = i < 4 && cands[i]; if (c) { l.position.copy(c.p); l.color.setHex(c.c); l.intensity = c.i; } else l.intensity = 0; });
 }
 
 // =====================================================================

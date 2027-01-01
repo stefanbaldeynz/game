@@ -622,7 +622,7 @@ function vfxDust(s, x, y, sc = 1) {
   for (let i = 0; i < 8; i++) vfx({ tex: 'flare', p: p.clone().add(vRand(.6 * sc)), v: vRand(1.5 * sc, .3), life: rand(.6, 1), s0: .8 * sc, s1: 2.2 * sc, c0: 0xd8c8a0, c1: 0x6a5a40, a: .35 });
   for (let i = 0; i < 12 * sc; i++) vfx({ tex: 'flare', p, v: vRand(rand(4, 8) * sc, .9), life: rand(.5, .8), s0: .2, s1: .1, c0: 0xc0a880, c1: 0x504030, a: .8, grav: 18 });
 }
-function vfxDark(p, sc = 1) {
+function vfxDark(p, sc = 1) { gfxFlash(p, GFX_LC.dark, 2 * sc);
   vfx({ tex: 'flare', p, life: .35, s0: .6 * sc, s1: 3 * sc, c0: 0xd0a0ff, c1: 0x300050, ease: 1 });
   vfx({ tex: 'ring', p, life: .4, s0: .4, s1: 3 * sc, c0: 0xa060ff, c1: 0x200040, ease: 1 });
   for (let i = 0; i < 14; i++) vfx({ tex: 'flare', p, v: vRand(rand(2, 5) * sc, 1), life: rand(.4, .8), s0: .4, s1: .1, c0: 0xc080ff, c1: 0x200030, drag: 1.5 });

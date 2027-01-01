@@ -30,6 +30,7 @@ function step(dt, noRender) {
     if (AOFF.includes('sh')) renderer.shadowMap.enabled = false;
     gfxFrame(dt, onMap);   // (src/60-graphics.js)
     renderer.setRenderTarget(rt); renderer.render(onMap ? mapScene : scene, onMap ? mapCam : camera);
+    if (!RETRO) gfxRays(onMap);   // (the sunbeams, onto the picture before its glow: src/60-graphics.js)
     if (!RETRO && !AOFF.includes('bloom')) {
       post.uniforms.uBloomK.value = onMap ? .3 : ENV_BLOOM;
       brightMat.uniforms.tDiffuse.value = rt.texture; quadPass(brightMat, bloomA);
