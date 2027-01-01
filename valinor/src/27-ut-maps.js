@@ -503,20 +503,23 @@ function buildHelms(L, TH) {
   const armyM = lam(0x121216), helmM = lam(0x2a2a30, { emissive: 0x050508 });
   { const imB = instanced(GEO_BOX, armyM, bodies), imH = instanced(GEO.sph, helmM, heads), imP = instanced(GEO.cyl, armyM, pikes); imB.userData.noCast = imH.userData.noCast = imP.userData.noCast = true; armyModels(bodies, imB, imH, imP, b => Math.hypot(b[0] - tw(0, 0, 0).x, b[2] - tw(0, 0, 0).z)); }
   for (const p of torches) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.fire, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); sp.position.copy(p); sp.scale.set(.6, 1, 1); scene.add(sp); torchSprites.push(sp); const gl = glowSprite(0xff7a2a, 2.6, .35); gl.position.copy(p); scene.add(gl); }
-  // rain, falling round wherever the camera is
-  { const n = 2600, pos = new Float32Array(n * 6), geo = new THREE.BufferGeometry();
-    for (let i = 0; i < n; i++) { const x = rand(-30, 30), y = rand(-4, 26), z = rand(-30, 30); pos.set([x, y, z, x - .15, y - .9, z + .05], i * 6); }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const rain = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xa8bcd8, transparent: true, opacity: .32, depthWrite: false }));
-    rain.frustumCulled = false; rain.visible = false; rain.userData.keep = true; scene.add(rain); TH.rain = rain;
-  }
+  helmsRain(TH);
   bakeScenery(scene.children.slice(first));
+}
+// rain, falling round wherever the camera is (made with the storm's scenery, or when the Deeping Wall first wants it: by day Helm's Deep has none)
+function helmsRain(TH) {
+  const n = 2600, pos = new Float32Array(n * 6), geo = new THREE.BufferGeometry();
+  for (let i = 0; i < n; i++) { const x = rand(-30, 30), y = rand(-4, 26), z = rand(-30, 30); pos.set([x, y, z, x - .15, y - .9, z + .05], i * 6); }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const rain = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xa8bcd8, transparent: true, opacity: .32, depthWrite: false }));
+  rain.frustumCulled = false; rain.visible = false; rain.userData.keep = true; scene.add(rain); TH.rain = rain;
 }
 function nearOf(path, s, x, r) { for (let i = 0; i < path.length; i += 8) if (Math.hypot(s - path[i][0], x - path[i][1]) < r) return true; return false; }
 // each frame at Helm's Deep: the rain, fire flickering in the breach
 function updateHelms(dt) {
   const H = THEMES.helms, on = !!(LV && (LV.theme === 'helms' || LV.deeping)) && state !== 'map' && state !== 'title';
   if (FIRE) FIRE.update(dt);
+  if (on && !H.rain) helmsRain(H);
   if (H.rain) H.rain.visible = on; if (!on) return;
   const pos = H.rain.geometry.attributes.position, a = pos.array;
   for (let i = 0; i < a.length; i += 6) { a[i + 1] -= 30 * dt; a[i] -= 5 * dt; a[i + 4] -= 30 * dt; a[i + 3] -= 5 * dt; if (a[i + 1] < -4) { const x = rand(-30, 30), z = rand(-30, 30), y = 26; a.set([x, y, z, x - .15, y - .9, z + .05], i); } }

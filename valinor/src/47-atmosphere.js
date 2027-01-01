@@ -11,7 +11,7 @@ const ATMOS = {
   mt: ['dust', 'birds'], citadel: ['dust', 'birds'], shirekh: ['pollen', 'leaves', 'birds'], rivkh: ['pollen', 'leaves', 'birds', 'mist'], ford: ['pollen', 'birds', 'mist'],
   watcher: ['fireflies', 'mist'], minekh: ['dust', 'drips'], balin: ['dust', 'drips'], khazad: ['dust', 'embers'], hoard: ['gold', 'dust'], erebor: ['dust', 'birds'],
   mordorkh: ['ash', 'embers'], doom: ['ash', 'embers'], ungol: ['ash', 'mist'], ungolrun: ['ash'], weathertop: ['wind', 'mist'], bree: ['leaves', 'mist', 'birds'],
-  mirkwood: ['fireflies', 'mist', 'leavesDark'], helms: ['mist'], deeping: ['mist'], isen: ['ash', 'embers'], osg: ['ash', 'mist', 'birdsDark'], arena: ['dust'], eaglelv: ['birds'],
+  mirkwood: ['fireflies', 'mist', 'leavesDark'], helms: ['mist'], helmsday: ['pollen', 'birds'], deeping: ['mist'], isen: ['ash', 'embers'], osg: ['ash', 'mist', 'birdsDark'], arena: ['dust'], eaglelv: ['birds'],
 };
 const ATMOS_BEL = {
   tolsirion: ['pollen', 'birds', 'mist'], vinyamar: ['gulls', 'pollen', 'seaHaze'], hithlum: ['snow', 'birds'], angband: ['ash', 'embers'], himring: ['wind', 'birds'],
