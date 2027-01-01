@@ -211,6 +211,7 @@ function ngPineGeo(tiers, seg) {
 //     high west rocks, ivy hanging off the terraces, the Narog foaming round the bridge, a fall with its mist, lanterns, the wooded valley beyond
 function buildNargothrond(L, TH) {
   const Y = L.layout, T_ = L.terrain, first = scene.children.length, at = (s, x) => terrainAt(s, x, true), B = Y.blocks, PI = Math.PI, sky = TH.env, W = T_.w, C = T_.cx;
+  const GB = gfxGroundBreak(T_, { soft: ["g"], way: ["r", "p", "s"], bank: y => y > NG.WATER - 1.5 && y < NG.WATER + 1.6 });   // (the meadow and the banks a little uneven, never where you walk: src/60-graphics.js)
   const NGT = TH.ng = { ivy: null, falls: null, river: null, sprays: [], mists: [], wet: [] };   /* (wet: pillars standing in the river, for their foam) */
   ngTextures();
   // the looks: honey stone in three tones (sunlit trim, the main stone, the undersides), the pale rock, the moss, the facade in the cave's shade
@@ -223,12 +224,12 @@ function buildNargothrond(L, TH) {
   const ivy = [], merl = [], balu = [], mossRuns = [], mossMounds = [], wallFeet = [];   // (where ivy hangs: [s, x, top, length, facing, width]; the merlons [s, x, y, facing, size] and balusters [s, x, y], each drawn as one batch; moss along the walls' tops and in cushions at their feet, bushes at their feet)
   // (the trees are Nargothrond's own, round and lush as in the painting: UT2004's sparse ones are never used here)
   // --- the ground: moss on the level tops, the pale rock where it's steep (slopeGround), lawn in the courtyard, the west cliff warmer in the low sun
-  { let vi = 0; groundMesh(T_, TX.ngMoss, (k) => { const x = C - vi % W; vi++;
+  { let vi = 0; const gm_ = groundMesh(T_, TX.ngMoss, (k) => { const x = C - vi % W; vi++;
       if (k === 'w') return [.35, .45, .42]; /* (the road's ground as the meadow's: its paving is laid over it, below) */ if (k === 'p' || k === 's') return [1.2, 1.1, .95]; if (k === 'l') return [1.05, 1.22, .86];
-      const warm = clamp((-40 - x) / 14, 0, 1); return k === "g" ? (x > 60 ? [.62, .76, .68] : [.9, .96, .86]) : [1 + .12 * warm, 1 + .04 * warm, .95]; }, 6, t => slopeGround(t, TX.ngRock, 1 / 12)); }
+      const warm = clamp((-40 - x) / 14, 0, 1); return k === "g" ? (x > 60 ? [.62, .76, .68] : [.9, .96, .86]) : [1 + .12 * warm, 1 + .04 * warm, .95]; }, 6, t => slopeGround(t, TX.ngRock, 1 / 12)); gfxGroundTint(gm_, T_, GB); }
   // --- the paving, laid in courses that follow each way and court, never square by square: ribbons along the ways (the flags running along them),
   //     rings round the round court and across each tier following its curve, paths over the courtyard's lawn; mossy where it meets the grass
-  const paveM = (() => { const m = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, vc: true, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })();   /* (drawn in front of the ground under it, so the two never flicker) */
+  const paveM = (() => { const m = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, vc: true, side: THREE.DoubleSide, flags: true }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })();   /* (drawn in front of the ground under it, so the two never flicker) */
   const mossyC = new THREE.Color(0x9ab070), paleC = new THREE.Color(0xffffff);
   const paveGrid = V => { const pos = [], uv = [], col = [], idx = [], id = V.map(r => r ? r.map(() => -1) : null); let n = 0;   // (V[row][col] = [s, x, y, u, v, mossiness] or a null row)
     V.forEach((r, i) => r && r.forEach((p, j) => { const q = tw(p[0], p[1], p[2]); pos.push(q.x, q.y, q.z); uv.push(p[3], p[4]); const c = paleC.clone().lerp(mossyC, p[5]); col.push(c.r, c.g, c.b); id[i][j] = n++; }));
@@ -261,7 +262,7 @@ function buildNargothrond(L, TH) {
     for (let i = 0; i <= n; i++) { const u = i / n, p = crv.getPointAt(u), t = crv.getTangentAt(u); const hw_ = hw + 1.3 * ngSS(len - 15, len - 5, u * len); for (let a = 0; a <= A; a++) { const w = (a / A - .5) * 2 * hw_, s = p.x - t.z * w, x = p.z + t.x * w, q = tw(s, x, Math.max(at(s, x), at(s + .3, x), at(s - .3, x), at(s, x + .3), at(s, x - .3), at(p.x, p.z) - .3) + .1); pos.push(q.x, q.y, q.z); uv.push((w + hw_) / 3, u * len / 3); } }   /* (wider up the ramp to the bridge, over all of it) */
     for (let i = 0; i < n; i++) for (let a = 0; a < A; a++) { const k = i * (A + 1) + a; idx.push(k, k + A + 1, k + 1, k + 1, k + A + 1, k + A + 2); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const rm = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, side: THREE.DoubleSide }); rm.polygonOffset = true; rm.polygonOffsetFactor = -2; rm.polygonOffsetUnits = -4;
+    const rm = surf(TX.hdPlate || TX.ngStone, { sky, color: 0xe4dccc, rough: .8, bump: 1.2, env: .1, side: THREE.DoubleSide, flags: true }); rm.polygonOffset = true; rm.polygonOffsetFactor = -2; rm.polygonOffsetUnits = -4;
     const m = new THREE.Mesh(geo, rm); m.receiveShadow = true; m.userData.keep = true; scene.add(m); }
   // --- beyond the level: the mountain, the gorge and the valley (ngFar), out to the haze; the Narog's water under all of it
   { const co = []; for (let c = 0, st = 4; c < 1000; ) { co.push(c); if (c < 100) c += 4; else { c += st; st = Math.min(48, st * 1.1 + .5); } }
@@ -572,6 +573,7 @@ function buildNargothrond(L, TH) {
       const pool = (r, sp, op) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2), ps1(new THREE.MeshBasicMaterial({ map: TX.ngFoamRing, color: 0xf8ffff, transparent: true, opacity: op, depthWrite: false }))); tw(rim - 2.2, fx0, NG.WATER + .07 + sp * .01, m.position); m.userData.keep = true; scene.add(m); return [m, sp]; };
       NGT.pools = [pool(4.6, .12, .85), pool(6.4, -.07, .45)];
       NGT.sprays.push([rim - 1.5, fx0, 2.2]); NGT.mists.push([rim - 1.8, fx0]); glow(rim - 1.5, fx0, NG.WATER + 1.2, 0xffffff, 7, .35); } }
+  gfxPebbles(T_, GB, { walls: wallFeet, rocks: rockFeet, free: (s, x) => !ngPad(s, x), at, rock: TX.ngRock, moss: TX.ngMoss, n: 1500 });   // (src/60-graphics.js)
   // (what hangs on a wall goes into the scene itself first: baking merges the wall away, and a piece alone in its looks would go with it)
   for (const o of scene.children.slice(first)) if (o.isMesh && o.children.length) { o.updateMatrixWorld(true); [...o.children].forEach(c => scene.attach(c)); }
   bakeScenery(scene.children.slice(first));

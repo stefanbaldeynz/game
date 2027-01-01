@@ -10,7 +10,8 @@ const GFX = { sky: 1, hfog: 1, detail: 1, ao: 1, farShadow: 1, reflect: 1, hitLi
 const gfxOn = k => !RETRO && !!GFX[k];
 const GFX_DBG = !!new URLSearchParams(location.search).get('gfxdbg');   // (&gfxdbg=1: logs what the features did, for testing)
 // what each place wants, by its theme (the rest get the defaults): clouds (0 none .. 1 overcast), fog: [floor, how fast it thins with height, strength]
-const GFX_PLACE = { bel_nargo: { clouds: .62, fog: [0, 25, .36] } };
+const GFX_PLACE = { bel_nargo: { clouds: .62, fog: [0, 25, .36],
+  wet: () => { const N_ = THEMES.bel_nargo.ng; if (!N_) return null; const spots = N_.sprays.map(([s, x]) => [s, x, NG.WATER + 1, 10]); if (N_.yardFx) spots.unshift([N_.yardFx[0], N_.yardFx[1], N_.yardFx[2] - 2.5, 3.6]);   /* (the basin, under the spout) */ return { y: NG.WATER, band: 2, spots }; } } };   // (wet: the Narog's edge, the foot of the fall, the fountain's basin)
 const GFX_DEF = { clouds: .3, fog: null };
 const gfxPlace = () => Object.assign({}, GFX_DEF, LV && GFX_PLACE[LV.theme]);
 
@@ -102,7 +103,7 @@ function gfxEnv(e) {
   else { skyMesh.material = GFX_SKY_OLD; gfxSwapEnv(e, null); }
   const f = gfxOn('sky') && gfxOn('hfog') && !COARSE && P_.fog, hv = GFX_HF.value;
   hv.x = f ? f[2] : 0; if (f) { hv.y = f[0] + Y0; hv.z = f[1]; const hc = new THREE.Color(e.fogC).lerp(new THREE.Color(e.sky[2]), .3).multiplyScalar(1.25);   /* (a clear sea-green haze, never grey) */ Object.assign(GFX_HFC.value, { x: hc.r, y: hc.g, z: hc.b }); }
-  gfxWaterSky(e);
+  gfxWaterSky(e); gfxWetSet(P_);
 }
 // the water's sky colour at a low angle (Nargothrond's river): today's pale sheen, or the place's own horizon and sun
 const GFX_WATER = { skyW: { value: new THREE.Color(.8, .94, .98) }, sunW: { value: new THREE.Color(0, 0, 0) }, sunD: { value: new V3(0, 1, 0) } };
@@ -117,7 +118,7 @@ function gfxWaterSky(e) {
 function gfxFrame(dt, onMap) {
   const sk = gfxOn('sky') && !onMap;
   if (GFX_SKY_OLD) { skyMesh.material = sk ? GFX_SKY : GFX_SKY_OLD; if (GFX_DAY) clouds.visible = GFX_CLOUDS_OLD && !sk; }
-  GFX_SKY.uniforms.uT.value += dt || 0;
+  GFX_SKY.uniforms.uT.value += dt || 0; GFX_G2.on.value = gfxOn('detail') ? 1 : 0;
 }
 
 // ---- measuring (testing): &gfxprof=400 draws that many frames where you stand, with the features switched on and off in turn (&gfxab=sky,hfog:
@@ -135,4 +136,163 @@ function gfxProf(n, ab) {
   set(on);
   const dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '?', a = med(T_.on), b = med(T_.off);
   console.log(`GFXPROF ${LV ? LV.name : '-'} [${keys.join(',')}] on ${a.toFixed(2)} ms, off ${b.toFixed(2)} ms: costs ${(a - b).toFixed(2)} ms a frame (logic ${tl.toFixed(2)}); draw calls ${C_.on[0]} against ${C_.off[0]} (${((C_.on[0] / C_.off[0] - 1) * 100).toFixed(0)}%), triangles ${C_.on[1]} against ${C_.off[1]}; ${RW}x${RH} on ${gpu}`);
+}
+
+// =====================================================================
+//  G2 surfaces: a fine detail normal map on stone close to the camera; roughness from each picture's own light and dark (worn faces smoother,
+//  joints rougher); stone by the water shining wet; the meadow's ground broken up; pebbles along the path edges, at wall and rock feet and on the
+//  river's banks; paving flags that read as separate stones (each its own tilt and tone, a dark rough joint between)
+// =====================================================================
+const GFX_G2 = { on: { value: 1 }, detN: { value: null }, wetP: { value: new THREE.Vector4(0, 2, 0, 0) }, wetS: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) },
+  sunD: { value: new V3(0, 1, 0) }, sunC: { value: new THREE.Color() } };
+// pictures that get no detail grain: wood, thatch, roofs, leaves, grass, metal
+const GFX_NODET = new Set(); let GFX_NODET_OK = false;
+function gfxNoDetail(tex) { if (!GFX_NODET_OK) { GFX_NODET_OK = true; for (const k of ['wood', 'sThatch', 'leaf', 'sPlank', 'rrWood', 'rrCrate', 'rrBarrel', 'planks', 'gold', 'arRope', 'rrPlate', 'lush', 'meadow', 'roof', 'thatch', 'grass', 'water']) if (TX[k]) GFX_NODET.add(TX[k]); } return GFX_NODET.has(tex); }
+// the detail picture: grain, cracks and chips in a tile that repeats, as a normal map (made once)
+function gfxDetailTex() {
+  if (GFX_G2.detN.value) return GFX_G2.detN.value;
+  const N = 256, H = new Float32Array(N * N); let sd = 20270101; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, wr = v => (Math.round(v) % N + N) % N;
+  const vn = p => { const L = Float32Array.from({ length: p * p }, r), sm = t => t * t * (3 - 2 * t), a = (i, j) => L[((j % p) + p) % p * p + ((i % p) + p) % p];
+    return (x, y) => { const fx = x / N * p, fy = y / N * p, i = Math.floor(fx), j = Math.floor(fy), u = sm(fx - i), v = sm(fy - j); return lerp(lerp(a(i, j), a(i + 1, j), u), lerp(a(i, j + 1), a(i + 1, j + 1), u), v); }; };
+  const o1 = vn(8), o2 = vn(16), o3 = vn(32), o4 = vn(64);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) H[y * N + x] = o1(x, y) * .34 + o2(x, y) * .24 + o3(x, y) * .18 + o4(x, y) * .12 + r() * .08;
+  for (let c = 0; c < 16; c++) { let x = r() * N, y = r() * N, a = r() * TAU; const n = 30 + r() * 70 | 0, d = .16 + r() * .18; for (let k = 0; k < n; k++) { a += (r() - .5) * .8; x += Math.cos(a); y += Math.sin(a); H[wr(y) * N + wr(x)] -= d; H[wr(y) * N + wr(x + 1)] -= d * .4; } }   // (cracks)
+  for (let c = 0; c < 44; c++) { const cx = r() * N, cy = r() * N, rr = 1.5 + r() * 3.5, d = .1 + r() * .14; for (let yy = -6; yy <= 6; yy++) for (let xx = -6; xx <= 6; xx++) { const q = Math.hypot(xx, yy) / rr; if (q < 1) H[wr(cy + yy) * N + wr(cx + xx)] -= d * (1 - q * q); } }   // (chips)
+  const cv = mkCanvas(N, N, g => { const im = g.createImageData(N, N); for (let i = 0; i < N * N; i++) { const v = clamp(H[i], 0, 1) * 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); });
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; worldTex(t);
+  const n = normalFrom(t, 3.2); n.wrapS = n.wrapT = THREE.RepeatWrapping; worldTex(n); return GFX_G2.detN.value = n;
+}
+// a picture's mean brightness and how much it spreads: roughness follows its light and dark, about .15 either way round the material's own
+const GFX_LUM = new Map();
+function roughFrom(tex) {
+  const c = tex && tex.image; if (!c || !c.getContext) return [.5, 0]; if (GFX_LUM.has(c)) return GFX_LUM.get(c);
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0, s2 = 0, n = 0;
+  for (let i = 0; i < d.length; i += 16) { const l = (d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114) / 255; s += l; s2 += l * l; n++; }
+  const m = s / n, sd = Math.sqrt(Math.max(1e-6, s2 / n - m * m)), v = [m, .15 / (2 * sd)]; GFX_LUM.set(c, v); return v;
+}
+// paving: each flag of a picture found (the pale stones between its dark joints, wrapping round its edges), given its own tilt (r, g) and tone (b); alpha 0 on the joints
+const GFX_FLAGT = new Map();
+function gfxFlagsFrom(tex) {
+  const c = tex.image; if (GFX_FLAGT.has(c)) return GFX_FLAGT.get(c);
+  const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, L = new Float32Array(w * h), B = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) L[i] = (d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114) / 255;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let t = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) t += L[((y + j + h) % h) * w + (x + i + w) % w]; B[y * w + x] = t / 9; }
+  // the joints: darker than the cut that best splits the picture's light and dark in two (Otsu's)
+  const hist = new Float32Array(256); for (const v of B) hist[clamp(v * 255 | 0, 0, 255)]++;
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i]; let wB = 0, sB = 0, best = 0, cut = 128;
+  for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = w * h - wB; if (!wF) break; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF); if (v > best) { best = v; cut = i; } }
+  const J = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) J[i] = B[i] * 255 < cut - 10 ? 1 : 0;   // (a little darker than the cut: the joint itself, not the shaded foot of each flag)
+  const id = new Int32Array(w * h).fill(-1), vals = [], st = []; let nid = 0; let s0 = 7; const r = () => (s0 = s0 * 16807 % 2147483647) / 2147483647;
+  for (let i0 = 0; i0 < w * h; i0++) { if (J[i0] || id[i0] !== -1) continue; const cells = []; st.push(i0); id[i0] = nid;
+    while (st.length) { const i = st.pop(); cells.push(i); const x = i % w, y = i / w | 0; for (const q of [y * w + (x + 1) % w, y * w + (x - 1 + w) % w, ((y + 1) % h) * w + x, ((y - 1 + h) % h) * w + x]) if (!J[q] && id[q] === -1) { id[q] = nid; st.push(q); } }
+    if (cells.length < 60) { for (const i of cells) { J[i] = 1; id[i] = -2; } continue; }   /* (specks of grit go with the joints) */ vals.push([r(), r(), r()]); nid++; }
+  const cv = mkCanvas(w, h, g => { const im = g.createImageData(w, h); for (let i = 0; i < w * h; i++) { const v = id[i] >= 0 ? vals[id[i]] : [.5, .5, .5]; im.data[i * 4] = v[0] * 255; im.data[i * 4 + 1] = v[1] * 255; im.data[i * 4 + 2] = v[2] * 255; im.data[i * 4 + 3] = J[i] ? 0 : 255; } g.putImageData(im, 0, 0); });
+  const t = texLike(tex, cv); t.premultiplyAlpha = false; worldTex(t); if (GFX_DBG) console.log(`GFX flags: ${nid} flags found in a ${w}x${h} picture (joints darker than ${cut})`);
+  GFX_FLAGT.set(c, t); return t;
+}
+// where stone is wet: below a height over the water, and round a few spots (the foot of a fall, a fountain's basin); strength 0 everywhere else
+const GFX_WET_GLSL = `uniform vec4 gfxWetP; uniform vec4 gfxWetS[6]; uniform float gfxOnG2;
+  float gfxWetAt(vec3 p){ if (gfxWetP.z * gfxOnG2 <= 0.0) return 0.0; float w = 1.0 - smoothstep(gfxWetP.x + gfxWetP.y * .35, gfxWetP.x + gfxWetP.y, p.y);
+    for (int i = 0; i < 6; i++) { vec4 s = gfxWetS[i]; if (s.w > 0.0) w = max(w, 1.0 - smoothstep(s.w * .5, s.w, distance(p, s.xyz))); }
+    return w * gfxWetP.z * gfxOnG2; }\n`;
+// into surf()'s shader (from its onBeforeCompile): the detail grain, the roughness from the picture, the flags, the wet
+function gfxSurfCompile(sh, tex, o) {
+  if (RETRO) return;
+  const det = COARSE ? 0 : o.detail ?? (gfxNoDetail(tex) ? 0 : .5), [lm, lg] = roughFrom(tex), flags = !!o.flags;
+  if (det > 0) gfxDetailTex();
+  Object.assign(sh.uniforms, { gfxDet: { value: new THREE.Vector4(det, o.detailScale || 5, 12, 25) }, gfxDetN: GFX_G2.detN, gfxRuf: { value: new THREE.Vector2(lm, lg) }, gfxWetP: GFX_G2.wetP, gfxWetS: GFX_G2.wetS, gfxOnG2: GFX_G2.on });
+  if (flags) sh.uniforms.gfxFlagT = { value: gfxFlagsFrom(tex) };
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 gfxWP;').replace('#include <project_vertex>', `{ vec4 gw = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        gw = instanceMatrix * gw;
+      #endif
+      gfxWP = (modelMatrix * gw).xyz; }
+    #include <project_vertex>`);
+  const nrm = THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;
+      { float dk = gfxDet.x * gfxOnG2 * (1.0 - smoothstep(gfxDet.z, gfxDet.w, length(vViewPosition)));
+        if (dk > .001) { vec3 dn = texture2D(gfxDetN, vUv * gfxDet.y).xyz * 2.0 - 1.0; mapN.xy += dn.xy * dk; } }
+      #ifdef GFX_FLAGS
+        mapN.xy += (gfxFl.rg - .5) * .22 * gfxOnG2;
+      #endif`);
+  sh.fragmentShader = (flags ? '#define GFX_FLAGS\n' : '') + sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 gfxWP; uniform vec4 gfxDet; uniform sampler2D gfxDetN; uniform vec2 gfxRuf;\n' + (flags ? 'uniform sampler2D gfxFlagT;\n' : '') + GFX_WET_GLSL)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+      #ifdef GFX_FLAGS
+        vec4 gfxFl = texture2D(gfxFlagT, vUv); float gfxJt = (1.0 - gfxFl.a) * gfxOnG2; diffuseColor.rgb *= mix(1.0, .9 + .2 * gfxFl.b, gfxOnG2) * (1.0 - gfxJt * .14);
+      #endif`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      #ifdef USE_MAP
+        roughnessFactor = clamp(roughnessFactor + clamp((gfxRuf.x - dot(texture2D(map, vUv).rgb, vec3(.299, .587, .114))) * gfxRuf.y, -.15, .15) * gfxOnG2, .04, 1.0);   /* (the picture read again: some looks replace how it is laid on) */
+      #endif
+      #ifdef GFX_FLAGS
+        roughnessFactor = mix(roughnessFactor, 1.0, gfxJt * .7);
+      #endif
+      float gfxWk = gfxWetAt(gfxWP); roughnessFactor = mix(roughnessFactor, .12, gfxWk); diffuseColor.rgb *= 1.0 - gfxWk * .3;`)
+    .replace('#include <normal_fragment_maps>', nrm);
+}
+// into the plain lit (Lambert) rock and ground, which have no shine of their own: wet, they darken a little and catch the sun and the sky
+function gfxLambertWet(sh, P, N) {
+  if (RETRO) return;
+  Object.assign(sh.uniforms, { gfxWetP: GFX_G2.wetP, gfxWetS: GFX_G2.wetS, gfxOnG2: GFX_G2.on, gfxSunD: GFX_G2.sunD, gfxSunC: GFX_G2.sunC, gfxSkyC: GFX_WATER.skyW });
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 gfxSunD, gfxSunC, gfxSkyC;\n' + GFX_WET_GLSL).replace('#include <envmap_fragment>', `#include <envmap_fragment>
+    { float wk = gfxWetAt(${P}); if (wk > .001) { vec3 wn = normalize(${N}), wv = normalize(cameraPosition - ${P}), wh = normalize(gfxSunD + wv);
+      outgoingLight *= 1.0 - wk * .22; outgoingLight += (gfxSunC * pow(max(dot(wn, wh), 0.0), 70.0) * 1.8 * getShadowMask() + gfxSkyC * pow(1.0 - max(dot(wn, wv), 0.0), 4.0) * .4) * wk; } }`);
+}
+// where a place is wet (Nargothrond: the Narog's edge, the fall's foot, the fountain), as it starts
+function gfxWetSet(P_) {
+  const w = gfxOn('detail') && P_.wet ? P_.wet() : null, u = GFX_G2.wetP.value; u.z = w ? 1 : 0;
+  GFX_G2.sunD.value.copy(SUN_DIR); GFX_G2.sunC.value.copy(moon.color).multiplyScalar(moon.intensity);
+  for (const s of GFX_G2.wetS.value) s.set(0, 0, 0, 0); if (!w) return;
+  u.x = w.y + Y0; u.y = w.band; w.spots.slice(0, 6).forEach(([s, x, y, r], i) => { const q = tw(s, x, y); GFX_G2.wetS.value[i].set(q.x, q.y, q.z, r); });
+  if (GFX_DBG) console.log(`GFX wet: below ${u.x.toFixed(1)} and ${w.spots.length} spots`);
+}
+
+// ---- the ground, made once as the level is built (so &gfx=-detail must be in the address from the start) ----
+// the distance in cells from every cell of the grid to the nearest of some kinds (two passes)
+function gfxDist(T_, is) {
+  const W = T_.w, H = T_.h, D = new Float32Array(W * H); for (let k = 0; k < W * H; k++) D[k] = is(k) ? 0 : 99;
+  for (let pass = 0; pass < 2; pass++) for (let jj = 0; jj < H; jj++) for (let ii = 0; ii < W; ii++) { const j = pass ? H - 1 - jj : jj, i = pass ? W - 1 - ii : ii, k = j * W + i; let v = D[k];
+    for (const [dj, di, c] of pass ? [[1, 0, 1], [0, 1, 1], [1, 1, 1.41], [1, -1, 1.41]] : [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.41], [-1, 1, 1.41]]) { const j2 = j + dj, i2 = i + di; if (j2 >= 0 && i2 >= 0 && j2 < H && i2 < W) v = Math.min(v, D[j2 * W + i2] + c); } D[k] = v; }
+  return D;
+}
+// soft noise over the ground (a few octaves of smooth random, by where it is)
+const gfxHash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+function gfxNoise(s, x) { let t = 0, a = .5, f = 1 / 9; for (let o = 0; o < 3; o++) { const u = s * f, v = x * f, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, su = fu * fu * (3 - 2 * fu), sv = fv * fv * (3 - 2 * fv);
+    t += a * lerp(lerp(gfxHash(i, j), gfxHash(i + 1, j), su), lerp(gfxHash(i, j + 1), gfxHash(i + 1, j + 1), su), sv); a *= .5; f *= 2.3; } return t / .875; }
+// the meadow and the banks a little uneven (about .3 m up and down), never where you walk on a way or a court: o.soft the kinds that get it,
+// o.way the kinds of the ways (the wear lines and the pebbles follow them), o.bank(y) whether a height is the river's bank
+function gfxGroundBreak(T_, o) {
+  if (RETRO || !GFX.detail) return null;
+  const W = T_.w, H = T_.h, hs = T_.hs, g = T_.g, q = T_.sc || 1, soft = k => o.soft.includes(g[k]) || g[k] === 'c' && o.bank(hs[k]);
+  const D = gfxDist(T_, k => !soft(k)), DW = gfxDist(T_, k => o.way.includes(g[k]));
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!soft(k)) continue; const f = clamp((D[k] - 1) / 2, 0, 1); hs[k] += (gfxNoise((T_.cy - j) * q, (T_.cx - i) * q) - .5) * .6 * f; }
+  return { D, DW, soft, o };
+}
+// its colour: soft patches of lighter and darker green, bare earth in the wear lines beside the ways
+function gfxGroundTint(mesh, T_, GB) {
+  if (!GB || !mesh) return; const W = T_.w, H = T_.h, q = T_.sc || 1, col = mesh.geometry.attributes.color;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!GB.soft(k)) continue;
+    const s = (T_.cy - j) * q, x = (T_.cx - i) * q, n = gfxNoise(s * .6 + 40, x * .6 - 17), p = 1 + (n - .5) * .3, dw = GB.DW[k];
+    let r = col.getX(k) * p, gg = col.getY(k) * (p + (n - .5) * .12), b = col.getZ(k) * p;
+    const wear = dw < 3.2 ? clamp(1 - Math.abs(dw - 1.6) / 1.5, 0, 1) * (.55 + .45 * gfxNoise(s * 2.1, x * 2.1)) * .55 : 0;
+    r = lerp(r, r * 1.18, wear); gg = lerp(gg, gg * .84, wear); b = lerp(b, b * .66, wear);
+    col.setXYZ(k, r, gg, b); }
+  col.needsUpdate = true;
+}
+// pebbles and little flat stones in three sizes (.1 to .5 m), one draw each: along the ways' edges, at the foot of walls and rock, on the river's
+// gravel banks; never on a way. o: walls [[s, x, y]], rocks [[s, x, r, y]], free(s, x) (not on a way), at(s, x) the ground, rock, moss, n (about how many)
+function gfxPebbles(T_, GB, o) {
+  if (!GB) return; const W = T_.w, H = T_.h, q = T_.sc || 1, pts = [], add = (s, x, k) => { if (!o.free(s, x)) return; pts.push([s, x, k]); };
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i; if (!GB.soft(k)) continue; const s = (T_.cy - j) * q, x = (T_.cx - i) * q, dw = GB.DW[k], y = T_.hs[k];
+    if (dw > .9 && dw < 2.6 && Math.random() < .85) add(s + rand(-.5, .5) * q, x + rand(-.5, .5) * q, 0);
+    if (GB.o.bank(y) && Math.random() < .6) for (let m = 0; m < 2; m++) add(s + rand(-.5, .5) * q, x + rand(-.5, .5) * q, 1); }
+  for (const [s, x] of o.walls) for (let m = 0; m < 5; m++) { const a = rand(0, TAU), d = rand(.2, .9); add(s + Math.cos(a) * d, x + Math.sin(a) * d, 2); }
+  for (const [s, x, r] of o.rocks) for (let m = 0; m < 7; m++) { const a = rand(0, TAU), d = r * rand(1, 1.15) + rand(0, .6); add(s + Math.cos(a) * d, x + Math.sin(a) * d, 2); }
+  const want = Math.round((o.n || 1500) * (COARSE ? .5 : 1)); while (pts.length > want) pts.splice(Math.random() * pts.length | 0, 1);
+  const geo = sz => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = 1 + (gfxHash(p.getX(i) * 7 + sz, p.getZ(i) * 5) - .5) * .35; p.setXYZ(i, p.getX(i) * v, p.getY(i) * v * .55, p.getZ(i) * v); } g.computeVertexNormals(); return g; };
+  const mat = nkRockMat(o.rock, o.moss, { size: 3, mossSize: 2, moss: .25, vc: false, color: 0xe8e0d0 }), SZ = [[.1, .2], [.2, .34], [.34, .5]], lists = SZ.map(() => []);
+  for (const [s, x, k] of pts) { const u = Math.random(), z = k === 2 ? (u < .4 ? 2 : u < .8 ? 1 : 0) : k === 1 ? (u < .15 ? 2 : u < .55 ? 1 : 0) : (u < .08 ? 2 : u < .4 ? 1 : 0), r = rand(...SZ[z]), y = o.at(s, x), p = tw(s, x, y - r * .22);
+    lists[z].push([p.x, p.y, p.z, r * rand(.8, 1.3), r, r * rand(.8, 1.3), rand(0, TAU)]); }
+  lists.forEach((l, z) => { if (!l.length) return; const im = instanced(geo(z), mat, l); im.receiveShadow = true; im.userData.noCast = true; });
+  if (GFX_DBG) console.log(`GFX pebbles: ${lists.map(l => l.length).join(' + ')}`);
 }
