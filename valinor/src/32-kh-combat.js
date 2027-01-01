@@ -126,6 +126,7 @@ function updateVFX(dt) {
 const vRand = (sp, up = 0) => new V3(rand(-1, 1), rand(-.6, 1) + up, rand(-1, 1)).normalize().multiplyScalar(sp * rand(.5, 1));
 // a blow landing: a white flash, a star, streaks flying out, a shock ring and sparks (a finisher bigger, and gold)
 function vfxImpact(p, fin, col = 0x9ad8ff) {
+  gfxFlash(p, fin ? GFX_LC.fin : GFX_LC.hit, fin ? 2.4 : 1.3); if (fin) gfxSparks(p, 12);   // (the blow lights what's round it: src/60-graphics.js)
   const c = fin ? 0xffd060 : col, k = fin ? 1.5 : 1;
   vfx({ tex: 'flare', p, life: .14, s0: .5 * k, s1: 2.4 * k, c0: 0xffffff, c1: c, ease: 1 });
   vfx({ tex: 'star', p, life: .2, s0: .8 * k, s1: 2 * k, c0: 0xffffff, c1: c, rot: rand(0, TAU), spin: rand(-6, 6) });
@@ -135,6 +136,7 @@ function vfxImpact(p, fin, col = 0x9ad8ff) {
 }
 // fire bursting: a ball of flame, a shock ring along the ground, embers thrown up and falling
 function vfxFireBurst(p, sc = 1) {
+  gfxFlash(p, GFX_LC.fire, 3 * sc);
   vfx({ tex: 'flare', p, life: .3, s0: 1 * sc, s1: 5 * sc, c0: 0xfff4c0, c1: 0xff4a08, ease: 1 });
   vfx({ tex: 'flare', p, life: .5, s0: 2 * sc, s1: 3.6 * sc, c0: 0xff8a20, c1: 0x601000, a: .8 });
   vfx({ tex: 'ring', p, life: .35, s0: .5, s1: 5 * sc, c0: 0xffc060, c1: 0xff3000, ease: 1 });
@@ -149,6 +151,7 @@ function vfxFireTrail(p) {
 // ice: a crystal spinning, frost trailing; shattering into crystals
 function vfxIceTrail(p) { vfx({ tex: 'star', p, v: vRand(1.2), life: .4, s0: .35, s1: .05, c0: 0xffffff, c1: 0x6ab8ff, rot: rand(0, TAU), spin: 4 }); }
 function vfxIceBurst(p) {
+  gfxFlash(p, GFX_LC.ice, 2.2);
   vfx({ tex: 'flare', p, life: .22, s0: .6, s1: 3.2, c0: 0xffffff, c1: 0x8ad0ff, ease: 1 });
   vfx({ tex: 'ring', p, life: .3, s0: .4, s1: 3.4, c0: 0xdff4ff, c1: 0x4a9aff, ease: 1 });
   for (let i = 0; i < 9; i++) vfx({ tex: 'crystal', p, v: vRand(rand(3, 6), .3), life: rand(.45, .7), s0: rand(.5, .9), s1: .1, c0: 0xffffff, c1: 0x6ab8ff, rot: rand(0, TAU), spin: rand(-8, 8), grav: 6, drag: 2 });
@@ -156,6 +159,7 @@ function vfxIceBurst(p) {
 }
 // thunder landing: a column of light, a flash and a ring on the ground, sparks
 function vfxThunder(p, sc = 1) {
+  gfxFlash(p.clone().setY(p.y + 2), GFX_LC.bolt, 3.4 * sc);
   vfx({ tex: 'streak', p: p.clone().setY(p.y + 4 * sc), life: .22, s0: 9 * sc, s1: 7 * sc, sx: .1, c0: 0xeef4ff, c1: 0x5a80ff, a: .8 });
   vfx({ tex: 'flare', p, life: .2, s0: .8, s1: 2.6 * sc, c0: 0xdfe8ff, c1: 0x6a90ff, a: .7, ease: 1 });
   vfx({ tex: 'star', p, life: .25, s0: 1.5 * sc, s1: 3 * sc, c0: 0xffffff, c1: 0xa8c8ff, rot: rand(0, TAU), spin: 3 });
@@ -164,6 +168,7 @@ function vfxThunder(p, sc = 1) {
 }
 // cure: a green-gold bloom, a ring at the feet, leaves and sparkles spiralling up
 function vfxCure(p) {
+  gfxFlash(p.clone().setY(p.y + 1.5), GFX_LC.holy, 2.2);
   vfx({ tex: 'flare', p: p.clone().setY(p.y + 1), life: .5, s0: 1, s1: 5, c0: 0xf0ffd0, c1: 0x30c040, a: .8, ease: 1 });
   vfx({ tex: 'ring', p: p.clone().setY(p.y + .1), life: .6, s0: .5, s1: 4, c0: 0xc8ffb0, c1: 0x20a030, ease: 1 });
   for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, r = rand(.5, 1.2); vfx({ tex: i % 3 ? 'leaf' : 'star', p: p.clone().add(new V3(Math.cos(a) * r, rand(0, .5), Math.sin(a) * r)), v: new V3(-Math.sin(a) * 1.6, rand(2, 4), Math.cos(a) * 1.6), life: rand(.7, 1.1), s0: rand(.25, .4), s1: .08, c0: 0xffffd0, c1: 0x40d050, rot: rand(0, TAU), spin: rand(-5, 5), drag: .8 }); }

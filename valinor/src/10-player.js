@@ -119,7 +119,7 @@ function moveV(d, lands, bonks) {
   if (TERR && !P.ground) { const tg = terrainAt(P.s, P.x); if (P.y <= tg || (d <= 0 && P.airT < .12 && P.y - tg < .45)) { P.y = tg; if (P.vy <= 0) { P.vy = 0; P.ground = true; P.standOn = TERR_FLOOR; } } }
 }
 const TERR_FLOOR = { kind: 'floor' };
-function dustAt(s, x, y, n) { tw(s, x, y + .1, _a); for (let i = 0; i < n; i++) smoke.spawn(_a.x + rand(-.3, .3), _a.y, _a.z + rand(-.3, .3), rand(-1.2, 1.2), rand(.3, 1), rand(-1.2, 1.2), rand(.4, .7), .35, .9, CDUST, CDUST, 0, 3); }
+function dustAt(s, x, y, n) { if (gfxOn("hitLights")) return gfxDust(s, x, y, n);   /* (dust the colour of the ground: src/60-graphics.js) */ tw(s, x, y + .1, _a); for (let i = 0; i < n; i++) smoke.spawn(_a.x + rand(-.3, .3), _a.y, _a.z + rand(-.3, .3), rand(-1.2, 1.2), rand(.3, 1), rand(-1.2, 1.2), rand(.4, .7), .35, .9, CDUST, CDUST, 0, 3); }
 function hurt(kind) { if (LV && LV.khl && kind !== 'squash' && state === 'play') { if (P.invT > 0 || KH.invT > 0) return; khHurt(kind === 'burn' ? 22 : 18, { s: P.s + Math.cos(P.heading), x: P.x + Math.sin(P.heading) }, { unblock: kind === 'burn', kb: 5 }); return; } die(kind); }   // (with Kingdom Hearts' fighting, a blow costs HP)
 function die(kind) {
   if (state !== 'play') return;
