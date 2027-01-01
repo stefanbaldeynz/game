@@ -279,11 +279,11 @@ function buildNargothrond(L, TH) {
     for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) { const s = -SP_ + j * 2, x = -SP_ + i * 2, k = (j * NW + i) * 4; dd[k] = clamp((NG.WATER - ngFar(s, x)[0]) / 10, 0, 1) * 255; dd[k + 3] = 255; }
     const dt_ = new THREE.DataTexture(dd, NW, NW, THREE.RGBAFormat); dt_.magFilter = dt_.minFilter = THREE.LinearFilter; dt_.needsUpdate = true;
     const rip = TX.ngRipple.clone(); rip.needsUpdate = true; rip.wrapS = rip.wrapT = THREE.RepeatWrapping;
-    const U_ = { uT: { value: 0 }, uDepth: { value: dt_ }, uRip: { value: rip }, uO: { value: new THREE.Vector2(CX + R, CZ) }, uSpan: { value: SP_ } };
+    const U_ = { uT: { value: 0 }, uDepth: { value: dt_ }, uRip: { value: rip }, uO: { value: new THREE.Vector2(CX + R, CZ) }, uSpan: { value: SP_ }, uSkyW: GFX_WATER.skyW, uSunW: GFX_WATER.sunW, uSunD: GFX_WATER.sunD };   /* (the sky in it: src/60-graphics.js) */
     const mat = new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: 0x0a2826, specular: 0xfff8e8, shininess: 110, transparent: true });
     mat.onBeforeCompile = sh => { ps1Compile(sh); Object.assign(sh.uniforms, U_);
       sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform float uT; uniform sampler2D uDepth; uniform sampler2D uRip; uniform vec2 uO; uniform float uSpan; varying vec3 vWP; float nR1, nR2, nR3;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform float uT; uniform sampler2D uDepth; uniform sampler2D uRip; uniform vec2 uO; uniform float uSpan; uniform vec3 uSkyW, uSunW, uSunD; varying vec3 vWP; float nR1, nR2, nR3;\n' + sh.fragmentShader
         .replace('#include <map_fragment>', `
           float sN = vWP.z - uO.y, xN = uO.x - vWP.x, d = texture2D(uDepth, vec2((xN + uSpan) / (2.0 * uSpan), (sN + uSpan) / (2.0 * uSpan))).r * 10.0;
           nR1 = texture2D(uRip, vWP.xz * vec2(.03, .07) + vec2(uT * .045, uT * .012)).r; nR2 = texture2D(uRip, vWP.xz * vec2(.09, .05) + vec2(uT * .07, -uT * .02)).r;
@@ -291,7 +291,7 @@ function buildNargothrond(L, TH) {
           vec3 wc = mix(vec3(.42, .86, .8), vec3(.04, .32, .42), smoothstep(.3, 4.5, d)) * (.86 + .3 * (nR1 * .6 + nR2 * .4));
           wc += vec3(.6, 1.0, .95) * (1.0 - smoothstep(.0, .3, abs((nR1 - nR3) * 5.0))) * .3 * (1.0 - smoothstep(.6, 3.0, d));   /* (a net of light on the bed in the shallows) */
           wc += vec3(.85, 1.0, 1.0) * smoothstep(.36, .5, nR1 * nR2) * .22;   /* (bright streaks on the run of it) */
-          vec3 vd = normalize(cameraPosition - vWP); wc = mix(wc, vec3(.8, .94, .98), pow(1.0 - clamp(vd.y, 0.0, 1.0), 4.0) * .4);   /* (the sky in it, at a low angle) */
+          vec3 vd = normalize(cameraPosition - vWP), rd_ = reflect(-vd, vec3(0.0, 1.0, 0.0)); wc = mix(wc, uSkyW + uSunW * pow(max(dot(rd_, uSunD), 0.0), 10.0), pow(1.0 - clamp(vd.y, 0.0, 1.0), 4.0) * .4);   /* (the sky in it, at a low angle, the sun's glow towards it) */
           wc += vec3(1.0) * smoothstep(.6, .66, nR3) * smoothstep(.54, .6, nR1) * (.5 + .5 * sin(uT * 5.0 + vWP.x * 3.1 + vWP.z * 2.3)) * .6;   /* (sparkles) */
           float e_ = d + (nR2 - .5) * .45, foam = smoothstep(.55, .18, e_) * (.6 + .4 * smoothstep(.45, .6, brk)) + (1.0 - smoothstep(.0, .16, abs(e_ - .95))) * smoothstep(.5, .62, brk) * .55;
           foam = clamp(foam, 0.0, 1.0); wc = mix(wc, vec3(.96, 1.0, 1.0), foam * .85);   /* (white at the edge, and a lacy line of it a little way out) */

@@ -39,7 +39,7 @@ function skyEnv(e) {
   const [a, b, c, d] = e.sky.map(v => '#' + new THREE.Color(v).getHexString());
   const cv = mkCanvas(64, 32, g => { const gr = g.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, a); gr.addColorStop(.3, b); gr.addColorStop(.47, c); gr.addColorStop(.5, d); gr.addColorStop(.56, '#14120f'); gr.addColorStop(1, '#090807'); g.fillStyle = gr; g.fillRect(0, 0, 64, 32); });
   const t = new THREE.CanvasTexture(cv); t.mapping = THREE.EquirectangularReflectionMapping;
-  PMREM = PMREM || new THREE.PMREMGenerator(renderer); return SKY_ENVS[k] = PMREM.fromEquirectangular(t).texture;
+  PMREM = PMREM || new THREE.PMREMGenerator(renderer); SKY_ENVS[k] = PMREM.fromEquirectangular(t).texture; SKY_ENVS[k].gfxKey = k; return SKY_ENVS[k];   /* (gfxKey: so 60-graphics can swap in the HDR sky) */
 }
 // o: color, rough(ness), metal, bump (normal strength), sky (an env, for reflections) and env (how much), glow (lights its
 // hot parts), wet (stone facing up shines and darkens), crust (embers smoulder on every surface facing up), tri (the

@@ -765,6 +765,7 @@ function applyEnv(e) {
   starPts.visible = !!e.stars; clouds.visible = e.cloud !== undefined; if (e.cloud !== undefined) { cloudMat.color.setHex(e.cloud); cloudMat.map = e.stars || e.embers || e.bolts ? TX.cloud : TX.dayCloud; cloudMat.needsUpdate = true; }
   SUN_DIR.set(...(e.sunDir || [-60, 120, -40])).normalize(); moon.position.copy(SUN_DIR).multiplyScalar(150);
   ENV_BLOOM = e.bloom ?? (e.stars || e.embers ? 1 : .4);   // glow: strong at night and underground, gentle by day
+  gfxEnv(e);   // (the sky, its light and the height fog: src/60-graphics.js)
 }
 function buildStatic() {
   initCrateMats(); buildCity();
