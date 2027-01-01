@@ -28,6 +28,7 @@ function step(dt, noRender) {
     skyMesh.position.copy(camera.position); clouds.position.copy(camera.position); starPts.position.copy(camera.position);
     if (!RETRO && !onMap) updateSun(LV && LV.arena ? _sunP.set(CX, Y0, CZ).lerp(tw(P.s, P.x, P.y), .5) : tw(P.s, P.x, P.y, _sunP));
     if (AOFF.includes('sh')) renderer.shadowMap.enabled = false;
+    gfxFrame(dt, onMap);   // (src/60-graphics.js)
     renderer.setRenderTarget(rt); renderer.render(onMap ? mapScene : scene, onMap ? mapCam : camera);
     if (!RETRO && !AOFF.includes('bloom')) {
       post.uniforms.uBloomK.value = onMap ? .3 : ENV_BLOOM;
