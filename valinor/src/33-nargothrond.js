@@ -298,8 +298,9 @@ function buildNargothrond(L, TH) {
           foam = clamp(foam, 0.0, 1.0); wc = mix(wc, vec3(.96, 1.0, 1.0), foam * .85);   /* (white at the edge, and a lacy line of it a little way out) */
           diffuseColor.rgb = wc; diffuseColor.a = mix(.8, .95, smoothstep(.2, 2.0, d)) + foam * .1;`)
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(normal + vec3(nR1 - .5 + (nR3 - .5) * .7, 0.0, nR2 - .5 - (nR3 - .5) * .5) * .6);'); };
+    { const f0 = mat.onBeforeCompile; mat.onBeforeCompile = sh => { f0(sh); gfxWaterCompile(sh); }; }   // (the mirror: src/60-graphics.js)
     mat.customProgramCacheKey = () => 'ngriver';
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), mat); m.rotation.x = -PI / 2; tw(0, 0, NG.WATER, m.position); m.userData.keep = true; scene.add(m); NGT.river = U_.uT; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), mat); m.rotation.x = -PI / 2; tw(0, 0, NG.WATER, m.position); m.userData.keep = true; m.userData.gfxWater = true; scene.add(m); NGT.river = U_.uT; }
   // a wall from (s0, x0) to (s1, x1): its foot y0, height h, thickness th; ops: openings from the ground [along, half width, height, 'point' | 'round'];
   // wins: openings above a sill [along, half width, sill, height, shape]; blind: arches let into its front (the right-hand side going from 0 to 1) [along, half width, height, shape, mat];
   // bands: pale carved courses at these heights; cap: a coping along its top; keys: a leaf-shaped keystone over each pointed arch
