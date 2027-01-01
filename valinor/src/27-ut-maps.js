@@ -519,7 +519,7 @@ function nearOf(path, s, x, r) { for (let i = 0; i < path.length; i += 8) if (Ma
 function updateHelms(dt) {
   const H = THEMES.helms, on = !!(LV && (LV.theme === 'helms' || LV.deeping)) && state !== 'map' && state !== 'title';
   if (FIRE) FIRE.update(dt);
-  if (on && !H.rain) helmsRain(H);
+  if (on && !H.rain) { helmsRain(H); scene.remove(H.rain); }   // (as it always was at the Deeping Wall: the rain made with the storm's scenery was away with it, so none fell there)
   if (H.rain) H.rain.visible = on; if (!on) return;
   const pos = H.rain.geometry.attributes.position, a = pos.array;
   for (let i = 0; i < a.length; i += 6) { a[i + 1] -= 30 * dt; a[i] -= 5 * dt; a[i + 4] -= 30 * dt; a[i + 3] -= 5 * dt; if (a[i + 1] < -4) { const x = rand(-30, 30), z = rand(-30, 30), y = 26; a.set([x, y, z, x - .15, y - .9, z + .05], i); } }
