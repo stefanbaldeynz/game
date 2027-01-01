@@ -65,6 +65,7 @@ function slopeGround(t, rockT, k = 1 / 9, snowY = 1e4) {
       texelColor = mix(texelColor, mapTexelToLinear(rk), smoothstep(.82, .62, vWN.y));
       texelColor.rgb = mix(texelColor.rgb, vec3(1.05, 1.07, 1.1) * (.82 + .18 * rk.r), smoothstep(${snowY.toFixed(1)}, ${(snowY + 9).toFixed(1)}, vWP.y + rk.g * 6.0) * (.55 + .45 * smoothstep(.3, .8, vWN.y)));   /* (snow on the heights) */
       diffuseColor *= texelColor;`);
+    gfxLambertWet(sh, 'vWP', 'vWN');   // (wet by water: src/60-graphics.js)
   };
   m.customProgramCacheKey = () => 'slope' + k + '|' + snowY; return m;
 }

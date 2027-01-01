@@ -43,14 +43,15 @@ function skyEnv(e) {
 }
 // o: color, rough(ness), metal, bump (normal strength), sky (an env, for reflections) and env (how much), glow (lights its
 // hot parts), wet (stone facing up shines and darkens), crust (embers smoulder on every surface facing up), tri (the
-// picture laid on by where things are in the world, every tri metres, so walls of any size tile evenly), vc, side
+// picture laid on by where things are in the world, every tri metres, so walls of any size tile evenly), vc, side; and for src/60-graphics.js: detail (the fine grain
+// near the camera, default .5, 0 for none), detailScale, flags (paving: each flag its own tilt and tone, a dark joint between)
 function surf(tex, o = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex, color: o.color ?? 0xffffff, roughness: o.rough ?? .85, metalness: o.metal ?? 0, vertexColors: !!o.vc, side: o.side || THREE.FrontSide });
   if (!RETRO) { m.normalMap = normalFrom(tex, o.bump ?? 2.5); const e = skyEnv(o.sky); if (e) { m.envMap = e; m.envMapIntensity = o.env ?? .6; } }
   if (o.glow) { m.emissive.setHex(0xffffff); m.emissiveMap = glowFrom(tex); m.emissiveIntensity = o.glow; }
   const wet = o.wet || 0, crust = o.crust || 0, tri = o.tri || 0, world = wet || crust || tri;
   m.onBeforeCompile = sh => {
-    ps1Compile(sh); if (!world) return;
+    ps1Compile(sh); gfxSurfCompile(sh, tex, o); if (!world) return;   // (the detail grain, roughness, flags and wet: src/60-graphics.js)
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUpW;\nvarying vec3 vPosW;').replace('#include <project_vertex>', `{
         vec4 wp = vec4(transformed, 1.0); vec3 wn = objectNormal;
         #ifdef USE_INSTANCING
@@ -68,7 +69,7 @@ function surf(tex, o = {}) {
         float emb = .55 + .45 * sin(vPosW.x * 3.7 + sin(vPosW.x * 1.3 + vPosW.z * 2.1) * 2.5);
         totalEmissiveRadiance += vec3(1.0, .28, .04) * smoothstep(.6, .95, vUpW) * emb * ${crust.toFixed(2)};`);
   };
-  m.customProgramCacheKey = () => 'surf' + wet + '|' + crust + '|' + tri;
+  m.customProgramCacheKey = () => 'surf' + wet + '|' + crust + '|' + tri + (o.flags ? '|f' : '');
   return m;
 }
 // pictures drawn finer than the rest (256 squares, smooth and mipmapped), for surfaces seen up close in a storm

@@ -143,6 +143,7 @@ function nkRockMat(rockT, mossT, o = {}) {
       mk = max(mk, smoothstep(.72, .86, nz) * smoothstep(-.1, .4, nN.y) * .8) * ${MO};
       tx.rgb *= .9 + .2 * nkN(vRW * .08);
       diffuseColor *= mapTexelToLinear(mix(tx, ms, mk));`);
+    gfxLambertWet(sh, 'vRW', 'vRN');   // (wet by water: src/60-graphics.js)
   };
   m.customProgramCacheKey = () => 'nkRock' + S_ + MS + MO; return m;
 }
