@@ -152,8 +152,9 @@ function bkBuild(L, TH) {
           foam = clamp(foam, 0.0, 1.0); wc = mix(wc, vec3(.96, 1.0, 1.0), foam * .85);
           diffuseColor.rgb = wc; diffuseColor.a = mix(.8, .95, smoothstep(.2, 2.0, d)) + foam * .1;`)
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(normal + vec3(nR1 - .5 + (nR3 - .5) * .7, 0.0, nR2 - .5 - (nR3 - .5) * .5) * .6);'); };
+    { const f0 = mat.onBeforeCompile; mat.onBeforeCompile = sh => { f0(sh); gfxWaterCompile(sh); }; }   // (the mirror: src/60-graphics.js, only where GFX_PLACE says)
     mat.customProgramCacheKey = () => 'bkwater' + sh_.getHex() + '|' + dp_.getHex() + '|' + (WT.fres ?? .4) + (WT.glint ?? .6);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), mat); m.rotation.x = -PI / 2; tw(0, 0, WT.y, m.position); m.userData.keep = true; scene.add(m); BKT.water = U_.uT; BKT.waterMat = mat; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), mat); m.rotation.x = -PI / 2; tw(0, 0, WT.y, m.position); m.userData.keep = true; m.userData.gfxWater = true; scene.add(m); BKT.water = U_.uT; BKT.waterMat = mat; }
   if (S.lava) { const flow = TX.lavaFlow.clone(); flow.needsUpdate = true; flow.wrapS = flow.wrapT = THREE.RepeatWrapping; flow.repeat.set(70, 70); TH.flow = flow;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(640, 640), new THREE.MeshBasicMaterial({ map: flow, color: 0xffe0c8, fog: true })); m.rotation.x = -PI / 2; tw(0, 0, S.lava.y, m.position); m.userData.keep = true; scene.add(m); }
   // --- the building kit, as Nargothrond's: walls with pointed or round openings and blind arches, gables, rounded blocks, drums, conical caps with a ball (never a pyramid)

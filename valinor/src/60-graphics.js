@@ -10,7 +10,7 @@ const GFX = { sky: 1, hfog: 1, detail: 1, ao: 1, farShadow: 1, reflect: 1, hitLi
 const gfxOn = k => !RETRO && !!GFX[k];
 const GFX_DBG = !!new URLSearchParams(location.search).get('gfxdbg');   // (&gfxdbg=1: logs what the features did, for testing)
 // what each place wants, by its theme (the rest get the defaults): clouds (0 none .. 1 overcast), fog: [floor, how fast it thins with height, strength]
-const GFX_PLACE = { bel_nargo: { clouds: .62, fog: [0, 25, .36],
+const GFX_PLACE = { bel_nargo: { clouds: .62, fog: [0, 25, .36], reflect: true,
   wet: () => { const N_ = THEMES.bel_nargo.ng; if (!N_) return null; const spots = N_.sprays.map(([s, x]) => [s, x, NG.WATER + 1, 10]); if (N_.yardFx) spots.unshift([N_.yardFx[0], N_.yardFx[1], N_.yardFx[2] - 2.5, 3.6]);   /* (the basin, under the spout) */ return { y: NG.WATER, band: 2, spots }; } } };   // (wet: the Narog's edge, the foot of the fall, the fountain's basin)
 const GFX_DEF = { clouds: .3, fog: null };
 const gfxPlace = () => Object.assign({}, GFX_DEF, LV && GFX_PLACE[LV.theme]);
@@ -103,7 +103,7 @@ function gfxEnv(e) {
   else { skyMesh.material = GFX_SKY_OLD; gfxSwapEnv(e, null); }
   const f = gfxOn('sky') && gfxOn('hfog') && !COARSE && P_.fog, hv = GFX_HF.value;
   hv.x = f ? f[2] : 0; if (f) { hv.y = f[0] + Y0; hv.z = f[1]; const hc = new THREE.Color(e.fogC).lerp(new THREE.Color(e.sky[2]), .3).multiplyScalar(1.25);   /* (a clear sea-green haze, never grey) */ Object.assign(GFX_HFC.value, { x: hc.r, y: hc.g, z: hc.b }); }
-  gfxWaterSky(e); gfxWetSet(P_); gfxShade(e);
+  gfxWaterSky(e); gfxWetSet(P_); gfxShade(e); gfxReflStart();
 }
 // the water's sky colour at a low angle (Nargothrond's river): today's pale sheen, or the place's own horizon and sun
 const GFX_WATER = { skyW: { value: new THREE.Color(.8, .94, .98) }, sunW: { value: new THREE.Color(0, 0, 0) }, sunD: { value: new V3(0, 1, 0) } };
@@ -119,6 +119,7 @@ function gfxFrame(dt, onMap) {
   const sk = gfxOn('sky') && !onMap;
   if (GFX_SKY_OLD) { skyMesh.material = sk ? GFX_SKY : GFX_SKY_OLD; if (GFX_DAY) clouds.visible = GFX_CLOUDS_OLD && !sk; }
   GFX_SKY.uniforms.uT.value += dt || 0; GFX_G2.on.value = gfxOn('detail') ? 1 : 0;
+  if (!onMap) gfxReflDraw();   // (the water's mirror, drawn first)
   GFX_FSH.c.value.copy(moon.target.position); GFX_FSH.r.value = moon.shadow.camera.right;   // (where the real shadow map is: the baked far shadows give way to it)
 }
 
@@ -129,14 +130,14 @@ function gfxProf(n, ab) {
   const gl = renderer.getContext(), px = new Uint8Array(4), fin = () => { renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
   const keys = ab ? ab.split(',') : Object.keys(GFX), on = Object.assign({}, GFX), off = Object.assign({}, GFX); for (const k of keys) off[k] = 0;
   const set = g => { Object.assign(GFX, g); gfxRefresh(); for (let i = 0; i < 12; i++) { step(1 / 60); fin(); } };
-  const count = () => { renderer.info.autoReset = false; renderer.info.reset(); step(1 / 60); fin(); const r = [renderer.info.render.calls, renderer.info.render.triangles]; renderer.info.autoReset = true; return r; };
-  const T_ = { on: [], off: [] }, C_ = {}, med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+  const count = () => { renderer.info.autoReset = false; renderer.info.reset(); step(1 / 60); fin(); step(1 / 60); fin(); const r = [Math.round(renderer.info.render.calls / 2), Math.round(renderer.info.render.triangles / 2)]; renderer.info.autoReset = true; return r; };   // (over two frames: some things are drawn every second one)
+  const T_ = { on: [], off: [] }, C_ = {}, med = a => { const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; }, avg = a => a.reduce((x, y) => x + y, 0) / a.length;
   let tl = performance.now(); for (let i = 0; i < 60; i++) step(1 / 60, true); tl = (performance.now() - tl) / 60;
   for (let r = 0; r < 8; r++) for (const [nm, g] of r % 2 ? [['off', off], ['on', on]] : [['on', on], ['off', off]]) { set(g); C_[nm] = count();
     for (let i = 0; i < n / 8; i++) { const t0 = performance.now(); step(1 / 60); fin(); T_[nm].push(performance.now() - t0); } }
   set(on);
   const dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '?', a = med(T_.on), b = med(T_.off);
-  console.log(`GFXPROF ${LV ? LV.name : '-'} [${keys.join(',')}] on ${a.toFixed(2)} ms, off ${b.toFixed(2)} ms: costs ${(a - b).toFixed(2)} ms a frame (logic ${tl.toFixed(2)}); draw calls ${C_.on[0]} against ${C_.off[0]} (${((C_.on[0] / C_.off[0] - 1) * 100).toFixed(0)}%), triangles ${C_.on[1]} against ${C_.off[1]}; ${RW}x${RH} on ${gpu}`);
+  console.log(`GFXPROF ${LV ? LV.name : "-"} [${keys.join(",")}] on ${a.toFixed(2)} ms, off ${b.toFixed(2)} ms: costs ${(a - b).toFixed(2)} ms a frame (mean ${(avg(T_.on) - avg(T_.off)).toFixed(2)}) (logic ${tl.toFixed(2)}); draw calls ${C_.on[0]} against ${C_.off[0]} (${((C_.on[0] / C_.off[0] - 1) * 100).toFixed(0)}%), triangles ${C_.on[1]} against ${C_.off[1]}; ${RW}x${RH} on ${gpu}`);
 }
 
 // =====================================================================
@@ -398,4 +399,70 @@ function gfxShade(e) {
   if (RETRO) return; const want = GFX.ao || GFX.farShadow;
   if (want && gfxGrounds().some(m => !m.userData.gfxShade)) gfxBakeShade(e);
   gfxApplyAO(gfxOn('ao')); GFX_FSH.on.value = gfxOn('farShadow') ? 1 : 0; gfxShadowSize(gfxOn('farShadow'));
+}
+
+// =====================================================================
+//  G4 the water as a mirror: the scene drawn upside down in the water's plane from a mirrored camera (clipped at the surface, half resolution, only
+//  the big things: the land, the rock, the buildings, the trees, the sky and you) and laid on the water rippled by its current, strong at a low angle
+//  and fading to the water's own turquoise looking down; broken up more where it runs fast. Nargothrond's Narog; the Beleriand kit's water is wired to
+//  it too but only mirrors where GFX_PLACE says so. Phones: no mirror, the G1 sky instead
+// =====================================================================
+const GFX_RL = 1;   // (the camera layer the mirror draws)
+const GFX_RFLMIN = [12, 3];   // (how big a thing must be to show in it, across: alone, and one of a batch)
+const GFX_REFL = { on: { value: 0 }, tex: { value: null }, mat: { value: new THREE.Matrix4() }, k: { value: 1 } };
+let GFX_RFL = null;   // { y, rt, cam, list } while a place's water mirrors
+function gfxWaterCompile(sh) {
+  if (RETRO) return;
+  Object.assign(sh.uniforms, { gfxReflOn: GFX_REFL.on, gfxReflT: GFX_REFL.tex, gfxReflM: GFX_REFL.mat, gfxReflK: GFX_REFL.k });
+  sh.fragmentShader = sh.fragmentShader.replace('varying vec3 vWP;', 'varying vec3 vWP; uniform float gfxReflOn, gfxReflK; uniform sampler2D gfxReflT; uniform mat4 gfxReflM;')
+    .replace('diffuseColor.rgb = wc;', `if (gfxReflOn > .5) { vec4 rc = gfxReflM * vec4(vWP, 1.0);
+        float fast = clamp(smoothstep(.45, .65, brk) * (1.0 - smoothstep(.5, 3.5, d)) + foam * .8, 0.0, 1.0);   /* (fast water: the shallows, round rocks, the foam) */
+        vec2 ruv = rc.xy / rc.w + vec2(nR1 - .5 + (nR3 - .5) * .6, nR2 - .5 - (nR3 - .5) * .4) * (.022 + .06 * fast) * (1.0 - clamp(vd.y, 0.0, 1.0) * .5);
+        vec3 rf = texture2D(gfxReflT, clamp(ruv, .001, .999)).rgb;
+        rf = mix(rf, rf * vec3(.62, 1.02, .98) + vec3(.02, .05, .05), .55);   /* (tinted by the water: turquoise, never a grey mirror) */
+        float fres = (.08 + .82 * pow(1.0 - clamp(vd.y, 0.0, 1.0), 3.0)) * gfxReflK * (1.0 - foam) * (1.0 - fast * .35);
+        wc = mix(wc, max(rf, wc * .55), fres); }
+      diffuseColor.rgb = wc;`);
+}
+// the things the mirror shows: everything big and solid in the place (ground, rock, buildings, trees), the sky, you; not particles, props, pebbles, tufts
+function gfxReflList() {
+  const L = []; scene.updateMatrixWorld();
+  const big = o => { if (!o.geometry) return false; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const bs = o.geometry.boundingSphere; if (!bs) return false;
+    let r = bs.radius * Math.max(o.matrixWorld.getMaxScaleOnAxis(), 1e-3); if (o.isInstancedMesh) { const e = o.instanceMatrix.array; r = Math.max(r, bs.radius * Math.hypot(e[0], e[1], e[2])); return o.count > 0 && r > GFX_RFLMIN[1]; } return r > GFX_RFLMIN[0]; };
+  for (const top of scene.children) { if (!top.userData.stat || !top.visible) continue; top.traverse(o => { if (!o.isMesh || o.userData.gfxWater) return; const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (!m || m.transparent && !m.alphaTest || m.blending === THREE.AdditiveBlending) return; if (big(o)) L.push(o); }); }
+  return L;
+}
+function gfxReflStart() {
+  gfxReflStop(); const P_ = gfxPlace(); if (!gfxOn('reflect') || COARSE || !P_.reflect) return;
+  let w = null; scene.traverse(o => { if (o.userData.gfxWater && o.visible) w = o; }); if (!w) return;
+  const rt_ = new THREE.WebGLRenderTarget(8, 8, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), cam_ = new THREE.PerspectiveCamera();
+  cam_.layers.set(GFX_RL); const list = gfxReflList(); for (const o of list) o.layers.enable(GFX_RL); skyMesh.layers.enable(GFX_RL);
+  scene.traverse(o => { if (o.isLight) o.layers.enable(GFX_RL); });   // (three.js r128 leaves out lights not on the camera's layer: every light, or the mirror is unlit and the shaders made again)
+  w.updateMatrixWorld(); GFX_RFL = { y: w.getWorldPosition(new V3()).y, rt: rt_, cam: cam_, list, n: list.length, frame: 0 }; GFX_REFL.tex.value = rt_.texture;
+  if (GFX_DBG) console.log(`GFX mirror: water at ${GFX_RFL.y.toFixed(1)}, ${list.length} things in it`);
+}
+function gfxReflStop() { if (!GFX_RFL) return; for (const o of GFX_RFL.list) o.layers.disable(GFX_RL); GFX_RFL.rt.dispose(); GFX_RFL = null; GFX_REFL.on.value = 0; }
+// each frame before the picture: the mirrored camera (the plane y, normal up), an oblique near plane at the water so nothing under it shows
+const _rN = new V3(0, 1, 0), _rP = new V3(), _rV = new V3(), _rT = new V3(), _rL = new V3(), _rQ = new THREE.Vector4(), _rC = new THREE.Vector4(), _rPl = new THREE.Plane();
+function gfxReflDraw() {
+  const R_ = GFX_RFL; GFX_REFL.on.value = 0; if (!R_ || !gfxOn('reflect')) return;
+  const cw = camera.position; if (cw.y < R_.y + .05) return;
+  if (++R_.frame % 2 && R_.drawn) { GFX_REFL.on.value = 1; GFX_REFL.mat.value.copy(R_.drawn); return; }   // (drawn every second frame: in between, the last one, with the matrix it was drawn with)
+  const w = Math.max(8, RW >> 1), h = Math.max(8, RH >> 1); if (R_.rt.width !== w || R_.rt.height !== h) R_.rt.setSize(w, h);
+  // the camera mirrored in the plane
+  _rP.set(cw.x, R_.y, cw.z); const c_ = R_.cam; c_.position.set(cw.x, 2 * R_.y - cw.y, cw.z);
+  camera.getWorldDirection(_rT); _rL.copy(cw).add(_rT); _rL.y = 2 * R_.y - _rL.y; c_.up.set(0, 1, 0).applyQuaternion(camera.quaternion); c_.up.y = -c_.up.y; c_.lookAt(_rL);
+  c_.near = camera.near; c_.far = camera.far; c_.fov = camera.fov; c_.aspect = camera.aspect; c_.updateMatrixWorld(); c_.projectionMatrix.copy(camera.projectionMatrix);
+  // (texture matrix: world to the mirror picture's 0..1)
+  GFX_REFL.mat.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c_.projectionMatrix).multiply(c_.matrixWorldInverse);
+  // (oblique clipping: the near plane laid along the water, Lengyel's way)
+  _rPl.setFromNormalAndCoplanarPoint(_rN, _rP.set(0, R_.y, 0)).applyMatrix4(c_.matrixWorldInverse); _rC.set(_rPl.normal.x, _rPl.normal.y, _rPl.normal.z, _rPl.constant);
+  const pm = c_.projectionMatrix, e = pm.elements; _rQ.x = (Math.sign(_rC.x) + e[8]) / e[0]; _rQ.y = (Math.sign(_rC.y) + e[9]) / e[5]; _rQ.z = -1; _rQ.w = (1 + e[10]) / e[14];
+  _rC.multiplyScalar(2 / _rC.dot(_rQ)); e[2] = _rC.x; e[6] = _rC.y; e[10] = _rC.z + 1; e[14] = _rC.w;
+  // you, in it too
+  if (hob && hob.root) hob.root.traverse(o => { if (o.isMesh) o.layers.enable(GFX_RL); });
+  const was = renderer.getRenderTarget(), sa = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(R_.rt); renderer.clear(); renderer.render(scene, c_); renderer.setRenderTarget(was); renderer.shadowMap.autoUpdate = sa;
+  GFX_REFL.on.value = 1; R_.drawn = (R_.drawn || new THREE.Matrix4()).copy(GFX_REFL.mat.value);
 }
