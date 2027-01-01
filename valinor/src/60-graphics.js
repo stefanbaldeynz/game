@@ -103,7 +103,7 @@ function gfxEnv(e) {
   else { skyMesh.material = GFX_SKY_OLD; gfxSwapEnv(e, null); }
   const f = gfxOn('sky') && gfxOn('hfog') && !COARSE && P_.fog, hv = GFX_HF.value;
   hv.x = f ? f[2] : 0; if (f) { hv.y = f[0] + Y0; hv.z = f[1]; const hc = new THREE.Color(e.fogC).lerp(new THREE.Color(e.sky[2]), .3).multiplyScalar(1.25);   /* (a clear sea-green haze, never grey) */ Object.assign(GFX_HFC.value, { x: hc.r, y: hc.g, z: hc.b }); }
-  gfxWaterSky(e); gfxWetSet(P_);
+  gfxWaterSky(e); gfxWetSet(P_); gfxShade(e);
 }
 // the water's sky colour at a low angle (Nargothrond's river): today's pale sheen, or the place's own horizon and sun
 const GFX_WATER = { skyW: { value: new THREE.Color(.8, .94, .98) }, sunW: { value: new THREE.Color(0, 0, 0) }, sunD: { value: new V3(0, 1, 0) } };
@@ -119,6 +119,7 @@ function gfxFrame(dt, onMap) {
   const sk = gfxOn('sky') && !onMap;
   if (GFX_SKY_OLD) { skyMesh.material = sk ? GFX_SKY : GFX_SKY_OLD; if (GFX_DAY) clouds.visible = GFX_CLOUDS_OLD && !sk; }
   GFX_SKY.uniforms.uT.value += dt || 0; GFX_G2.on.value = gfxOn('detail') ? 1 : 0;
+  GFX_FSH.c.value.copy(moon.target.position); GFX_FSH.r.value = moon.shadow.camera.right;   // (where the real shadow map is: the baked far shadows give way to it)
 }
 
 // ---- measuring (testing): &gfxprof=400 draws that many frames where you stand, with the features switched on and off in turn (&gfxab=sky,hfog:
@@ -295,4 +296,106 @@ function gfxPebbles(T_, GB, o) {
     lists[z].push([p.x, p.y, p.z, r * rand(.8, 1.3), r, r * rand(.8, 1.3), rand(0, TAU)]); }
   lists.forEach((l, z) => { if (!l.length) return; const im = instanced(geo(z), mat, l); im.receiveShadow = true; im.userData.noCast = true; });
   if (GFX_DBG) console.log(`GFX pebbles: ${lists.map(l => l.length).join(' + ')}`);
+}
+
+// =====================================================================
+//  G3 shade: soft cool contact shade where everything meets the ground and in its hollows, and the long shadows of the cliffs and the spire across
+//  the whole level, both baked into the ground as the place starts (from a picture of the place's heights drawn once from straight above);
+//  near shadows over ±48 m in a map of 4096 (from ±34 in 2048), their edges filtered over a wider grid so they stay soft; an optional
+//  screen-space AO (GFX.ao = 2, off unless asked for)
+// =====================================================================
+const GFX_SHADOW = { size: COARSE ? 1024 : 4096, half: COARSE ? 34 : 48, soft: COARSE ? 1 : 1.6 };
+if (GFX.farShadow && !COARSE) {
+  moon.shadow.mapSize.set(GFX_SHADOW.size, GFX_SHADOW.size); Object.assign(moon.shadow.camera, { left: -GFX_SHADOW.half, right: GFX_SHADOW.half, top: GFX_SHADOW.half, bottom: -GFX_SHADOW.half }); moon.shadow.camera.updateProjectionMatrix();
+  // (three.js r128's soft filter ignores shadow.radius: the same bilinear filter, laid on a grid that many texels wide)
+  THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(SHADOWMAP_TYPE_PCF_SOFT \)\s*vec2 texelSize = vec2\( )1\.0( \) \/ shadowMapSize;)/, `$1${GFX_SHADOW.soft.toFixed(2)}$2`)
+    .replace('vec2 f = fract( uv * shadowMapSize + 0.5 );', `vec2 f = fract( uv * shadowMapSize / ${GFX_SHADOW.soft.toFixed(2)} + 0.5 );`);
+}
+// the place's heights seen from straight above over a square (world x0, z0, its size, res texels a side): the top of whatever stands there (the
+// level's own scenery only: no sky, water, sprites, particles or anything smaller than lim across)
+const GFX_HMAT = new THREE.ShaderMaterial({ uniforms: { y0: { value: -50 }, yr: { value: 400 } }, vertexShader: `varying float vY; void main(){ vec4 p = vec4(position, 1.0);
+    #ifdef USE_INSTANCING
+      p = instanceMatrix * p;
+    #endif
+    vec4 w = modelMatrix * p; vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: 'uniform float y0, yr; varying float vY; void main(){ float v = floor(clamp((vY - y0) / yr, 0.0, 1.0) * 65535.0); gl_FragColor = vec4(floor(v / 256.0) / 255.0, mod(v, 256.0) / 255.0, 0.0, 1.0); }', side: THREE.DoubleSide });
+function gfxHeights(x0, z0, size, res, lim = .7) {
+  const rt_ = new THREE.WebGLRenderTarget(res, res, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true }), cam_ = new THREE.OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 1, 3000);
+  cam_.position.set(x0 + size / 2, 2000, z0 + size / 2); cam_.up.set(0, 0, -1); cam_.lookAt(x0 + size / 2, 0, z0 + size / 2); cam_.updateMatrixWorld();
+  const hid = new Set(), hide = o => { o.visible = false; hid.add(o); };
+  for (const o of scene.children) if (!o.userData.stat && o.visible) hide(o);
+  scene.traverse(o => { if (!o.visible || hid.has(o)) return; if (o.isPoints || o.isSprite || o.isLine || o.isSkinnedMesh) return hide(o); if (!o.isMesh) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || m.transparent || m.alphaTest > 0 || m.blending === THREE.AdditiveBlending) return hide(o);   /* (cards of grass, leaves and flowers too) */
+    if (!o.userData.gfxGround && !o.isInstancedMesh) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox; if (bb.max.y - bb.min.y < 1.2) return hide(o); }   // (whatever lies low: moss, tufts, pebbles)
+    if (o.isInstancedMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const e = o.instanceMatrix.array; if (o.geometry.boundingSphere.radius * 2 * Math.hypot(e[0], e[1], e[2]) < lim) hide(o); } });
+  const was = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), fg = scene.fog, sm = renderer.shadowMap.autoUpdate;
+  scene.overrideMaterial = GFX_HMAT; scene.fog = null; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0, 1); renderer.setRenderTarget(rt_); renderer.clear(); renderer.render(scene, cam_);
+  const px = new Uint8Array(res * res * 4); renderer.readRenderTargetPixels(rt_, 0, 0, res, res, px);
+  scene.overrideMaterial = null; scene.fog = fg; renderer.shadowMap.autoUpdate = sm; renderer.setClearColor(cc, ca); renderer.setRenderTarget(was); for (const o of hid) o.visible = true; rt_.dispose();
+  const H = new Float32Array(res * res), y0 = GFX_HMAT.uniforms.y0.value, yr = GFX_HMAT.uniforms.yr.value;
+  for (let py = 0; py < res; py++) for (let i = 0; i < res; i++) { const k = (py * res + i) * 4, v = (px[k] * 256 + px[k + 1]) / 65535; H[(res - 1 - py) * res + i] = v > 0 ? y0 + v * yr : -1e4; }   // (rows from the smallest z down)
+  const d = size / res, at = (x, z) => { const i = Math.floor((x - x0) / d), j = Math.floor((z - z0) / d); return i < 0 || j < 0 || i >= res || j >= res ? null : H[j * res + i]; };
+  return { H, x0, z0, size, res, d, at };
+}
+// the ground meshes of the level (groundMesh tags them) and the far land if the place has one (it tags it)
+const gfxGrounds = () => { const out = []; scene.traverse(o => { if (o.isMesh && o.userData.gfxGround && o.visible !== false) out.push(o); }); return out; };
+// bake: for every corner of the ground, how shut in it is (hollows, the foot of walls, trunks and rocks: up to 35% darker, cooler), and whether
+// the sun reaches it past everything up the sun's way (the spire, the cliffs: their long shadows)
+function gfxBakeShade(e) {
+  const gr = gfxGrounds(); if (!gr.length) return null; const t0 = performance.now();
+  // the squares: the level's own field closely, and the land round it further out
+  const box = new THREE.Box3(), wb = m => { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); m.updateMatrixWorld(true); return m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); };
+  for (const m of gr) if (m.userData.gfxGround === "near") box.union(wb(m));
+  if (box.isEmpty()) gr.forEach(m => box.union(wb(m))); const c_ = box.getCenter(new V3()), sz = Math.min(320, Math.max(box.max.x - box.min.x, box.max.z - box.min.z) + 8);
+  GFX_HMAT.uniforms.y0.value = box.min.y - 20; GFX_HMAT.uniforms.yr.value = 400;
+  const NEAR = gfxHeights(c_.x - sz / 2, c_.z - sz / 2, sz, COARSE ? 256 : 512), FAR = gfxHeights(c_.x - 450, c_.z - 450, 900, COARSE ? 512 : 1024, 3);
+  const hAt = (x, z) => { const a = NEAR.at(x, z); return a !== null ? a : FAR.at(x, z); };
+  const sd = SUN_DIR.clone(), up = sd.y > .05, amb = new THREE.Color(e.amb[0]), mx = Math.max(amb.r, amb.g, amb.b, .01), shade = [amb.r / mx, amb.g / mx, amb.b / mx];
+  const DIR = Array.from({ length: 12 }, (_, i) => [Math.cos(i / 12 * TAU), Math.sin(i / 12 * TAU)]), RAD = [.5, 1, 1.8, 3];
+  let nv = 0;
+  for (const m of gr) {
+    const g = m.geometry, p = g.attributes.position, col = g.attributes.color, nrm = g.attributes.normal, n = p.count, mw = m.matrixWorld.elements; if (!col) continue; m.updateMatrixWorld(true);   /* (its corners are drawn from the level's middle: recentreLevel) */
+    const base = m.userData.gfxCol0 || (m.userData.gfxCol0 = col.array.slice()), ao = new Float32Array(n), sun = new Float32Array(n).fill(1);
+    for (let i = 0; i < n; i++) {
+      const x = p.getX(i) + mw[12], y = p.getY(i) + mw[13], z = p.getZ(i) + mw[14]; let o = 0;
+      if (NEAR.at(x, z) !== null) { for (let di = 0; di < 6; di++) { const [dx, dz] = DIR[di]; let t = 0; for (const r of RAD) { const h1 = NEAR.at(x + dx * r, z + dz * r), h2 = NEAR.at(x - dx * r, z - dz * r); if (h1 === null || h2 === null) continue;
+          const a = Math.max(h1, h2) - y, b = Math.min(h1, h2) - y; t = Math.max(t, (Math.max(0, (a + Math.max(b, -a)) * .5) - .2) / r * (1 - r / 4.2)); } o += clamp(t * 1.2, 0, 1); } o /= 6; }   /* (how far the corner lies below the mean of either side: hollows, the foot of walls and trunks; a plain slope, none) */
+      ao[i] = clamp(o * 1.35, 0, 1) * (nrm ? ngSS(.5, .8, nrm.getY(i)) : 1);   /* (only ground that faces up: a cliff can't be read from above) */
+      if (up) { let sh = 0; for (let tt = 2; tt < 420; tt += tt < 40 ? 1 : tt < 120 ? 2.5 : 6) { const qx = x + sd.x * tt, qz = z + sd.z * tt, qy = y + .8 + sd.y * tt, h = hAt(qx, qz); if (h === null) break; if (qy > box.max.y + 160) break;
+          sh = Math.max(sh, clamp((h - qy) / (.4 + tt * .015), 0, 1)); if (sh >= 1) break; } sun[i] = 1 - sh; }
+    }
+    m.userData.gfxShade = { ao, sun, base, shade }; g.setAttribute("gfxSun", new THREE.BufferAttribute(sun, 1)); nv += n;
+    if (GFX_DBG) { let a = 0, s = 0; for (let i = 0; i < n; i++) { a += ao[i]; s += sun[i] < .5 ? 1 : 0; } console.log(`GFX shade: ${m.userData.gfxGround} ground, ${n} corners, shade ${(a / n).toFixed(3)} on average, ${(s / n * 100).toFixed(1)}% in the far shadows; heights near ${NEAR.res} over ${NEAR.size.toFixed(0)} m`); }
+    gfxFarShadowMat(m);
+  }
+  if (GFX_DBG) console.log(`GFX shade: ${gr.length} ground meshes, ${nv} corners baked in ${(performance.now() - t0).toFixed(0)} ms`);
+  return true;
+}
+// the contact shade into the ground's corner colours (or today's colours back)
+function gfxApplyAO(on) {
+  for (const m of gfxGrounds()) { const S = m.userData.gfxShade; if (!S) continue; const col = m.geometry.attributes.color, a = col.array;
+    for (let i = 0; i < S.ao.length; i++) { const o = on ? S.ao[i] : 0, f = 1 - .35 * o; for (let c = 0; c < 3; c++) a[i * 3 + c] = S.base[i * 3 + c] * f * lerp(1, S.shade[c], o * .45); }
+    col.needsUpdate = true; }
+}
+// the far shadows in the ground's own material: its sunlight times the baked shadow, except near you, where the real shadow map takes over
+const GFX_FSH = { on: { value: 1 }, c: { value: new V3() }, r: { value: 48 } };
+function gfxFarShadowMat(m) {
+  const mat = m.material; if (mat.gfxFar) return; mat.gfxFar = true; const f0 = mat.onBeforeCompile, k0 = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, r) => { if (f0) f0.call(mat, sh, r); if (RETRO) return; Object.assign(sh.uniforms, { gfxFshOn: GFX_FSH.on, gfxFshC: GFX_FSH.c, gfxFshR: GFX_FSH.r });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float gfxSun; varying float vGfxSun; varying vec3 vGfxW;').replace('#include <project_vertex>', '#include <project_vertex>\n vGfxSun = gfxSun; vGfxW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gfxFshOn, gfxFshR; uniform vec3 gfxFshC; varying float vGfxSun; varying vec3 vGfxW;')
+      .replace('* getShadowMask();', '* min(getShadowMask(), mix(1.0, vGfxSun, gfxFshOn * smoothstep(gfxFshR * .55, gfxFshR * .9, length(vGfxW.xz - gfxFshC.xz))));'); };
+  mat.customProgramCacheKey = () => (k0 ? k0.call(mat) : '') + '|gfxfar'; mat.needsUpdate = true;
+}
+// the near shadow map's size with the switch (today's 2048 over ±34 m with it off)
+function gfxShadowSize(on) {
+  const big = on && !COARSE, s = big ? GFX_SHADOW.size : COARSE ? 1024 : 2048, h = big ? GFX_SHADOW.half : 34, sc = moon.shadow.camera;
+  if (moon.shadow.mapSize.x !== s) { moon.shadow.mapSize.set(s, s); if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } }
+  if (sc.right !== h) { Object.assign(sc, { left: -h, right: h, top: h, bottom: -h }); sc.updateProjectionMatrix(); }
+}
+// as each place starts: its shade baked once (its own ground only), then laid on or taken off by the switches
+function gfxShade(e) {
+  if (RETRO) return; const want = GFX.ao || GFX.farShadow;
+  if (want && gfxGrounds().some(m => !m.userData.gfxShade)) gfxBakeShade(e);
+  gfxApplyAO(gfxOn('ao')); GFX_FSH.on.value = gfxOn('farShadow') ? 1 : 0; gfxShadowSize(gfxOn('farShadow'));
 }

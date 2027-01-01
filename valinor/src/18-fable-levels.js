@@ -262,7 +262,7 @@ function groundMesh(T_, tex, colAt, rep = 3, mat) {   // (mat: make its material
   { const c2 = col.slice(); for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) for (let q = 0; q < 3; q++) { const k = (j * W + i) * 3 + q; col[k] = (c2[k] * 4 + c2[k - 3] + c2[k + 3] + c2[k - W * 3] + c2[k + W * 3]) / 8; } }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
   const t = tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  const m = new THREE.Mesh(geo, mat ? mat(t) : ps1(new THREE.MeshLambertMaterial({ map: t, vertexColors: true }))); m.receiveShadow = true; m.userData.keep = true; scene.add(m); return m;
+  const m = new THREE.Mesh(geo, mat ? mat(t) : ps1(new THREE.MeshLambertMaterial({ map: t, vertexColors: true }))); m.receiveShadow = true; m.userData.keep = true; m.userData.gfxGround = "near"; scene.add(m); return m;   // (gfxGround: its shade is baked, src/60-graphics.js)
 }
 
 // =====================================================================
