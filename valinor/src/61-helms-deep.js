@@ -31,12 +31,12 @@ function hdNatural(s, x) {
   const n = Math.sin(s * .05) * Math.cos(x * .045) * .8 + Math.sin(s * .13 + x * .09) * .35, rk = Math.sin(s * .21 + 1.3) * Math.cos(x * .17) * 2 + Math.sin(s * .07 - x * .05) * 4;
   const sx = hdStreamX(s), ds = Math.abs(x - sx), coomb = .9 + n * .45 + 2.4 * hdSS(-70, -150, x) + 2 * hdSS(110, 150, x) - .3 * hdSS(-180, -100, s);
   const cW = hdSS(-138, -156, x), cE = hdSS(138, 156, x) * hdSS(-140, -40, s) + hdSS(150, 166, x);   // (the cliffs either side of the Coomb)
-  const cN = hdSS(34, 46, s) * hdSS(16, 30, ds) * (x < 24 ? 1 : 0), cHB = x >= 24 ? hdSS(60, 72, s) * hdSS(20, 30, x) : 0, cGorge = hdSS(64, 78, s);   // (north: the gorge's sides, the cliff over the Hornburg, the gorge's head)
-  const cliff = Math.max(cW, cE, cN, cHB, cGorge), spur = 10.5 * hdSS(hdRO(hdAng(s, x)) + 16, hdRO(hdAng(s, x)) + 3, hdR(s, x));
+  const cN = hdSS(64, 82, s) * hdSS(16, 30, ds) * (x < 24 ? 1 : 0), cHB = x >= 24 ? hdSS(60, 72, s) * hdSS(20, 30, x) : 0, cGorge = hdSS(94, 112, s);   // (north: the gorge's sides, set back to leave the open ground behind the Deeping Wall; the cliff over the Hornburg; the gorge's head)
+  const cliff = Math.max(cW, cE, cN, cHB, cGorge), ro = hdRO(hdAng(s, x)), r_ = hdR(s, x), spur = Math.max(10.5 * hdSS(ro + 1.5, ro - 1, r_), 2.6 * hdSS(ro + 8, ro + 1.5, r_));   /* (the spur's rock inside the wall, only a low rocky foot outside: the wall stands sheer from the Coomb) */
   // (the cliffs in great rounded masses, stepped in ledges that hold grass: flat shelves, then a rounded rise to the next)
   const bulge = 16 * Math.sin(s * .041 + x * .017 + 1.2) * Math.cos(x * .037 - s * .011) + 9 * Math.sin(s * .09 - x * .07), c0 = cliff * (118 + bulge) + rk * cliff * .6, st = 9, tt = c0 / st, ledge = (Math.floor(tt) + hdSS(.38, 1, tt - Math.floor(tt))) * st;
   let y = Math.max(coomb, lerp(c0, ledge, hdSS(.25, .6, cliff)), spur + rk * .25 * hdSS(0, 6, spur));
-  if (ds < 4.5 && s < 62 && cliff < .5) { const bed = -1.3 + .25 * Math.sin(s * .3); y = lerp(bed, y, hdSS(1.9, 4.5, ds)); if (ds < 2.2) return [y, 'w', false]; }   // (the stream's bed, shallow, with banks)
+  if (ds < 4.5 && s < 100 && cliff < .5) { const bed = -1.3 + .25 * Math.sin(s * .3); y = lerp(bed, y, hdSS(1.9, 4.5, ds)); if (ds < 2.2) return [y, 'w', false]; }   // (the stream's bed, shallow, with banks)
   return [y, cliff > .25 || spur > 3 ? 'c' : 'g', cliff > .1 || spur > 1];
 }
 // the lower court: the curving band inside the outer wall (paved, level with the gate), from the tall tower round the south to the east side
@@ -108,21 +108,28 @@ function hdLayout() {
 function hdBuild(K) {
   const { at, wall, box, roundTower, glow, stone, stoneHi, stoneLo, dark, B } = K, PI = Math.PI, HB = HD.HB;
   const timber = lam(0x8a5a34), iron = lam(0x3a3a3e), ring = (a, r) => [HB[0] + Math.cos(a) * r, HB[1] + Math.sin(a) * r];
-  // the outer wall round the spur, from the tall tower round the south to the east cliff: 15 m over the Coomb's foot, its top at y 15; a gap for
-  // the Deeping Wall's walk to come in at the north-west, round-fronted towers at its bends and either side of the gate
-  { const top = 15.5, a0 = -1.8, a1 = 1.42, gA = hdAng(HD.GATE[0], HD.GATE[1]), dwA = hdAng(27, 34), tA = hdAng(HD.TOWER[0], HD.TOWER[1]), seg = [];   // (from the Deeping Wall round to the east cliff; the tall tower stands in it)
+  // the outer wall round the spur, from the tall tower round the south (the Coomb's side) to the east cliff, standing sheer from the Coomb's floor, 18 to 20 m; its top
+  // at y 17.5; a gap for the Deeping Wall's walk to come in at the west, round-fronted towers at its bends and either side of the gate (in H1 it ran round the north, into the cliff, and was left out there: the Hornburg had no outer wall where you see it)
+  { const top = 17.5, a0 = -1.1, a1 = 1.42 - TAU, gA = hdAng(HD.GATE[0], HD.GATE[1]), dwA = hdAng(27, 34), tA = hdAng(HD.TOWER[0], HD.TOWER[1]), seg = [];   // (from the Deeping Wall round to the east cliff; the tall tower stands in it)
     const gap = a => Math.abs(angDiff(a, gA)) < .085 || Math.abs(angDiff(a, dwA)) < .05 || Math.abs(angDiff(a, tA)) < .16; let cur = [];
     for (let k = 0; k <= 120; k++) { const a = lerp(a0, a1, k / 120); if (gap(a)) { if (cur.length > 1) seg.push(cur); cur = []; continue; } cur.push(ring(a, hdRO(a))); } if (cur.length > 1) seg.push(cur);
     { const s2 = []; for (const p of seg) { let c = []; for (const q of p) { if (at(q[0], q[1]) > top - 2.5) { if (c.length > 1) s2.push(c); c = []; } else c.push(q); } if (c.length > 1) s2.push(c); } seg.length = 0; seg.push(...(hdSk() ? s2.map(hdChords) : s2)); }   // (none where it would be buried in the cliff: its merlons would poke out of the rock; with Skyrim's walls, in straight lengths)
-    for (const p of seg) K.curtain(p, top, 2.4); HD.CURT = seg.map(p => [p, top, 2.4]); HD.TWRS = [];   // (kept for the dressing: its runs and towers)
-    for (const a of [-1.5, -.9, -.55, .55, .9, 1.2]) { const [s, x] = ring(a, hdRO(a) + .5); roundTower(s, x, at(s, x) - 3, top + 5 - at(s, x) + 3, 3.6, { roof: false, wins: 3 }); HD.TWRS.push([s, x, 3.6, top + 5]); }
+    // (the runs either side of the tall tower, from the Deeping Wall's gap to the tower, stand 6 m higher: the high walls along it)
+    const topOf = p => { const m = p[p.length >> 1], a = hdAng(m[0], m[1]); return a > dwA && a < tA ? top + 6.5 : top; };
+    for (const p of seg) K.curtain(p, topOf(p), 2.4); HD.CURT = seg.map(p => [p, topOf(p), 2.4]); HD.TWRS = [];   // (kept for the dressing: its runs and towers)
+    for (const a of [-1.5, -2.2, -2.5, -3.3, -3.7, -4.1, -4.5]) { const [s, x] = ring(a, hdRO(a) + .5), t = top + (a > dwA ? 11 : 7); roundTower(s, x, at(s, x) - 3, t - at(s, x) + 3, 3.6, { roof: false, wins: 3 }); HD.TWRS.push([s, x, 3.6, t]); }
     // the great gate: two round-fronted towers to y 32, the round-arched gateway 6 m wide and 9 m high between them, a walk over it
     const [gs, gx] = HD.GATE, r0 = hdRO(gA); for (const sd of [-1, 1]) { const a = gA + sd * .125, [s, x] = ring(a, r0 + .8); roundTower(s, x, at(s, x) - 4, 32 - at(s, x) + 4, 4, { roof: false, wins: 4 }); HD.TWRS.push([s, x, 4, 32]); }
     const [s0, x0] = ring(gA - .09, r0), [s1, x1] = ring(gA + .09, r0), len = Math.hypot(s1 - s0, x1 - x0);
     wall(s0, x0, s1, x1, 8, 24 - 8, 5, { ops: [[len / 2, 3, 12 - 8 + 9, 'round']], cren: 'both', keys: false });
   }   // (the doors: the dressing's, carved with the horse)
-  // the second wall is the upper courts' own edge (the kit raises it); its gate's two towers
-  for (const sd of [-1, 1]) { const s = HB[0] - HD.R2 - 1, x = HB[1] + sd * 5; roundTower(s, x, 10, 14, 2.4, { roof: false, wins: 2 }); }
+  // the second wall: a drum of masonry round the upper courts, from the lower court's paving up past the courts' edge to its parapet (the courts
+  // stand at y 20 inside it), open for the three stairs through it (the gate's in the south, st2w and st2e either side); round towers on it
+  { const r = HD.R2 + 1, top = 21.4, gaps = [PI, -1.8, 1.8], seg = []; let cur = [];
+    for (const [a0, a1] of [[-1.25, -PI], [1.65, PI]]) { for (let k = 0; k <= 60; k++) { const a = lerp(a0, a1, k / 60); if (gaps.some(g => Math.abs(angDiff(a, g)) < (g === PI ? .15 : .17))) { if (cur.length > 1) seg.push(cur); cur = []; continue; } cur.push(ring(a, r)); } if (cur.length > 1) seg.push(cur); cur = []; }
+    const runs = hdSk() ? seg.map(hdChords) : seg; for (const p of runs) K.curtain(p, top, 2); HD.CURT.push(...runs.map(p => [p, top, 2]));
+    for (const a of [-1.4, -2.45, 2.45]) { const [s, x] = ring(a, r + .6); roundTower(s, x, 9, 25 - 9, 2.6, { roof: false, wins: 2 }); HD.TWRS.push([s, x, 2.6, 25]); } }
+  for (const sd of [-1, 1]) { const s = HB[0] - HD.R2 - 1, x = HB[1] + sd * 5; roundTower(s, x, 10, 16, 2.4, { roof: false, wins: 2 }); HD.TWRS.push([s, x, 2.4, 26]); }   // (its gate's two towers)
   // the Deeping Wall: square towers at its ends, the culvert under it (a thick wall with a round arch, an iron grate with one bar bent)
   { const sq = (s, x, w, y0, top) => { box(s, x, y0, w, top - y0, w, stone); box(s, x, top - .6, w + .6, .6, w + .6, stoneHi); K.solidR(s, x, w / 2, y0, top); };
     sq(18, -153.5, 8, -2, 18); sq(16, 31, 7, -2, 19);   // (its west end against the cliff; its east end beside the walk, on the Coomb side)
@@ -168,7 +175,7 @@ function hdBuild(K) {
     for (let k = 0; k < 14; k++) { const a = k / 14 * TAU + rand(-.2, .2), r = cr - .4, s = cs + Math.cos(a) * r, x = cx + Math.sin(a) * r, q = tw(s, x, cy + rand(.3, 3.5)), m = part(GEO.cone, crys, scene, q.x, q.y, q.z, rand(.3, .7), rand(1.2, 2.6), rand(.3, .7)); m.rotation.set(rand(-.6, .6), rand(0, 3), rand(-.6, .6)); glow(s, x, cy + 2, 0x6ae8d8, 4, .22); }
     glow(cs, cx, cy + 3, 0x5ad8c8, 12, .3); }
   // the lower court paved, in three bands round its curve (the kit paves only its ways and courts)
-  for (const [r, hw, a0, a1] of [[HD.R2 + 5.5, 5.5, -1.36, 1.36], [HD.R2 + 16.5, 5.5, -1.3, 1.3], [HD.R2 + 27.6, 5.4, -2.0, -1.18]]) { const pts = []; for (let a = a0; a <= a1 + 1e-6; a += .04) pts.push(ring(a, r)); K.paveStrip(pts.filter(([s, x]) => hdInLower(s, x) || r < HD.R2 + 6), hw, () => HD.WALK, .25); }
+  for (const [r, hw, a0, a1] of [[HD.R2 + 5.5, 5.5, 1.2, TAU - 1.2], [HD.R2 + 16.5, 5.5, 1.2, TAU - 1.2], [HD.R2 + 27.6, 5.4, 1.2, TAU - 1.1]]) { const pts = []; for (let a = a0; a <= a1 + 1e-6; a += .04) pts.push(ring(a, r)); K.paveStrip(pts.filter(([s, x]) => hdInLower(s, x) || r < HD.R2 + 6), hw, () => HD.WALK, .25); }
   hdDress(K);   // (H2: the fortress kit and the dressing)
   hdSkyrim(K);   // (Skyrim's walls, where they've been converted)
 }
@@ -239,12 +246,16 @@ function hdDress(K) {
     M.at('box', 'hi', L / 2, top - .95, z + side * .1, L + .1, .36, .3); };
   const slits = (M, L, z, y, side, every = 5.5, seed = 0) => { for (let u = 2 + seed % 3; u < L - 1; u += every) { M.at(hdArchGeo(.24, 1.3, .06), 'gap', u, y, z + side * .01, 1, 1, side); M.at(hdRingGeo(.24, 1.3, .12, .08), 'lo', u, y, z + side * .02, 1, 1, side); } };
   const out = p => Math.sign((p[0] - HB[0]) * 1 || 1);
-  // the outer wall's runs: corbels and slits on their outer face (away from the Hornburg's middle), a plinth where they meet the rock
-  for (const [P_, top, th] of HD.CURT || []) for (let i = 0; i + 1 < P_.length; i++) run(P_[i], P_[i + 1], (M, L, nz) => { const mid = [(P_[i][0] + P_[i + 1][0]) / 2, (P_[i][1] + P_[i + 1][1]) / 2], o = Math.sign(nz[0] * (mid[0] - HB[0]) + nz[1] * (mid[1] - HB[1])) || 1;
-    const g0 = at(...mid); if (g0 > top - 3) return;   /* (where the wall runs into the cliff it's buried: nothing to dress) */ const f = th / 2 + (hdSk() ? .15 : 0); corbels(M, L, o * f, top, o); slits(M, L, o * (f + .01), top - 6, o, 6, i); M.at('box', 'lo', L / 2, g0 - .4, o * (f + .12), L + .05, 1, .3); });   // (f: the face, out on Skyrim's wall where it's there)
+  // the walls' runs (the outer wall and the second): corbels and slits on their outer face (away from the Hornburg's middle), a plinth where they meet
+  // the ground, buttresses up the face every 5.5 m and a string course two-thirds up (the masonry of concept/helmsdeep-kit.jpeg and the references)
+  for (const [P_, top, th] of HD.CURT || []) { let acc = 0, next = 2.5; for (let i = 0; i + 1 < P_.length; i++) { const d0 = acc; acc += Math.hypot(P_[i + 1][0] - P_[i][0], P_[i + 1][1] - P_[i][1]); const bu = []; while (next < acc) { bu.push(next - d0); next += 5.5; }
+    run(P_[i], P_[i + 1], (M, L, nz) => { const mid = [(P_[i][0] + P_[i + 1][0]) / 2, (P_[i][1] + P_[i + 1][1]) / 2], o = Math.sign(nz[0] * (mid[0] - HB[0]) + nz[1] * (mid[1] - HB[1])) || 1, f = th / 2 + (hdSk() ? .15 : 0);   /* (f: the face, out on Skyrim's wall where it's there) */
+      const g0 = Math.min(at(mid[0] + nz[0] * o * (f + 1.5), mid[1] + nz[1] * o * (f + 1.5)), at(...mid)); if (g0 > top - 3) return;   /* (the ground at its outer foot; where the wall runs into the cliff it's buried: nothing to dress) */
+      corbels(M, L, o * f, top, o); slits(M, L, o * (f + .01), top - 6, o, 6, i); M.at('box', 'lo', L / 2, g0 - .4, o * (f + .12), L + .05, 1, .3);
+      if (top - g0 > 7) { M.at('box', 'lo', L / 2, g0 + (top - g0) * .62, o * (f + .1), L + .05, .4, .22); for (const u of bu) { const t_ = u / L, os = nz[0] * o, ox = nz[1] * o; K.box(lerp(P_[i][0], P_[i + 1][0], t_) + os * (f + .35), lerp(P_[i][1], P_[i + 1][1], t_) + ox * (f + .35), g0 - 1, 1.1, top - 2.2 - g0 + 1, .7, K.stone, Math.atan2(-ox, os)); M.at('box', 'hi', u, top - 2.4, o * (f + .3), 1.2, .3, .8); }   /* (the buttresses in the kit's stone, so in its masonry) */ } }); } }
   // the Deeping Wall: corbels and slits on its face to the Coomb (south), its parapet over the walk; the causeway's parapets
   for (const id of ['dwW', 'dwE', 'cause']) { const R_ = S.RIB.find(r => r.id === id), P_ = R_.pts; for (let i = 0; i + 8 < P_.length; i += 8) { const p = P_[i], q = P_[i + 8];
-    for (const sd of id === 'cause' ? [-1, 1] : [1]) { const ds = q[0] - p[0], dx = q[1] - p[1], l = Math.hypot(ds, dx) || 1, o = sd * (R_.hw + .55), a0 = [p[0] - dx / l * o, p[1] + ds / l * o], b0 = [q[0] - dx / l * o, q[1] + ds / l * o];
+    for (const sd of id === 'cause' ? [-1, 1] : [1]) { const ds = q[0] - p[0], dx = q[1] - p[1], l = Math.hypot(ds, dx) || 1, o = sd * (R_.hw + .55), a0 = [p[0] - dx / l * o, p[1] + ds / l * o], b0 = [q[0] - dx / l * o, q[1] + ds / l * o]; if (Math.min(p[2], q[2]) - Math.min(at(...a0), at(...b0)) < 2.5) continue;   /* (no band where there's hardly a wall under it: it hung in the air beside the causeway's low flights) */
       run(a0, b0, (M, L, nz) => { const f = Math.sign(nz[0] * (-dx / l * sd) + nz[1] * (ds / l * sd)) || 1, top = p[2] + 1.15; corbels(M, L, f * .35, top, f); if (id !== 'cause' && i % 24 === 0) slits(M, L, f * .4, p[2] - 5, f, 7, i); }); } } }
   // the round towers: a corbelled crown of little arches and a band round their tops, three slits down their fronts
   for (const [s, x, r, top] of HD.TWRS || []) C.piece(M => { const n = Math.max(10, Math.round(TAU * r / .95)); for (let k = 0; k < n; k++) { const a = k / n * TAU, c = Math.cos(a), sn = Math.sin(a); M.at(hdRingGeo(.62, .62, .09, .18), 'hi', sn * (r + .05), top - 1.7, c * (r + .05), 1, 1, 1, a); }
@@ -285,7 +296,7 @@ function hdDress(K) {
   const braz = (s, x, y) => { if (y === undefined) y = at(s, x); C.piece(M => { M.at('box', 'mar', 0, 0, 0, .8, 1.05, .8); M.at('box', 'hi', 0, 1.05, 0, .95, .15, .95); M.at('cyl', 'iron', 0, 1.2, 0, .5, .12, .5); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; M.at('box', 'iron', Math.sin(a) * .5, 1.3, Math.cos(a) * .5, .06, .55, .06, a); } M.at('cyl', 'iron', 0, 1.82, 0, .58, .07, .58); }, s, x, y, 0);
     BKT.fires.push([s, x, y + 1.75]); glow(s, x, y + 2.1, 0xffa040, 4.5, .55); B.push([s - .45, s + .45, x - .45, x + .45, y + 1.9, 'wall', y - .5]); };
   { const gA = hdAng(HD.GATE[0], HD.GATE[1]); for (const sd of [-1, 1]) { const [s, x] = ring(gA + sd * .075, hdRO(gA) + 4.2); braz(s, x, 12); } }
-  for (const a of [-1.05, -.6, -.25, .25, .6, 1.0]) { const [s, x] = ring(a, HD.R2 + 2.2); if (hdInLower(s, x)) braz(s, x, 12); }
+  for (const a of [-2.2, -2.6, -3.5, -3.85, -4.2]) { const [s, x] = ring(a, HD.R2 + 4.2); if (hdInLower(s, x)) braz(s, x, 12); }
   for (const [s, x] of [[20, 80], [20, 110], [36, 74], [36, 116]]) braz(s, x, 20);
   for (const [s, x] of [[52, 80], [52, 116], [61, 90], [61, 106]]) braz(s, x, 26);
   { const R_ = S.RIB.find(r => r.id === 'dwE'); for (const f of [.25, .6]) { const p = R_.pts[Math.floor(R_.pts.length * f)]; braz(p[0] - 1.4, p[1], 12); } }
@@ -312,12 +323,12 @@ function hdDress(K) {
   const crate = (s, x, y, a) => { C.piece(M => { M.at('box', 'wood', 0, 0, 0, 1, 1, 1); M.at('box', 'woodD', 0, .45, 0, 1.04, .1, 1.04); }, s, x, y, a); B.push([s - .5, s + .5, x - .5, x + .5, y + 1, 'wall', y - .5]); };
   const barrel = (s, x, y) => { C.piece(M => { M.at('cyl', 'wood', 0, 0, 0, .42, 1.1, .42); for (const v of [.18, .9]) M.at('cyl', 'iron', 0, v, 0, .44, .06, .44); }, s, x, y, 0); B.push([s - .42, s + .42, x - .42, x + .42, y + 1.1, 'wall', y - .5]); };
   for (const [s, x] of [[-26, 70], [-27, 71.3], [-4, 64], [6, 121], [40, 64]]) { const y = at(s, x); crate(s, x, y, rand(0, 1)); barrel(s + 1.3, x + .4, y); }
-  for (const a of [-1.15, -.45, .45, 1.15]) { const r = hdRO(a) - 1.35, [s, x] = ring(a, r); C.piece(M => { M.at(hdArchGeo(2.2, 3.2, .1), 'woodD', 0, 0, 0, 1, 1, 1); M.at(hdRingGeo(2.2, 3.2, .3, .3), 'hi', 0, 0, -.05, 1, 1, 1); M.at('box', 'iron', 0, 1.5, .07, 1.9, .1, .04); }, s, x, HD.WALK, Math.atan2(HB[0] - s, HB[1] - x) + PI / 2); }
+  for (const a of [-2.3, -3.55, -4.0, -4.35]) { const r = hdRO(a) - 1.35, [s, x] = ring(a, r); C.piece(M => { M.at(hdArchGeo(2.2, 3.2, .1), 'woodD', 0, 0, 0, 1, 1, 1); M.at(hdRingGeo(2.2, 3.2, .3, .3), 'hi', 0, 0, -.05, 1, 1, 1); M.at('box', 'iron', 0, 1.5, .07, 1.9, .1, .04); }, s, x, HD.WALK, Math.atan2(HB[0] - s, HB[1] - x) + PI / 2); }
   // --- the Coomb: bright grass in tufts, drifts of flowers, round trees in clumps and alone; great rock at the cliffs' feet (single masses, never piled)
   { const tufts = [], flow = [], trees = [], rocks = [];
     const freeC = (s, x, r) => K.clearOf(s, x, r) && !hdOnPath(s, x) && Math.abs(x - hdStreamX(s)) > 4 + r && hdR(s, x) > 62;
-    for (let k = 0, n = 0; k < 20000 && n < 900; k++) { const s = rand(-168, 40), x = rand(-150, 150), y = at(s, x); if (y < .3 || y > 6 || !freeC(s, x, .6)) continue; n++; const q = tw(s, x, y); (Math.random() < .25 ? flow : tufts).push([q.x, q.y, q.z, rand(.5, 1.1)]); }
-    for (let c = 0, n = 0; c < 400 && n < 26; c++) { const s = rand(-165, 10), x = rand(-138, 138); if (!freeC(s, x, 5)) continue; n++; const k = 1 + (Math.random() * 4 | 0); for (let j = 0; j < k; j++) { const ss = s + rand(-5, 5), xx = x + rand(-5, 5), y = at(ss, xx); if (y < .3 || y > 5 || !freeC(ss, xx, 3)) continue; trees.push([ss, xx, y]); } }
+    for (let k = 0, n = 0; k < 20000 && n < 900; k++) { const s = rand(-168, 78), x = rand(-150, 150), y = at(s, x); if (y < .3 || y > 6 || !freeC(s, x, .6)) continue; n++; const q = tw(s, x, y); (Math.random() < .25 ? flow : tufts).push([q.x, q.y, q.z, rand(.5, 1.1)]); }
+    for (let c = 0, n = 0; c < 500 && n < 34; c++) { const s = rand(-165, 70), x = rand(-138, 138); if (!freeC(s, x, 5)) continue; n++; const k = 1 + (Math.random() * 4 | 0); for (let j = 0; j < k; j++) { const ss = s + rand(-5, 5), xx = x + rand(-5, 5), y = at(ss, xx); if (y < .3 || y > 5 || !freeC(ss, xx, 3)) continue; trees.push([ss, xx, y]); } }
     for (let k = 0, n = 0; k < 6000 && n < 44; k++) { const s = rand(-168, 30), x = rand(-160, 160), y = at(s, x), up = Math.max(at(s + 7, x), at(s - 7, x), at(s, x + 7), at(s, x - 7)), lo = Math.min(at(s + 2, x), at(s - 2, x), at(s, x + 2), at(s, x - 2)); if (y < .6 || y > 7 || up - y < 8 || y - lo > 1.2 || !K.clearOf(s, x, 7) || hdR(s, x) < 62) continue; n++; rocks.push([s, x, lo, rand(3, 7)]); }   // (at the cliffs' feet: low ground with a cliff close by, level enough to sit on)
     nkTufts(tufts, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: 0xd8f0a0 }); nkTufts(flow, TX.nkFlower || (TX.nkFlower = nkFlowerTex()));
     const SK = ['sk_aspen1', 'sk_aspen2', 'sk_aspen3', 'sk_aspen4', 'sk_aspen5', 'sk_aspen6'].filter(n => PROPS[n]);
