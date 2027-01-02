@@ -13,7 +13,7 @@
 // Deeping Wall); DW: the Deeping Wall's walk (its line, its height); CUL: the culvert (s, x, half its width, its opening's height); TOWER (s, x, half its
 // side, its foot, its top); HALL: the hall's front (s, from x, to x, foot, height); CAVE: the Glittering Caves' chamber (s, x, radius, floor)
 const HELM_STORM = BK_LAYOUT === 'storm';
-const HD = { C: 170, START: [-121, 1], HB: [33, 95], R2: 27.5, DWY: 12, CUL: [21, -71, 2.2, 4.6], TOWER: [50, 48, 5, 12, 45], HALL: [66, 83, 113, 26, 12], CAVE: [52, 136, 6.5, 26],
+const HD = { C: 170, START: [-121, 1], HB: [33, 95], R2: 27.5, DWY: 12, CUL: [21, -71, 2.2, 4.6], TOWER: [50, 48, 5, 12, 45], HALL: [66, 78, 118, 26, 22], CAVE: [52, 136, 6.5, 26],
   GATE: [-21, 80], WALK: 12, BRIDGE: [-81, -61] };
 const hdSS = ngSS;
 const hdRO = a => 52 + 15 * Math.exp(-(((a + 1.62) / .38) ** 2));   // (the outer wall's radius round HB: 52 m, out to 67 where the Deeping Wall comes in)
@@ -64,6 +64,9 @@ BK_PLACES.helm = {
     // the Deeping Wall's walk, west of the culvert and east of it (over the culvert it's a bridge: the stream and side way 3 go under it)
     { id: 'dwW', hw: 2.6, edge: 'cren', pts: [[18, -147, 12], [20, -125, 12], [21, -100, 12], [21, -82, 12]] },
     { id: 'dwE', hw: 2.6, edge: 'cren', pts: [[21, -60, 12], [22, -30, 12], [22, 0, 12], [23, 20, 12], [27, 34, 12]] },
+    // the stairs down the Deeping Wall's back to the open ground behind it, one off each stretch of the walk
+    { id: 'dwSE', hw: 1.8, edge: 'cren', pts: [[22, -5, 12], [25.8, -5, 12], [29, -5.5, 10], [40, -6, 2.4], [44, -6, 1.6]] },
+    { id: 'dwSW', hw: 1.8, edge: 'cren', pts: [[20.5, -112, 12], [24.3, -112, 12], [27.5, -112.5, 10], [38.5, -113, 2.8], [42.5, -113, 2.2]] },
     // the passage from the upper courts' east side up to the Glittering Caves
     { id: 'caves', hw: 1.8, edge: 'low', pts: [[32, 118, 20], [38, 124, 22], [44, 129, 24], [49, 132, 26]] },
   ],
@@ -88,8 +91,9 @@ BK_PLACES.helm = {
   natural: hdNatural,
   far(s, x, d) { const n = Math.sin(s * .012 + 1.3) * Math.cos(x * .014 - .4) + .5 * Math.sin(s * .029 - x * .022 + 2), south = s < -150 && Math.abs(x) < 160 + (-150 - s) * .5;
     return [south ? 2.5 + n * 2 + 40 * hdSS(300, 700, d) : 90 + n * 40 + 160 * hdSS(200, 600, d), south ? [.56, .72, .42] : [.74, .72, .66]]; },   // (the valley running away south to far hills; the mountains all round)
-  gcol(k) { return k === 'p' || k === 's' ? [1.05, 1.02, .96] : k === 'r' ? [1.12, .98, .8] : k === 'l' ? [.92, 1.05, .74] : k === 'c' ? [.64, .63, .62] : k === 'w' ? [.5, .6, .56] : [.88, 1.06, .68]; },
-  prep() { this.rockTex = TX.ngRock || TX.hdRock || TX.rock; this.stoneTex = hdSk() ? hdSkStone() : undefined; this.stoneTri = hdSk() ? 6 : undefined; },   // (the pale warm rock, moss and grass on its ledges; the stone in Whiterun's masonry where it's been converted)
+  gcol(k) { if (hdSkG()) return k === 'p' || k === 's' ? [1.05, 1.02, .96] : k === 'r' ? [1.2, 1.02, .78] : k === 'c' ? [1.1, 1.08, 1.04] : k === 'w' ? [.5, .6, .56] : [1.08, 1.06, .98];   /* (Skyrim's ground and mountains: their own colours, not Valinor's green) */
+    return k === 'p' || k === 's' ? [1.05, 1.02, .96] : k === 'r' ? [1.12, .98, .8] : k === 'l' ? [.92, 1.05, .74] : k === 'c' ? [.64, .63, .62] : k === 'w' ? [.5, .6, .56] : [.88, 1.06, .68]; },
+  prep() { this.rockTex = hdSkTex("mountain1") || TX.ngRock || TX.hdRock || TX.rock; this.groundTex = hdSkTex("fieldgrass1") || undefined; this.stoneTex = hdSk() ? hdSkStone() : undefined; this.stoneTri = hdSk() ? 6 : undefined; },   // (the pale warm rock, moss and grass on its ledges; the stone in Whiterun's masonry where it's been converted)
   crates: [['su', 18, -143], ['su', HD.TOWER[0], HD.TOWER[1]], ['su', 34, -71], ['su', HD.CAVE[0] + 2, HD.CAVE[1] + 2]],   // (the four side ways' chests: the wall's far tower, the tower's lookout, the grotto, the caves)
   build: hdBuild, update: hdUpdate,
 };
@@ -167,7 +171,7 @@ function hdBuild(K) {
       if (s1 - s0 < .05 || x1 - x0 < .05) continue; box((s0 + s1) / 2, (x0 + x1) / 2, top - .5, x1 - x0, .5, s1 - s0, stoneHi); sl(s0, s1, x0, x1, top, top - .5); }
     for (const [ds, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { box(ts + ds * (h - .3), tx + dx * (h - .3), top, ds ? 2 * h : .6, 1.1, ds ? .6 : 2 * h, stone); sl(ts + (ds ? ds * (h - .6) : -h), ts + (ds ? ds * h : h), tx + (dx ? dx * (h - .6) : -h), tx + (dx ? dx * h : h), top + 1.1, top); }
     if (last) HD.TOWER_TOP = [last[0], last[1], top]; }
-  // the hall's front in the cliff over the forecourt: a block 30 m wide and 12 m high, the door in its middle (the way into the great hall, H3)
+  // the hall's front in the cliff over the forecourt: a block 40 m wide and 22 m high, in two storeys, the door in its middle (the way into the great hall, H3)
   { const [s, x0, x1, y0, h] = HD.HALL, xm = (x0 + x1) / 2; wall(s, x0, s, x1, y0 - 2, h + 2, 3, { ops: [[xm - x0, 2.2, 2 + 5, 'round']], cren: false, keys: false, base: -2 });
     box(s + 2.4, xm, y0, 4.4, 5, .3, timber); K.solidR(s + 3, xm, 2.2, y0, y0 + 6); HD.DOOR = [s - 1.2, xm, y0]; }
   // the Glittering Caves: the carved mouth onto the forecourt's east end, the chamber inside, its teal crystals glowing
@@ -309,10 +313,16 @@ function hdDress(K) {
       const gb = L / 10; for (let k = 0; k <= 10; k++) M.at('cyl', 'hi', k * gb, 10.2, zf + .2, .2, 2.4, .2); for (let k = 0; k < 10; k++) M.at(hdArchGeo(gb - .5, 2.9, .1), 'gap', (k + .5) * gb, 10.2, zf - .05, 1, 1, 1);
       for (let k = 0; k < 10; k++) M.at(hdRingGeo(gb - .5, 2.9, .16, .3), 'hi', (k + .5) * gb, 10.2, zf, 1, 1, 1);
       M.at('box', 'hi', L / 2, 13.2, zf + .4, L + 1, .6, 1.2); M.at('box', 'mar', L / 2, 13.8, zf - .2, L + .6, .8, .8);
-      for (let k = 0; k < 3; k++) M.at('box', 'lo', L / 2, -.2, zf + 1.4 + k * .9, 16 - k * 2, .12 * (3 - k) + .2, .9); }, s, x0, y0, PI);
+      // (the upper storey, after the references: pilasters between the bays, two tall round-headed windows a bay, the middle bay's great window
+      //  the cornice, a crenellated parapet along the top)
+      for (let k = 0; k <= 5; k++) { M.at('box', 'hi', k * bay, 14.6, zf + .3, 1.2, 6.4, .6); M.at('box', 'lo', k * bay, 20.8, zf + .35, 1.5, .5, .8); }
+      for (let k = 0; k < 5; k++) { const c = (k + .5) * bay; for (const u of k === 2 ? [c] : [c - 1.75, c + 1.75]) { const w = k === 2 ? 3.4 : 1.5, h = k === 2 ? 5.2 : 4.4; M.at(hdArchGeo(w, h, .1), 'gap', u, 15.4, zf - .05, 1, 1, 1); M.at(hdRingGeo(w, h, .2, .3), 'hi', u, 15.4, zf, 1, 1, 1); M.at('box', 'hi', u, 15.2, zf + .2, w + .6, .3, .5); } }
+      M.at('box', 'hi', L / 2, 21.2, zf + .45, L + 1.4, .6, 1.4); M.at('box', 'mar', L / 2, 21.8, zf + .15, L + 1, .8, 1);
+      for (let u = .6; u < L; u += 1.9) M.at('box', 'mar', u, 22.6, zf + .3, .95, 1, .7);
+      for (let k = 0; k < 3; k++) M.at('box', 'lo', L / 2, -.2, zf + 1.4 + k * .9, 22 - k * 2, .12 * (3 - k) + .2, .9); }, s, x0, y0, PI);
     { const fr = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.2), friezeM), q = tw(s - zf - .32, (x0 + x1) / 2, y0 + 9.15); fr.position.copy(q); fr.lookAt(tw(s - 10, (x0 + x1) / 2, y0 + 9.15)); scene.add(fr); }
-    for (let k = 0; k < 3; k++) { const w = 8 - k, d = .9; B.push([s - zf - 1.4 - k * .9 - d / 2, s - zf - 1.4 - k * .9 + d / 2, (x0 + x1) / 2 - w, (x0 + x1) / 2 + w, y0 + .12 * (3 - k), 'wall', y0 - .5]); }
-    for (const sd of [-1, 1]) { const ts = s - zf - 3.6, tx = (x0 + x1) / 2 + sd * 5.4, q = tw(ts, tx, y0); part(GEO.cyl, lam(0x3a3a3e), scene, q.x, q.y + 1.2, q.z, .06, 2.4, .06); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.fire, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); sp.position.set(q.x, q.y + 2.8, q.z); sp.scale.set(.6, 1, 1); scene.add(sp); torchSprites.push(sp); glow(ts, tx, y0 + 2.9, 0xffb060, 3, .5); } }
+    for (let k = 0; k < 3; k++) { const w = 11 - k, d = .9; B.push([s - zf - 1.4 - k * .9 - d / 2, s - zf - 1.4 - k * .9 + d / 2, (x0 + x1) / 2 - w, (x0 + x1) / 2 + w, y0 + .12 * (3 - k), 'wall', y0 - .5]); }
+    for (const sd of [-1, 1]) { const ts = s - zf - 3.6, tx = (x0 + x1) / 2 + sd * 7.5, q = tw(ts, tx, y0); part(GEO.cyl, lam(0x3a3a3e), scene, q.x, q.y + 1.2, q.z, .06, 2.4, .06); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.fire, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); sp.position.set(q.x, q.y + 2.8, q.z); sp.scale.set(.6, 1, 1); scene.add(sp); torchSprites.push(sp); glow(ts, tx, y0 + 2.9, 0xffb060, 3, .5); } }
   // --- the Glittering Caves' mouth: a round arch carved with knotwork set in the rock at the forecourt's east end, a lantern on its bracket
   { const p0 = [58.4, 118.6], p1 = [53.2, 118.6]; run(p0, p1, (M, L) => { M.at(hdRingGeo(5, 6, .55, .9), 'hi', L / 2, 26, 0, 1, 1, 1); M.at(hdRingGeo(6.1, 6.55, .25, .7), 'lo', L / 2, 26, -.1, 1, 1, 1);
       for (const sd of [-1, 1]) M.at('box', 'hi', L / 2 + sd * 2.8, 26, 0, .6, 3.5, 1); M.at('box', 'iron', L / 2 + 3.3, 29.6, .6, .1, .1, 1.1); M.at('box', 'lamp', L / 2 + 3.3, 29.3, 1.2, .3, .45, .3); });
@@ -330,7 +340,7 @@ function hdDress(K) {
     for (let k = 0, n = 0; k < 20000 && n < 900; k++) { const s = rand(-168, 78), x = rand(-150, 150), y = at(s, x); if (y < .3 || y > 6 || !freeC(s, x, .6)) continue; n++; const q = tw(s, x, y); (Math.random() < .25 ? flow : tufts).push([q.x, q.y, q.z, rand(.5, 1.1)]); }
     for (let c = 0, n = 0; c < 500 && n < 34; c++) { const s = rand(-165, 70), x = rand(-138, 138); if (!freeC(s, x, 5)) continue; n++; const k = 1 + (Math.random() * 4 | 0); for (let j = 0; j < k; j++) { const ss = s + rand(-5, 5), xx = x + rand(-5, 5), y = at(ss, xx); if (y < .3 || y > 5 || !freeC(ss, xx, 3)) continue; trees.push([ss, xx, y]); } }
     for (let k = 0, n = 0; k < 6000 && n < 44; k++) { const s = rand(-168, 30), x = rand(-160, 160), y = at(s, x), up = Math.max(at(s + 7, x), at(s - 7, x), at(s, x + 7), at(s, x - 7)), lo = Math.min(at(s + 2, x), at(s - 2, x), at(s, x + 2), at(s, x - 2)); if (y < .6 || y > 7 || up - y < 8 || y - lo > 1.2 || !K.clearOf(s, x, 7) || hdR(s, x) < 62) continue; n++; rocks.push([s, x, lo, rand(3, 7)]); }   // (at the cliffs' feet: low ground with a cliff close by, level enough to sit on)
-    nkTufts(tufts, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: 0xd8f0a0 }); nkTufts(flow, TX.nkFlower || (TX.nkFlower = nkFlowerTex()));
+    nkTufts(tufts, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: hdSkG() ? 0xc8c896 : 0xd8f0a0 });   /* (muted on Skyrim's field grass) */ nkTufts(flow, TX.nkFlower || (TX.nkFlower = nkFlowerTex()));
     const SK = ['sk_aspen1', 'sk_aspen2', 'sk_aspen3', 'sk_aspen4', 'sk_aspen5', 'sk_aspen6'].filter(n => PROPS[n]);
     if (SK.length) { const by = new Map(); trees.forEach(([s, x, y], i) => { const n = SK[i % SK.length], q = tw(s, x, y - .3); if (!by.has(n)) by.set(n, []); by.get(n).push([q.x, q.y, q.z, rand(10, 15), rand(0, TAU)]); }); for (const [n, l] of by) propScatter(n, l, 'h'); }
     else nkTrees(trees.map(([s, x, y]) => { const q = tw(s, x, y); const h = rand(7, 11); return [q.x, q.y, q.z, h * .62, h, [0xffffff, 0xe8f4d0, 0xfff4d4][Math.random() * 3 | 0]]; }), { crown: { dark: 0x2e5a2a, mid: 0x4e8a34, lit: 0x9ac850 } });
@@ -399,3 +409,18 @@ function hdSkyrim(K) {
   hdSkPieces('sk_wrwall', wr); HD.SK = { wr: wr.length };
   if (new URLSearchParams(location.search).get('info')) console.log(`Helm's Deep: ${wr.length} of Whiterun's wall pieces on the outer wall`);
 }
+
+// =====================================================================
+//  SKYRIM'S GROUND (where Convert-SkyrimTextures.ps1 has made textures/skyrim/*.jpg): the Coomb's grass in Whiterun's field grass, the cliffs and
+//  the mountains round it in Skyrim's mountain slabs, in place of Valinor's bright green and pale rock; without them, as before
+// =====================================================================
+const HD_SKP = {}, HD_SKPN = ['fieldgrass1', 'fieldgrass2', 'fielddirtgrass', 'tundra1', 'tundra2', 'tundramoss', 'tundrarocks', 'dirtpath', 'dirt', 'rocks', 'mountain1', 'mountain2', 'dirtcliffs'];
+async function loadSkyrimPics() {
+  if (!LOCAL_ASSETS || new URLSearchParams(location.search).get('props') === 'none') return;
+  await Promise.all(HD_SKPN.map(async n => { try { HD_SKP[n] = await loadImage(`textures/skyrim/${n}.jpg`); } catch (e) { } }));
+}
+const hdSkG = () => !!HD_SKP.fieldgrass1;
+// one of them as a tiling picture, brightened a little (toneTex) so it sits in Valinor's light
+const HD_SKTX = new Map();
+function hdSkTex(n) { if (HD_SKTX.has(n)) return HD_SKTX.get(n); const im = HD_SKP[n]; if (!im) return null;
+  const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; toneTex(t, 1.15, .85); HD_SKTX.set(n, t); return t; }

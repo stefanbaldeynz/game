@@ -27,3 +27,6 @@ Put a picture here with one of these names (`.png`, `.jpg` or `.webp`) and Valin
 - BFME2's textures are `.tga` or `.dds`, which browsers can't show, so they have to be saved as `.png` first. Claude has a converter for this: it can pull the textures out of the game's `.big` archives and convert them all at once.
 
 These textures belong to EA, so keep them for playing at home and don't share them.
+
+## Skyrim's ground (Helm's Deep)
+`textures/skyrim/` holds Skyrim's landscape pictures as `.jpg` (field grass, tundra, dirt paths, rocks, the mountain slabs). Helm's Deep uses them for its ground and its cliffs. Make them with `C:\Users\Stefan\bfme\tools\Convert-SkyrimTextures.ps1`, which converts them from the unpacked game with Blender.
