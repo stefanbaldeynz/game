@@ -91,9 +91,9 @@ BK_PLACES.helm = {
   natural: hdNatural,
   far(s, x, d) { const n = Math.sin(s * .012 + 1.3) * Math.cos(x * .014 - .4) + .5 * Math.sin(s * .029 - x * .022 + 2), south = s < -150 && Math.abs(x) < 160 + (-150 - s) * .5;
     return [south ? 2.5 + n * 2 + 40 * hdSS(300, 700, d) : 90 + n * 40 + 160 * hdSS(200, 600, d), south ? [.56, .72, .42] : [.74, .72, .66]]; },   // (the valley running away south to far hills; the mountains all round)
-  gcol(k) { if (hdSkG()) return k === 'p' || k === 's' ? [1.05, 1.02, .96] : k === 'r' ? [1.2, 1.02, .78] : k === 'c' ? [1.1, 1.08, 1.04] : k === 'w' ? [.5, .6, .56] : [1.08, 1.06, .98];   /* (Skyrim's ground and mountains: their own colours, not Valinor's green) */
+  gcol(k) { if (hdSkG()) return k === 'p' || k === 's' ? [1.05, 1.02, .96] : k === 'r' ? [1.2, 1.02, .78] : k === 'c' ? [1.1, 1.08, 1.04] : k === 'w' ? [.5, .6, .56] : [.96, 1.04, .98];   /* (Skyrim's ground and mountains: their own colours, not Valinor's green) */
     return k === 'p' || k === 's' ? [1.05, 1.02, .96] : k === 'r' ? [1.12, .98, .8] : k === 'l' ? [.92, 1.05, .74] : k === 'c' ? [.64, .63, .62] : k === 'w' ? [.5, .6, .56] : [.88, 1.06, .68]; },
-  prep() { this.rockTex = hdSkTex("mountain1") || TX.ngRock || TX.hdRock || TX.rock; this.groundTex = hdSkTex("fieldgrass1") || undefined; this.stoneTex = hdSk() ? hdSkStone() : undefined; this.stoneTri = hdSk() ? 6 : undefined; },   // (the pale warm rock, moss and grass on its ledges; the stone in Whiterun's masonry where it's been converted)
+  prep() { this.rockTex = hdSkTex("mountain2") || TX.ngRock || TX.hdRock || TX.rock; this.groundTex = hdSkTex("fieldgrass2") || undefined; this.rockTile = hdSkG() ? 24 : undefined;   /* (Whiterun's green plains grass with its little flowers) */ this.stoneTex = hdSk() ? hdSkStone() : undefined; this.stoneTri = hdSk() ? 6 : undefined; },   // (the pale warm rock, moss and grass on its ledges; the stone in Whiterun's masonry where it's been converted)
   crates: [['su', 18, -143], ['su', HD.TOWER[0], HD.TOWER[1]], ['su', 34, -71], ['su', HD.CAVE[0] + 2, HD.CAVE[1] + 2]],   // (the four side ways' chests: the wall's far tower, the tower's lookout, the grotto, the caves)
   build: hdBuild, update: hdUpdate,
 };
@@ -419,8 +419,9 @@ async function loadSkyrimPics() {
   if (!LOCAL_ASSETS || new URLSearchParams(location.search).get('props') === 'none') return;
   await Promise.all(HD_SKPN.map(async n => { try { HD_SKP[n] = await loadImage(`textures/skyrim/${n}.jpg`); } catch (e) { } }));
 }
-const hdSkG = () => !!HD_SKP.fieldgrass1;
-// one of them as a tiling picture, brightened a little (toneTex) so it sits in Valinor's light
+const hdSkG = () => !!HD_SKP.fieldgrass2;
+// one of them as a tiling picture, brightened to sit in Valinor's light (hdSkLift: its mean brought up, how much of its own colour it keeps: HD_SKLIFT)
+const HD_SKLIFT = { fieldgrass2: [0xffffff, 135, 1], fieldgrass1: [0xffffff, 150, 1], mountain1: [0xf2eadc, 165, .45], mountain2: [0xf2eadc, 165, .45] };
 const HD_SKTX = new Map();
 function hdSkTex(n) { if (HD_SKTX.has(n)) return HD_SKTX.get(n); const im = HD_SKP[n]; if (!im) return null;
-  const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; toneTex(t, 1.15, .85); HD_SKTX.set(n, t); return t; }
+  const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; const lf = HD_SKLIFT[n], o = lf ? hdSkLift(t, ...lf) : t; o.anisotropy = 4; HD_SKTX.set(n, o); return o; }
