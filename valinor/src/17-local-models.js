@@ -326,7 +326,7 @@ const khSlotsOf = L => ((L.layout && L.layout.plazas) || []).flatMap(p => (p.wav
   } catch (e) { return null; }
 }
 // the Skyrim pieces Valinor uses (Convert-Skyrim.ps1 makes more): Helm's Deep's trees, rock and cliffs
-const SK_WANT = /^sk_(aspen\d|rockl\d|rockm\d|rockcliff\d)$/;
+const SK_WANT = /^sk_(aspen\d|rockl\d|rockm\d|rockcliff\d|wrwall)$/;
 async function loadProps() {
   if (!LOCAL_ASSETS || new URLSearchParams(location.search).get('props') === 'none') return;   // ?props=none: the built shapes, for comparing
   const r = await fetch('models/props/index.json').catch(() => null); if (!r || !r.ok) return;
