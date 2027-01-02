@@ -270,7 +270,7 @@ const PROPS = {}, PROP_MATS = new Map();
 // team-colour mask in its alpha, which mustn't punch holes in the walls). Waterfalls are see-through.
 const PROP_CUT = /tree|bush|grass|flower|fern|hedge|shrub|web|wood0|lothlorien|pipeweed|fence|mirk/i, PROP_FLOW = /falls/i;
 // some come out too dark under Valinor's light (BFME lights its own scenery brightly): lit a little by their own picture too
-const PROP_LIFT = [[/^riv/, .4, 0xfff2dc], [/^pt(elvn|lothl)/, .3, 0xfff0d0], [/slvrtree/, .45, 0xf4f6ff], [/^rb/, .35, 0xfff0d8], [/^predoras/, .25, 0xf0ece4], [/^nbhd|^eb_/, .35, 0xf0f2f6], [/^ov_(dwarfboulder|rock_)/, .35, 0xf2efe8]];   // (Edoras's timber and rocks are dark in their own light too)
+const PROP_LIFT = [[/^riv/, .4, 0xfff2dc], [/^pt(elvn|lothl)/, .3, 0xfff0d0], [/slvrtree/, .45, 0xf4f6ff], [/^rb/, .35, 0xfff0d8], [/^predoras/, .25, 0xf0ece4], [/^nbhd|^eb_/, .35, 0xf0f2f6], [/^ov_(dwarfboulder|rock_)/, .35, 0xf2efe8], [/^sk_(rock|cliff|ridge)/, .42, 0xfff0e0]];   // (Edoras's timber and rocks are dark in their own light too)
 // which way each model faces, where it isn't the way the levels expect (doors towards +s)
 const PROP_TURN = {};
 // parts of a model left out: Overlord's well hangs its rope down a shaft deep below the ground, and would stand on the bucket
@@ -325,10 +325,12 @@ const khSlotsOf = L => ((L.layout && L.layout.plazas) || []).flatMap(p => (p.wav
     return { scene: g, animations: g.animations };
   } catch (e) { return null; }
 }
+// the Skyrim pieces Valinor uses (Convert-Skyrim.ps1 makes more): Helm's Deep's trees, rock and cliffs
+const SK_WANT = /^sk_(aspen\d|rockl\d|rockm\d|rockcliff\d)$/;
 async function loadProps() {
   if (!LOCAL_ASSETS || new URLSearchParams(location.search).get('props') === 'none') return;   // ?props=none: the built shapes, for comparing
   const r = await fetch('models/props/index.json').catch(() => null); if (!r || !r.ok) return;
-  let names, loader; try { names = await r.json(); loader = await gltfLoader(); } catch (e) { return; }
+  let names, loader; try { names = (await r.json()).filter(n => !/^sk_/.test(n) || SK_WANT.test(n)); loader = await gltfLoader(); } catch (e) { return; }   // (of Skyrim's, only the pieces a level uses: SK_WANT)
   await Promise.all(names.map(async n => { try { PROPS[n] = propParts(n, await loader.loadAsync(`models/props/${n}.glb`)); } catch (e) { console.warn(`Valinor: models/props/${n}.glb would not load:`, e.message); } }));
   console.log(`Valinor: ${Object.keys(PROPS).length} scenery models from models/props/`);
   if (new URLSearchParams(location.search).get('propinfo')) for (const n in PROPS) console.log('prop ' + n + ' ' + PROPS[n].size.toArray().map(v => v.toFixed(1)).join('x') + ' mirrored ' + PROPS[n].mirrored);
@@ -342,6 +344,7 @@ function propParts(name, gl) {
     if (/^ov_/.test(name) && /lambert\d*$|_black$/i.test(o.name) && ![].concat(o.material)[0].map) return;
     if (PROP_HIDE[name] && PROP_HIDE[name].test(o.name)) return;   // Overlord's untextured filler, sunk in the hill there
     const m0 = [].concat(o.material)[0], seeThru = /^ov_/.test(name) && (m0.transparent || m0.alphaTest > 0 || /fern|reed|cattail|grass|bush|boterbloem|sunflower|wheat|toadstool/.test(name));
+    if (/^sk_/.test(name) && !m0.map) return;   // (Skyrim's far-off billboards and the like, with no picture: not wanted)
     if (!g.attributes.normal) g.computeVertexNormals();   // (some come without, and would be unlit, black)
     if (seeThru && g.attributes.normal) { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) { const v = new V3(N.getX(i) * .3, N.getY(i) * .3 + 1, N.getZ(i) * .3).normalize(); N.setXYZ(i, v.x, v.y, v.z); } }   // a plant's cards lit from the sky, not dark edge-on
     if (/^ov_/.test(name) && /particle|partytree_leaf/i.test(o.name)) { if (!leafM) { leafM = m0; leafG = g; } return; }   // where Overlord sprays the leaves from: its leaf picture, hung on the branches below
@@ -416,15 +419,19 @@ function propTris(g) {
     for (let i = 0; i < n; i++) { v.fromBufferAttribute(P_, I ? I.getX(i) : i).applyMatrix4(o.matrixWorld); c.push(lv(v)); if (c.length === 3) { out.push(c.slice()); c.length = 0; } } });
   return out;
 }
+// how much of a picture is see-through (0 to 1), from a small copy
+function skSeeThru(tex) { const im = tex.image; if (!im || !im.width) return 0; const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d"); g.drawImage(im, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 128) n++; return n / 1024; }
 function propMat(name, m, plant) {   // plant: 'cards' (leaf cards) or 'plant', each face already there both ways
   const key = m.uuid + (plant || ''); if (PROP_MATS.has(key)) return PROP_MATS.get(key);
-  if (/^ov_/.test(name) && m.map) toneTex(m.map);
-  const cut = !!plant || PROP_CUT.test(name) || (/^ov_/.test(name) && (m.transparent || m.alphaTest > 0)), flow = PROP_FLOW.test(name); if (m.map) m.map.encoding = THREE.sRGBEncoding;   /* (Overlord's: the converter marks the see-through ones) */
+  if (/^(ov|sk)_/.test(name) && m.map) toneTex(m.map);   // (Overlord's and Skyrim's pictures brightened to Valinor's colours)
+  if (/^sk_aspen/.test(name) && m.map && skSeeThru(m.map) > .3) m.map = tintTex(m.map, new THREE.Color(0x7ab848));   // (Skyrim's aspens are in autumn: the Coomb's are green; only the leaves, the pictures mostly see-through)
+  const cut = !!plant || PROP_CUT.test(name) || (/^ov_/.test(name) || /^sk_(aspen|grass|flowers)/.test(name)) && (m.transparent || m.alphaTest > 0), flow = PROP_FLOW.test(name); if (m.map) m.map.encoding = THREE.sRGBEncoding;   /* (Overlord's: the converter marks the see-through ones) */
   const out = ps1(new THREE.MeshLambertMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color ? m.color.getHex() : 0xc8c8c8, side: plant ? THREE.FrontSide : cut || flow ? THREE.DoubleSide : THREE.FrontSide,
     alphaTest: cut ? .45 : 0, transparent: flow, opacity: flow ? .8 : 1, depthWrite: !flow }));
-  if (cut && /^ov_/.test(name) && m.map) { m.map.generateMipmaps = false; m.map.minFilter = THREE.LinearFilter; m.map.needsUpdate = true; }
+  if (cut && /^(ov|sk)_/.test(name) && m.map) { m.map.generateMipmaps = false; m.map.minFilter = THREE.LinearFilter; m.map.needsUpdate = true; }
   if (plant === 'cards' && m.map) { out.color.setRGB(1.7, 1.9, 1.45); out.emissive.setScalar(.45); out.emissiveMap = m.map; }   // (Overlord's oak leaves are dark under Valinor's light: lit a little by their own picture)   // (Overlord's plant pictures are black where see-through: shrunk, that black runs into the leaves)
   const lift = PROP_LIFT.find(l => l[0].test(name)); if (lift && m.map) { out.color.setHex(lift[2]); out.emissive.setScalar(lift[1]); out.emissiveMap = m.map; }
+  if (/^sk_rock/.test(name) && m.map) out.color.setRGB(2.3, 2.15, 1.95);   // (Skyrim's rock is charcoal: lifted to a pale warm grey)
   PROP_MATS.set(key, out); return out;
 }
 const propsOf = list => list.filter(n => PROPS[n]);

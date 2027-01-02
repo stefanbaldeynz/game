@@ -317,7 +317,7 @@ function hdDress(K) {
     const freeC = (s, x, r) => K.clearOf(s, x, r) && !hdOnPath(s, x) && Math.abs(x - hdStreamX(s)) > 4 + r && hdR(s, x) > 62;
     for (let k = 0, n = 0; k < 20000 && n < 900; k++) { const s = rand(-168, 40), x = rand(-150, 150), y = at(s, x); if (y < .3 || y > 6 || !freeC(s, x, .6)) continue; n++; const q = tw(s, x, y); (Math.random() < .25 ? flow : tufts).push([q.x, q.y, q.z, rand(.5, 1.1)]); }
     for (let c = 0, n = 0; c < 400 && n < 26; c++) { const s = rand(-165, 10), x = rand(-138, 138); if (!freeC(s, x, 5)) continue; n++; const k = 1 + (Math.random() * 4 | 0); for (let j = 0; j < k; j++) { const ss = s + rand(-5, 5), xx = x + rand(-5, 5), y = at(ss, xx); if (y < .3 || y > 5 || !freeC(ss, xx, 3)) continue; trees.push([ss, xx, y]); } }
-    for (let k = 0, n = 0; k < 3000 && n < 44; k++) { const s = rand(-168, 30), x = rand(-160, 160), y = at(s, x), y2 = at(s + 4, x) + at(s - 4, x) + at(s, x + 4) + at(s, x - 4) - 4 * y; if (y < 1.5 || y > 30 || y2 < 6 || !K.clearOf(s, x, 7) || hdR(s, x) < 62) continue; n++; rocks.push([s, x, y, rand(3, 7)]); }
+    for (let k = 0, n = 0; k < 6000 && n < 44; k++) { const s = rand(-168, 30), x = rand(-160, 160), y = at(s, x), up = Math.max(at(s + 7, x), at(s - 7, x), at(s, x + 7), at(s, x - 7)), lo = Math.min(at(s + 2, x), at(s - 2, x), at(s, x + 2), at(s, x - 2)); if (y < .6 || y > 7 || up - y < 8 || y - lo > 1.2 || !K.clearOf(s, x, 7) || hdR(s, x) < 62) continue; n++; rocks.push([s, x, lo, rand(3, 7)]); }   // (at the cliffs' feet: low ground with a cliff close by, level enough to sit on)
     nkTufts(tufts, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: 0xd8f0a0 }); nkTufts(flow, TX.nkFlower || (TX.nkFlower = nkFlowerTex()));
     const SK = ['sk_aspen1', 'sk_aspen2', 'sk_aspen3', 'sk_aspen4', 'sk_aspen5', 'sk_aspen6'].filter(n => PROPS[n]);
     if (SK.length) { const by = new Map(); trees.forEach(([s, x, y], i) => { const n = SK[i % SK.length], q = tw(s, x, y - .3); if (!by.has(n)) by.set(n, []); by.get(n).push([q.x, q.y, q.z, rand(10, 15), rand(0, TAU)]); }); for (const [n, l] of by) propScatter(n, l, 'h'); }
@@ -325,7 +325,7 @@ function hdDress(K) {
     const SR = ['sk_rockl1', 'sk_rockl2', 'sk_rockl3', 'sk_rockl4', 'sk_rockl5', 'sk_rockcliff1', 'sk_rockcliff2', 'sk_rockcliff3'].filter(n => PROPS[n]);
     for (const [s, x, y, r] of rocks) { if (SR.length) propOne(SR[Math.random() * SR.length | 0], s, x, y - r * .25, rand(0, TAU), r * 2.4); else K.pillar(s, x, y - 3, y + r * rand(.6, 1.1), r, { mass: true, solid: false }); }
     // (Skyrim's great cliffs along the foot of the Coomb's walls, turned to face into it, where they've been converted)
-    const SC = ['sk_cliff1', 'sk_cliff2', 'sk_cliff3', 'sk_cliff4', 'sk_ridge1', 'sk_ridge2'].filter(n => PROPS[n]);
+    const SC = [];   /* (Skyrim's mountain pieces are made to sink into its own land: here they hung in the air, so the cliffs stay Valinor's) */
     if (SC.length) for (const [s0, x0, s1, x1] of [[-170, -150, 10, -150], [-170, 158, -20, 158], [40, -150, 60, -40]]) { const L = Math.hypot(s1 - s0, x1 - x0); for (let u = 0; u < L; u += 34) { const s = lerp(s0, s1, u / L), x = lerp(x0, x1, u / L), y = at(s, x); propOne(SC[(u / 34 | 0) % SC.length], s, x, Math.min(y, 20) - 6, Math.atan2(-(x - 0), -(s + 60)) + rand(-.3, .3), rand(60, 90)); } } }
   C.flush();
 }
