@@ -100,8 +100,8 @@ function bkBuild(L, TH) {
   const pic = (map, o = {}) => ps1(new THREE.MeshLambertMaterial({ map, ...o })), bay = pic(TX.ngNiche, { color: pal.niche ?? 0xffffff }), doorM = pic(TX.ngDoor, { color: pal.door ?? 0xf0e0d0 });
   const ivy = [], merl = [], balu = [], mossRuns = [], lamps = [], firs = [], tufts = [], OC = new Map();
   // --- the ground: the land's own look (S.gcol by kind), the rock where it's steep
-  if (S.chunks) bkChunkGround(S, T_, t => S.groundMat ? S.groundMat(t) : slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4));
-  else { let vi = 0; groundMesh(T_, S.groundTex || TX.ngMoss, k => { const x = C - vi % W; vi++; return S.gcol ? S.gcol(k, x) : k === 'w' ? [.35, .45, .42] : k === 'p' || k === 's' ? [1.2, 1.1, .95] : k === 'l' ? [1.05, 1.22, .86] : k === 'r' ? [1.1, 1.05, .9] : k === 'g' ? [.9, .96, .86] : [1, 1, .95]; }, 6, t => S.groundMat ? S.groundMat(t) : slopeGround(t, S.rockTex || TX.ngRock, 1 / 12, S.snowY ?? 1e4)); }
+  if (S.chunks) bkChunkGround(S, T_, t => S.groundMat ? S.groundMat(t) : slopeGround(t, S.rockTex || TX.ngRock, 1 / (S.rockTile || 12), S.snowY ?? 1e4));
+  else { let vi = 0; groundMesh(T_, S.groundTex || TX.ngMoss, k => { const x = C - vi % W; vi++; return S.gcol ? S.gcol(k, x) : k === 'w' ? [.35, .45, .42] : k === 'p' || k === 's' ? [1.2, 1.1, .95] : k === 'l' ? [1.05, 1.22, .86] : k === 'r' ? [1.1, 1.05, .9] : k === 'g' ? [.9, .96, .86] : [1, 1, .95]; }, 6, t => S.groundMat ? S.groundMat(t) : slopeGround(t, S.rockTex || TX.ngRock, 1 / (S.rockTile || 12), S.snowY ?? 1e4)); }
   // --- the paving, laid in courses along each way and round each court, never square by square
   const paveM = (() => { const m = surf(S.paveTex || TX.hdPlate || TX.ngStone, { sky, color: pal.pave ?? 0xe4dccc, rough: .8, bump: 1.2, env: .1, vc: true, side: THREE.DoubleSide }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4; return m; })();
   const edgeC = new THREE.Color(pal.paveEdge ?? 0x9ab070), paleC = new THREE.Color(0xffffff);
@@ -216,9 +216,9 @@ function bkBuild(L, TH) {
   // --- walls along the edge of every way and court where the ground beside it falls away: swept along its curve, the face leaning back a little, a
   //     rounded band under its top, blind arches let into it where it stands tall, a parapet with a rounded coping (crenellated 'cren', a balustrade
   //     'bal', 'low' or 'plain'); left open where a way beside it is as high
-  const BAT = .09, stoneW = ST(pal.stone ?? 0xffffff, { side: THREE.DoubleSide }), stoneWH = ST(pal.stoneHi ?? 0xfff6e4, { bump: .4, side: THREE.DoubleSide });
+  const BAT = .09, triU = S.stoneTri ? { tri: 0 } : {}, stoneW = ST(pal.stone ?? 0xffffff, { side: THREE.DoubleSide, ...triU }), stoneWH = ST(pal.stoneHi ?? 0xfff6e4, { bump: .4, side: THREE.DoubleSide, ...triU });   // (with S.stoneTri, laid on by the sweep's own corners: by the world it smears round a curve)
   const sweep = (run, prof, mat) => { const pos = [], uv = [], idx = [], P_ = prof.length; let L_ = 0;
-    run.forEach((r, i) => { if (i) L_ += Math.hypot(r[0] - run[i - 1][0], r[1] - run[i - 1][1]); prof.forEach(f => { const [o, y] = f(r[4], r[5]), q = tw(r[0] + r[2] * o, r[1] + r[3] * o, y); pos.push(q.x, q.y, q.z); uv.push(L_ / 3, y / 3); }); });
+    run.forEach((r, i) => { if (i) L_ += Math.hypot(r[0] - run[i - 1][0], r[1] - run[i - 1][1]); prof.forEach(f => { const [o, y] = f(r[4], r[5]), q = tw(r[0] + r[2] * o, r[1] + r[3] * o, y); pos.push(q.x, q.y, q.z); uv.push(L_ / (S.stoneTri || 3), y / (S.stoneTri || 3)); }); });
     for (let i = 0; i + 1 < run.length; i++) for (let k = 0; k + 1 < P_; k++) { const a = i * P_ + k, b = a + P_; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m; };
   const arc = (cs, cy, r, a0, a1, n = 5) => Array.from({ length: n + 1 }, (_, k) => { const a = lerp(a0, a1, k / n); return (f, t) => [cs + Math.cos(a) * r, t + cy + Math.sin(a) * r]; });
