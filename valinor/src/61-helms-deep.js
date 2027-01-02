@@ -33,7 +33,9 @@ function hdNatural(s, x) {
   const cW = hdSS(-138, -156, x), cE = hdSS(138, 156, x) * hdSS(-140, -40, s) + hdSS(150, 166, x);   // (the cliffs either side of the Coomb)
   const cN = hdSS(34, 46, s) * hdSS(16, 30, ds) * (x < 24 ? 1 : 0), cHB = x >= 24 ? hdSS(60, 72, s) * hdSS(20, 30, x) : 0, cGorge = hdSS(64, 78, s);   // (north: the gorge's sides, the cliff over the Hornburg, the gorge's head)
   const cliff = Math.max(cW, cE, cN, cHB, cGorge), spur = 10.5 * hdSS(hdRO(hdAng(s, x)) + 16, hdRO(hdAng(s, x)) + 3, hdR(s, x));
-  let y = Math.max(coomb, cliff * (112 + rk * 3) + rk * cliff, spur + rk * .25 * hdSS(0, 6, spur));
+  // (the cliffs in great rounded masses, stepped in ledges that hold grass: flat shelves, then a rounded rise to the next)
+  const bulge = 16 * Math.sin(s * .041 + x * .017 + 1.2) * Math.cos(x * .037 - s * .011) + 9 * Math.sin(s * .09 - x * .07), c0 = cliff * (118 + bulge) + rk * cliff * .6, st = 9, tt = c0 / st, ledge = (Math.floor(tt) + hdSS(.38, 1, tt - Math.floor(tt))) * st;
+  let y = Math.max(coomb, lerp(c0, ledge, hdSS(.25, .6, cliff)), spur + rk * .25 * hdSS(0, 6, spur));
   if (ds < 4.5 && s < 62 && cliff < .5) { const bed = -1.3 + .25 * Math.sin(s * .3); y = lerp(bed, y, hdSS(1.9, 4.5, ds)); if (ds < 2.2) return [y, 'w', false]; }   // (the stream's bed, shallow, with banks)
   return [y, cliff > .25 || spur > 3 ? 'c' : 'g', cliff > .1 || spur > 1];
 }
@@ -86,8 +88,8 @@ BK_PLACES.helm = {
   natural: hdNatural,
   far(s, x, d) { const n = Math.sin(s * .012 + 1.3) * Math.cos(x * .014 - .4) + .5 * Math.sin(s * .029 - x * .022 + 2), south = s < -150 && Math.abs(x) < 160 + (-150 - s) * .5;
     return [south ? 2.5 + n * 2 + 40 * hdSS(300, 700, d) : 90 + n * 40 + 160 * hdSS(200, 600, d), south ? [.56, .72, .42] : [.74, .72, .66]]; },   // (the valley running away south to far hills; the mountains all round)
-  gcol(k) { return k === 'p' || k === 's' ? [1.05, 1.02, .96] : k === 'r' ? [1.12, .98, .8] : k === 'l' ? [.92, 1.05, .74] : k === 'c' ? [.96, .94, .9] : k === 'w' ? [.5, .6, .56] : [.88, 1.06, .68]; },
-  prep() { this.rockTex = TX.hdRock || TX.rock; },
+  gcol(k) { return k === 'p' || k === 's' ? [1.05, 1.02, .96] : k === 'r' ? [1.12, .98, .8] : k === 'l' ? [.92, 1.05, .74] : k === 'c' ? [.64, .63, .62] : k === 'w' ? [.5, .6, .56] : [.88, 1.06, .68]; },
+  prep() { this.rockTex = TX.ngRock || TX.hdRock || TX.rock; },   // (the pale warm rock, moss and grass on its ledges)
   crates: [['su', 18, -143], ['su', HD.TOWER[0], HD.TOWER[1]], ['su', 34, -71], ['su', HD.CAVE[0] + 2, HD.CAVE[1] + 2]],   // (the four side ways' chests: the wall's far tower, the tower's lookout, the grotto, the caves)
   build: hdBuild, update: hdUpdate,
 };
@@ -111,13 +113,14 @@ function hdBuild(K) {
   { const top = 15.5, a0 = -1.8, a1 = 1.42, gA = hdAng(HD.GATE[0], HD.GATE[1]), dwA = hdAng(27, 34), tA = hdAng(HD.TOWER[0], HD.TOWER[1]), seg = [];   // (from the Deeping Wall round to the east cliff; the tall tower stands in it)
     const gap = a => Math.abs(angDiff(a, gA)) < .085 || Math.abs(angDiff(a, dwA)) < .05 || Math.abs(angDiff(a, tA)) < .16; let cur = [];
     for (let k = 0; k <= 120; k++) { const a = lerp(a0, a1, k / 120); if (gap(a)) { if (cur.length > 1) seg.push(cur); cur = []; continue; } cur.push(ring(a, hdRO(a))); } if (cur.length > 1) seg.push(cur);
-    for (const p of seg) K.curtain(p, top, 2.4);
-    for (const a of [-1.5, -.9, -.55, .55, .9, 1.2]) { const [s, x] = ring(a, hdRO(a) + .5); roundTower(s, x, at(s, x) - 3, top + 5 - at(s, x) + 3, 3.6, { roof: false, wins: 3 }); }
+    { const s2 = []; for (const p of seg) { let c = []; for (const q of p) { if (at(q[0], q[1]) > top - 2.5) { if (c.length > 1) s2.push(c); c = []; } else c.push(q); } if (c.length > 1) s2.push(c); } seg.length = 0; seg.push(...s2); }   // (none where it would be buried in the cliff: its merlons would poke out of the rock)
+    for (const p of seg) K.curtain(p, top, 2.4); HD.CURT = seg.map(p => [p, top, 2.4]); HD.TWRS = [];   // (kept for the dressing: its runs and towers)
+    for (const a of [-1.5, -.9, -.55, .55, .9, 1.2]) { const [s, x] = ring(a, hdRO(a) + .5); roundTower(s, x, at(s, x) - 3, top + 5 - at(s, x) + 3, 3.6, { roof: false, wins: 3 }); HD.TWRS.push([s, x, 3.6, top + 5]); }
     // the great gate: two round-fronted towers to y 32, the round-arched gateway 6 m wide and 9 m high between them, a walk over it
-    const [gs, gx] = HD.GATE, r0 = hdRO(gA); for (const sd of [-1, 1]) { const a = gA + sd * .125, [s, x] = ring(a, r0 + .8); roundTower(s, x, at(s, x) - 4, 32 - at(s, x) + 4, 4, { roof: false, wins: 4 }); }
+    const [gs, gx] = HD.GATE, r0 = hdRO(gA); for (const sd of [-1, 1]) { const a = gA + sd * .125, [s, x] = ring(a, r0 + .8); roundTower(s, x, at(s, x) - 4, 32 - at(s, x) + 4, 4, { roof: false, wins: 4 }); HD.TWRS.push([s, x, 4, 32]); }
     const [s0, x0] = ring(gA - .09, r0), [s1, x1] = ring(gA + .09, r0), len = Math.hypot(s1 - s0, x1 - x0);
     wall(s0, x0, s1, x1, 8, 24 - 8, 5, { ops: [[len / 2, 3, 12 - 8 + 9, 'round']], cren: 'both', keys: false });
-    for (const sd of [-1, 1]) box(gs + .3, gx + sd * 2.6, 12, .4, 8.6, 2.6, timber, Math.atan2(x1 - x0, s1 - s0) + sd * .9); }   // (the doors, standing open)
+  }   // (the doors: the dressing's, carved with the horse)
   // the second wall is the upper courts' own edge (the kit raises it); its gate's two towers
   for (const sd of [-1, 1]) { const s = HB[0] - HD.R2 - 1, x = HB[1] + sd * 5; roundTower(s, x, 10, 14, 2.4, { roof: false, wins: 2 }); }
   // the Deeping Wall: square towers at its ends, the culvert under it (a thick wall with a round arch, an iron grate with one bar bent)
@@ -166,13 +169,163 @@ function hdBuild(K) {
     glow(cs, cx, cy + 3, 0x5ad8c8, 12, .3); }
   // the lower court paved, in three bands round its curve (the kit paves only its ways and courts)
   for (const [r, hw, a0, a1] of [[HD.R2 + 5.5, 5.5, -1.36, 1.36], [HD.R2 + 16.5, 5.5, -1.3, 1.3], [HD.R2 + 27.6, 5.4, -2.0, -1.18]]) { const pts = []; for (let a = a0; a <= a1 + 1e-6; a += .04) pts.push(ring(a, r)); K.paveStrip(pts.filter(([s, x]) => hdInLower(s, x) || r < HD.R2 + 6), hw, () => HD.WALK, .25); }
-  // marker trees in the Coomb (H2 dresses it properly)
-  { const put = []; for (let k = 0, n = 0; k < 4000 && n < 60; k++) { const s = rand(-165, 10), x = rand(-135, 135), y = at(s, x); if (!K.clearOf(s, x, 3) || y < .2 || y > 4 || Math.abs(x - hdStreamX(s)) < 7 || hdOnPath(s, x) || hdR(s, x) < 70) continue; n++; put.push([s, x, y]); }
-    const crown = lam(0x5a9a3a), trunk = lam(0x6a4a2a); for (const [s, x, y] of put) { const q = tw(s, x, y), h = rand(5, 8); part(GEO.cyl, trunk, scene, q.x, q.y + h * .3, q.z, .3, h * .6, .3); part(GEO.sph, crown, scene, q.x, q.y + h * .72, q.z, h * .38, h * .34, h * .38); } }
+  hdDress(K);   // (H2: the fortress kit and the dressing)
 }
 // --- as you go: the checkpoints (the causeway's foot, the gate court, the upper courts)
 const HD_CP = [[-80, 24, 0, 6], [-31, 80, 12, 7], [28, 95, 20, 11]];
 function hdUpdate(dt) {
   if (state !== 'play' || !P.ground) return;
   for (const [s, x, y, r] of HD_CP) if (Math.hypot(P.s - s, P.x - x) < r && Math.abs(P.y - y) < 3 && (gs.cp.s !== s || gs.cp.x !== x)) gs.cp = { s, x, y, t: gs.time, deaths: 0 };
+}
+
+// =====================================================================
+//  H2: THE FORTRESS KIT AND THE DRESSING, after concept/helmsdeep-kit.jpeg, -wall.jpeg, -courts.jpeg and helmsdeep.jpeg: corbelled bands of little round
+//  arches under every parapet, arrow slits and plinths; round-fronted towers with their corbelled crowns; the tall tower's chamfered buttresses, its
+//  timber hoarding gallery and its belfry of round arches, the long banner down it; the great gate's moulded round arch, the rearing horses over it, the
+//  timber gallery and the doors each carved with the white horse; banners of Rohan on poles along the causeway and the Deeping Wall, braziers burning;
+//  the hall's arcaded front under the cliff with its frieze of running horses; the caves' carved mouth; the courts' benches, well, crates and doors; the
+//  Coomb's grass, flowers and round trees; the cliffs in rounded masses with grass on their ledges. Skyrim's own cliffs, rock and aspens where they've
+//  been converted (Convert-Skyrim.ps1: models/props/sk_*.glb), brightened; Valinor's own shapes where they haven't
+// =====================================================================
+const HD_PAL = { mar: [0xd8d2c4, 0], hi: [0xe8e2d4, 0], lo: [0xc4bfb2, 0], sh: [0xa8aca0, 0], gap: [0x2e3236, 4], wood: [0x8a5a34, 4], woodD: [0x5e3c22, 4], iron: [0x3a3a3e, 4],
+  lawn: [0x8cc04a, 4], old: [0xb4aa9c, 0], gold: [0xd4a94a, 1], lamp: [0xfff0c8, 5], crys: [0x9af0e0, 6], green: [0x2f7a3a, 3], white: [0xf4f0e4, 0] };
+// a round arch's opening (w wide, h from its sill to its crown) and the moulded ring round its head (t thick), as shapes to lay on a face
+const HD_AG = new Map();
+function hdArchGeo(w, h, d = .12) { const k = 'a' + [w, h, d].join(); if (HD_AG.has(k)) return HD_AG.get(k); const r = w / 2, sp = Math.max(0, h - r), sh = new THREE.Shape(); sh.moveTo(-r, 0); sh.lineTo(-r, sp);
+  for (let i = 0; i <= 14; i++) { const a = Math.PI - i / 14 * Math.PI; sh.lineTo(Math.cos(a) * r, sp + Math.sin(a) * r); } sh.lineTo(r, 0); sh.lineTo(-r, 0);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 4 }); HD_AG.set(k, g); return g; }
+function hdRingGeo(w, h, t, d = .22) { const k = 'r' + [w, h, t, d].join(); if (HD_AG.has(k)) return HD_AG.get(k); const r = w / 2, sp = Math.max(0, h - r), sh = new THREE.Shape(); sh.moveTo(-r - t, sp);
+  for (let i = 0; i <= 14; i++) { const a = Math.PI - i / 14 * Math.PI; sh.lineTo(Math.cos(a) * (r + t), sp + Math.sin(a) * (r + t)); } sh.lineTo(r, sp);
+  for (let i = 14; i >= 0; i--) { const a = Math.PI - i / 14 * Math.PI; sh.lineTo(Math.cos(a) * r, sp + Math.sin(a) * r); } sh.lineTo(-r - t, sp);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 4 }); HD_AG.set(k, g); return g; }
+// the pictures: the white horse rearing (a silhouette), drawn into the banner, the doors and the frieze
+function hdHorse(g, x, y, s, col, run) {   // (x, y: its hooves; s: how tall; run: galloping instead of rearing)
+  g.save(); g.translate(x, y); g.scale(s / 100, s / 100); g.fillStyle = col; g.beginPath();
+  const P_ = run ? [[-46, -40], [-30, -52], [-6, -50], [20, -54], [34, -70], [46, -74], [54, -66], [44, -60], [36, -46], [40, -30], [50, -14], [40, -12], [28, -26], [16, -24], [6, -10], [-4, -2], [-14, -16], [-20, -26], [-34, -20], [-52, -8], [-58, -14], [-44, -30]]
+    : [[-10, 0], [-6, -30], [-20, -46], [-14, -60], [-2, -56], [8, -70], [4, -84], [14, -100], [26, -96], [30, -84], [24, -70], [34, -62], [46, -70], [50, -62], [36, -50], [26, -40], [22, -24], [28, -8], [20, 0], [12, -20], [4, -14], [2, 0]];
+  P_.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill();
+  g.beginPath(); if (run) { g.moveTo(-46, -40); g.quadraticCurveTo(-70, -44, -74, -28); g.quadraticCurveTo(-62, -36, -50, -32); } else { g.moveTo(-6, -30); g.quadraticCurveTo(-30, -20, -28, 0); g.quadraticCurveTo(-20, -18, -10, -24); } g.fill(); g.restore(); }
+function hdTextures() {
+  if (TX.hdBanner) return;
+  // the banner: green, a gold border and trim, the white horse, a swallow-tailed foot (cut out)
+  TX.hdBanner = mkTex(128, 384, g => { g.clearRect(0, 0, 128, 384); g.fillStyle = '#2f7a3a'; g.beginPath(); g.moveTo(0, 0); g.lineTo(128, 0); g.lineTo(128, 384); g.lineTo(64, 340); g.lineTo(0, 384); g.closePath(); g.fill();
+    g.strokeStyle = '#d4a94a'; g.lineWidth = 7; g.beginPath(); g.moveTo(8, 6); g.lineTo(120, 6); g.lineTo(120, 366); g.lineTo(64, 328); g.lineTo(8, 366); g.closePath(); g.stroke();
+    for (let y = 30; y < 90; y += 14) { g.fillStyle = '#d4a94a'; g.fillRect(16, y, 96, 3); } hdHorse(g, 60, 280, 150, '#f4f0e4'); g.fillStyle = '#d4a94a'; for (let i = 0; i < 6; i++) g.fillRect(14 + i * 18, 300, 8, 8); }, false);
+  TX.hdBanner.magFilter = THREE.LinearFilter;
+  // a door leaf: dark oak planks, iron straps and studs, the white horse carved and painted on it
+  TX.hdDoor = mkTex(128, 256, g => { for (let i = 0; i < 6; i++) { const v = 118 + (i % 2) * 14; g.fillStyle = `rgb(${v},${v * .64 | 0},${v * .38 | 0})`; g.fillRect(i * 21.3, 0, 21.3, 256); g.fillStyle = 'rgba(40,20,8,.6)'; g.fillRect(i * 21.3, 0, 2, 256); }
+    g.fillStyle = '#3a3a3e'; for (const y of [24, 118, 214]) { g.fillRect(0, y, 128, 12); for (let x = 8; x < 128; x += 20) { g.fillStyle = '#6a6a70'; g.beginPath(); g.arc(x, y + 6, 3, 0, TAU); g.fill(); g.fillStyle = '#3a3a3e'; } }
+    hdHorse(g, 64, 196, 120, '#efe4c8'); }, false);
+  TX.hdDoor.magFilter = THREE.LinearFilter;
+  // the frieze: horses running on pale stone, a knotwork band above and below
+  TX.hdFrieze = mkTex(512, 64, g => { g.fillStyle = '#d8d2c4'; g.fillRect(0, 0, 512, 64); g.strokeStyle = '#a8a294'; g.lineWidth = 3; for (const y of [5, 59]) { g.beginPath(); for (let x = 0; x <= 512; x += 4) g.lineTo(x, y + Math.sin(x * .2) * 3); g.stroke(); g.beginPath(); for (let x = 0; x <= 512; x += 4) g.lineTo(x, y - Math.sin(x * .2) * 3); g.stroke(); }
+    for (let k = 0; k < 4; k++) { hdHorse(g, 64 + k * 128 + 2, 54, 38, 'rgba(120,112,98,.55)', true); hdHorse(g, 64 + k * 128, 52, 38, '#f0ebe0', true); } });
+  TX.hdFrieze.magFilter = THREE.LinearFilter;
+}
+// the banners' cloth stirring in the wind (their top held still)
+function hdClothMat(map, o = {}) { const m = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, alphaTest: .5, emissive: o.emissive ?? 0x0a140a });
+  m.onBeforeCompile = sh => { ps1Compile(sh); sh.uniforms.uT = NK.uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float w_ = 1.0 - uv.y; transformed.z += (sin(uT * 2.1 + position.y * 1.3 + position.x * .7) * .22 + sin(uT * 3.7 + position.y * 2.9) * .07) * w_ * w_ * ${(o.amp ?? 1).toFixed(2)};`); };
+  m.customProgramCacheKey = () => 'hdcloth' + (o.amp ?? 1); return m; }
+
+function hdDress(K) {
+  const { at, S, B, BKT, glow, merl } = K, PI = Math.PI, HB = HD.HB, C = wcCity(K, { cell: 60, pal: HD_PAL }), ring = (a, r) => [HB[0] + Math.cos(a) * r, HB[1] + Math.sin(a) * r];
+  hdTextures(); const bannerM = hdClothMat(TX.hdBanner), doorM = ps1(new THREE.MeshLambertMaterial({ map: TX.hdDoor, emissive: 0x100804 })), friezeM = ps1(new THREE.MeshLambertMaterial({ map: TX.hdFrieze }));
+  // (a straight run from p0 to p1 in the still stonework, its local x along it, z out of its face: a = heading, nz: which way +z points in the level)
+  const run = (p0, p1, fn) => { const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (L < .3) return; const a = Math.atan2(p1[0] - p0[0], -(p1[1] - p0[1])), nz = [-(p1[1] - p0[1]) / L, (p1[0] - p0[0]) / L]; C.piece(M => fn(M, L, nz), p0[0], p0[1], 0, a); };
+  // --- the wall kit: under its parapet a band of little round arches on corbels and a string course over them; arrow slits, round-headed; a plinth at its foot
+  const corbels = (M, L, z, top, side) => { const n = Math.max(1, Math.round(L / .95)); for (let k = 0; k < n; k++) { const u = (k + .5) * L / n; M.at(hdRingGeo(.62, .62, .09, .18), 'hi', u, top - 1.7, z, 1, 1, side, 0); M.at('box', 'hi', u - L / n / 2, top - 1.55, z + side * .07, .16, .34, .16); }
+    M.at('box', 'hi', L / 2, top - .95, z + side * .1, L + .1, .36, .3); };
+  const slits = (M, L, z, y, side, every = 5.5, seed = 0) => { for (let u = 2 + seed % 3; u < L - 1; u += every) { M.at(hdArchGeo(.24, 1.3, .06), 'gap', u, y, z + side * .01, 1, 1, side); M.at(hdRingGeo(.24, 1.3, .12, .08), 'lo', u, y, z + side * .02, 1, 1, side); } };
+  const out = p => Math.sign((p[0] - HB[0]) * 1 || 1);
+  // the outer wall's runs: corbels and slits on their outer face (away from the Hornburg's middle), a plinth where they meet the rock
+  for (const [P_, top, th] of HD.CURT || []) for (let i = 0; i + 1 < P_.length; i++) run(P_[i], P_[i + 1], (M, L, nz) => { const mid = [(P_[i][0] + P_[i + 1][0]) / 2, (P_[i][1] + P_[i + 1][1]) / 2], o = Math.sign(nz[0] * (mid[0] - HB[0]) + nz[1] * (mid[1] - HB[1])) || 1;
+    const g0 = at(...mid); if (g0 > top - 3) return;   /* (where the wall runs into the cliff it's buried: nothing to dress) */ corbels(M, L, o * th / 2, top, o); slits(M, L, o * (th / 2 + .01), top - 6, o, 6, i); M.at('box', 'lo', L / 2, g0 - .4, o * (th / 2 + .12), L + .05, 1, .3); });
+  // the Deeping Wall: corbels and slits on its face to the Coomb (south), its parapet over the walk; the causeway's parapets
+  for (const id of ['dwW', 'dwE', 'cause']) { const R_ = S.RIB.find(r => r.id === id), P_ = R_.pts; for (let i = 0; i + 8 < P_.length; i += 8) { const p = P_[i], q = P_[i + 8];
+    for (const sd of id === 'cause' ? [-1, 1] : [1]) { const ds = q[0] - p[0], dx = q[1] - p[1], l = Math.hypot(ds, dx) || 1, o = sd * (R_.hw + .55), a0 = [p[0] - dx / l * o, p[1] + ds / l * o], b0 = [q[0] - dx / l * o, q[1] + ds / l * o];
+      run(a0, b0, (M, L, nz) => { const f = Math.sign(nz[0] * (-dx / l * sd) + nz[1] * (ds / l * sd)) || 1, top = p[2] + 1.15; corbels(M, L, f * .35, top, f); if (id !== 'cause' && i % 24 === 0) slits(M, L, f * .4, p[2] - 5, f, 7, i); }); } } }
+  // the round towers: a corbelled crown of little arches and a band round their tops, three slits down their fronts
+  for (const [s, x, r, top] of HD.TWRS || []) C.piece(M => { const n = Math.max(10, Math.round(TAU * r / .95)); for (let k = 0; k < n; k++) { const a = k / n * TAU, c = Math.cos(a), sn = Math.sin(a); M.at(hdRingGeo(.62, .62, .09, .18), 'hi', sn * (r + .05), top - 1.7, c * (r + .05), 1, 1, 1, a); }
+      M.at('cyl', 'hi', 0, top - 1.05, 0, r + .25, .4, r + .25); for (const o of [-.6, 0, .6]) { const a = PI + o; M.at(hdArchGeo(.26, 1.4, .06), 'gap', Math.sin(a) * (r + .02), top - 6 - Math.abs(o) * 3, Math.cos(a) * (r + .02), 1, 1, 1, a); } }, s, x, 0, Math.atan2(s - HB[0], x - HB[1]) + PI / 2);
+  // --- the tall tower: chamfered buttresses up its corners, the timber hoarding gallery on its beams near the top, the belfry's round arches three a
+  //     side over it, the long banner down its south face, flags on poles at its top
+  { const [ts, tx, h, y0, top] = HD.TOWER;
+    C.piece(M => { for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { M.at('box', 'lo', u * (h + .1), y0 - 3, v * (h + .1), 1.5, 34 - y0 + 3, 1.5, PI / 4); M.at('box', 'hi', u * (h + .25), 34, v * (h + .25), 1.2, .5, 1.2, PI / 4); }
+      const gy = 35.5; for (let k = 0; k < 4; k++) { const ry = k * PI / 2, [fx, fz] = [Math.sin(ry), Math.cos(ry)]; for (let u = -h; u <= h + .01; u += 1.25) { const [bx, bz] = wcTo(fx * (h + .6), fz * (h + .6), ry, u, 0); M.at('box', 'woodD', bx, gy - .5, bz, .25, .25, 1.6, ry); }
+        const [cx, cz] = wcTo(0, 0, ry, 0, h + 1.2); M.at('box', 'wood', cx, gy, cz, 2 * h + 2.6, 2.6, .25, ry); const [rx, rz] = wcTo(0, 0, ry, 0, h + .9); M.at('box', 'woodD', rx, gy + 2.6, rz, 2 * h + 3, .3, 1.4, ry);
+        for (const u of [-3, 0, 3]) { const [ax, az] = wcTo(0, 0, ry, u, h + .02); M.at(hdArchGeo(1.6, 3.2, .08), 'gap', ax, 39.6, az, 1, 1, 1, ry); const [gx, gz] = wcTo(0, 0, ry, u, h + .06); M.at(hdRingGeo(1.6, 3.2, .16, .12), 'hi', gx, 39.6, gz, 1, 1, 1, ry); } }
+      M.at('box', 'hi', 0, 39.3, 0, 2 * h + .5, .3, 2 * h + .5); }, ts, tx, 0, 0);
+    { const q = tw(ts - h - .12, tx, 30), b = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 10, 1, 8), bannerM); b.position.copy(q); b.rotation.y = PI; scene.add(b); }
+    for (const [u, v] of [[-1, 1], [1, -1]]) { const s = ts + u * (h - .6), x = tx + v * (h - .6), q = tw(s, x, top + 1.1); part(GEO.cyl, lam(0x5e3c22), scene, q.x, q.y + 2.5, q.z, .07, 5, .07); const f = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .9, 6, 1), bannerM); f.position.set(q.x, q.y + 4.4, q.z); f.rotation.z = -PI / 2; f.rotation.y = .6; scene.add(f); } }
+  // --- the great gate: the moulded orders of its round arch, a rearing horse in each spandrel, the timber gallery over it on its beams, the doors
+  { const gA = hdAng(HD.GATE[0], HD.GATE[1]), r0 = hdRO(gA), p0 = ring(gA - .09, r0), p1 = ring(gA + .09, r0);
+    run(p0, p1, (M, L, nz) => { const o = Math.sign(nz[0] * (p0[0] + p1[0] - 2 * HB[0]) + nz[1] * (p0[1] + p1[1] - 2 * HB[1])) || 1, z = o * 2.55;
+      for (const [w, t, L_] of [[6.2, .35, 'hi'], [7, .35, 'lo'], [7.8, .3, 'hi']]) M.at(hdRingGeo(w, 9 + (w - 6) / 2, t, .3), L_, L / 2, 12, z, 1, 1, o);
+      for (const sd of [-1, 1]) { M.at('box', 'hi', L / 2 + sd * 3.5, 12, z + o * .1, .6, 6, .5); M.at('box', 'lo', L / 2 + sd * 3.5, 18, z + o * .1, .9, .4, .6); }
+      M.at('box', 'hi', L / 2, 22.2, z + o * .12, L - 1, .4, .4);
+      for (let u = 1; u < L - .5; u += 1.3) M.at('box', 'woodD', u, 22.8, z + o * .9, .28, .28, 2, 0); M.at('box', 'wood', L / 2, 24.2, z + o * 1.7, L - .6, 2.8, .22); M.at('box', 'woodD', L / 2, 26.9, z + o * 1.3, L - .2, .3, 1.5);
+      for (let u = 1.6; u < L - 1; u += 2.1) M.at('box', 'gap', u, 24.6, z + o * 1.82, .5, .9, .04); });
+    const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], c = m(p0, p1), nrm = [c[0] - HB[0], c[1] - HB[1]], nl = Math.hypot(...nrm), ns = nrm[0] / nl, nx = nrm[1] / nl, hd = Math.atan2(p1[0] - p0[0], -(p1[1] - p0[1]));
+    // (the horses in the spandrels: white relief on the stone)
+    { const hm = ps1(new THREE.MeshLambertMaterial({ map: mkTex(128, 128, g => { g.clearRect(0, 0, 128, 128); hdHorse(g, 64, 118, 108, '#f2ede2'); }, false), transparent: true, alphaTest: .4 }));
+      for (const sd of [-1, 1]) { const u = sd * 4.6, q = tw(c[0] + ns * 2.82 + Math.sin(hd) * 0 + (p1[0] - p0[0]) / Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * u, c[1] + nx * 2.82 + (p1[1] - p0[1]) / Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * u, 19.8);
+        const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.6 * sd, 2.6), hm); pl.position.copy(q); pl.lookAt(tw(c[0] + ns * 9, c[1] + nx * 9, 19.8)); scene.add(pl); } }
+    // (the doors, each leaf carved with the white horse, standing open against the gateway's sides)
+    for (const sd of [-1, 1]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(3, 8.6), doorM), q = tw(c[0] - ns * .8 + (p1[0] - p0[0]) / 12 * sd * 2.9, c[1] - nx * .8 + (p1[1] - p0[1]) / 12 * sd * 2.9, 16.3); d.position.copy(q); d.lookAt(tw(c[0] - ns * .8, c[1] - nx * .8, 16.3)); d.rotateY(sd * PI / 2); scene.add(d); } }
+  // --- banners of Rohan on poles: along the causeway's parapets (every 10 m, side by side in turn), along the Deeping Wall's (every 20 m), at the gate
+  const banners = []; const pole = (s, x, y, h = 5.5, face = 0) => { const q = tw(s, x, y); part(GEO.cyl, lam(0x6a4226), scene, q.x, q.y + h / 2, q.z, .09, h, .09); part(GEO.cone, lam(0x4a4a50, { emissive: 0x101014 }), scene, q.x, q.y + h + .22, q.z, .1, .45, .1);
+    part(GEO.cyl, lam(0x6a4226), scene, q.x + Math.cos(face) * .6, q.y + h - .35, q.z + Math.sin(face) * .6, .04, 1.3, .04).rotation.z = PI / 2; banners.push([q.x + Math.cos(face) * .65, q.y + h - 1.95, q.z + Math.sin(face) * .65, face]); };
+  for (const [id, every, sides] of [['cause', 10, [-1, 1]], ['dwW', 20, [1]], ['dwE', 20, [1]]]) { const R_ = S.RIB.find(r => r.id === id); let next = 4, n = 0;
+    for (const p of R_.pts) { if (p[3] < next) continue; next += every; const i = R_.pts.indexOf(p), q = R_.pts[Math.min(i + 2, R_.pts.length - 1)], ds = q[0] - p[0], dx = q[1] - p[1], l = Math.hypot(ds, dx) || 1, sd = sides[n++ % sides.length], o = sd * (R_.hw + .55);
+      pole(p[0] - dx / l * o, p[1] + ds / l * o, p[2] + 1.1, 5.5, Math.atan2(ds, -dx)); } }
+  { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.2, 3.2, 1, 6), bannerM, banners.length), Q = new THREE.Quaternion(); banners.forEach(([x, y, z, f], i) => { _m4.compose(_a.set(x, y, z), Q.setFromAxisAngle(UPV, -f), _sc.set(1, 1, 1)); im.setMatrixAt(i, _m4); }); im.frustumCulled = false; scene.add(im); }
+  // --- braziers: an iron fire basket on a stone pedestal, burning: at the gate, round the courts, before the hall, along the walls
+  const braz = (s, x, y) => { if (y === undefined) y = at(s, x); C.piece(M => { M.at('box', 'mar', 0, 0, 0, .8, 1.05, .8); M.at('box', 'hi', 0, 1.05, 0, .95, .15, .95); M.at('cyl', 'iron', 0, 1.2, 0, .5, .12, .5); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; M.at('box', 'iron', Math.sin(a) * .5, 1.3, Math.cos(a) * .5, .06, .55, .06, a); } M.at('cyl', 'iron', 0, 1.82, 0, .58, .07, .58); }, s, x, y, 0);
+    BKT.fires.push([s, x, y + 1.75]); glow(s, x, y + 2.1, 0xffa040, 4.5, .55); B.push([s - .45, s + .45, x - .45, x + .45, y + 1.9, 'wall', y - .5]); };
+  { const gA = hdAng(HD.GATE[0], HD.GATE[1]); for (const sd of [-1, 1]) { const [s, x] = ring(gA + sd * .075, hdRO(gA) + 4.2); braz(s, x, 12); } }
+  for (const a of [-1.05, -.6, -.25, .25, .6, 1.0]) { const [s, x] = ring(a, HD.R2 + 2.2); if (hdInLower(s, x)) braz(s, x, 12); }
+  for (const [s, x] of [[20, 80], [20, 110], [36, 74], [36, 116]]) braz(s, x, 20);
+  for (const [s, x] of [[52, 80], [52, 116], [61, 90], [61, 106]]) braz(s, x, 26);
+  { const R_ = S.RIB.find(r => r.id === 'dwE'); for (const f of [.25, .6]) { const p = R_.pts[Math.floor(R_.pts.length * f)]; braz(p[0] - 1.4, p[1], 12); } }
+  // --- the hall's front under the cliff: below, an arcade of five round arches on columns (the middle one the door), a frieze of running horses and a
+  //     band of knotwork over it, above a gallery of smaller arches on columns, a cornice; the low steps up to it, torches either side of the door
+  { const [s, x0, x1, y0] = HD.HALL, L = x1 - x0, zf = 1.65;   // (its front face, towards the forecourt: local +z is south here)
+    C.piece(M => { const bay = L / 5; for (let k = 0; k <= 5; k++) { M.at('cyl', 'hi', k * bay, 0, zf + .35, .5, 6.2, .5); M.at('box', 'hi', k * bay, 6.1, zf + .35, 1.2, .45, 1.2); M.at('box', 'lo', k * bay, 0, zf + .35, 1.3, .45, 1.3); }
+      for (let k = 0; k < 5; k++) { const u = (k + .5) * bay; M.at(hdArchGeo(bay - 1.1, 7.6, .1), k === 2 ? 'woodD' : 'gap', u, 0, zf - .05, 1, 1, 1); M.at(hdRingGeo(bay - 1.1, 7.6, .38, .4), 'hi', u, 0, zf, 1, 1, 1); }
+      M.at('box', 'mar', L / 2, 8.4, zf - .05, L + .4, 1.5, .5); M.at('box', 'hi', L / 2, 8.3, zf + .25, L + .6, .2, .6); M.at('box', 'hi', L / 2, 9.95, zf + .25, L + .6, .25, .6);
+      const gb = L / 10; for (let k = 0; k <= 10; k++) M.at('cyl', 'hi', k * gb, 10.2, zf + .2, .2, 2.4, .2); for (let k = 0; k < 10; k++) M.at(hdArchGeo(gb - .5, 2.9, .1), 'gap', (k + .5) * gb, 10.2, zf - .05, 1, 1, 1);
+      for (let k = 0; k < 10; k++) M.at(hdRingGeo(gb - .5, 2.9, .16, .3), 'hi', (k + .5) * gb, 10.2, zf, 1, 1, 1);
+      M.at('box', 'hi', L / 2, 13.2, zf + .4, L + 1, .6, 1.2); M.at('box', 'mar', L / 2, 13.8, zf - .2, L + .6, .8, .8);
+      for (let k = 0; k < 3; k++) M.at('box', 'lo', L / 2, -.2, zf + 1.4 + k * .9, 16 - k * 2, .12 * (3 - k) + .2, .9); }, s, x0, y0, PI);
+    { const fr = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.2), friezeM), q = tw(s - zf - .32, (x0 + x1) / 2, y0 + 9.15); fr.position.copy(q); fr.lookAt(tw(s - 10, (x0 + x1) / 2, y0 + 9.15)); scene.add(fr); }
+    for (let k = 0; k < 3; k++) { const w = 8 - k, d = .9; B.push([s - zf - 1.4 - k * .9 - d / 2, s - zf - 1.4 - k * .9 + d / 2, (x0 + x1) / 2 - w, (x0 + x1) / 2 + w, y0 + .12 * (3 - k), 'wall', y0 - .5]); }
+    for (const sd of [-1, 1]) { const ts = s - zf - 3.6, tx = (x0 + x1) / 2 + sd * 5.4, q = tw(ts, tx, y0); part(GEO.cyl, lam(0x3a3a3e), scene, q.x, q.y + 1.2, q.z, .06, 2.4, .06); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX.fire, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); sp.position.set(q.x, q.y + 2.8, q.z); sp.scale.set(.6, 1, 1); scene.add(sp); torchSprites.push(sp); glow(ts, tx, y0 + 2.9, 0xffb060, 3, .5); } }
+  // --- the Glittering Caves' mouth: a round arch carved with knotwork set in the rock at the forecourt's east end, a lantern on its bracket
+  { const p0 = [58.4, 118.6], p1 = [53.2, 118.6]; run(p0, p1, (M, L) => { M.at(hdRingGeo(5, 6, .55, .9), 'hi', L / 2, 26, 0, 1, 1, 1); M.at(hdRingGeo(6.1, 6.55, .25, .7), 'lo', L / 2, 26, -.1, 1, 1, 1);
+      for (const sd of [-1, 1]) M.at('box', 'hi', L / 2 + sd * 2.8, 26, 0, .6, 3.5, 1); M.at('box', 'iron', L / 2 + 3.3, 29.6, .6, .1, .1, 1.1); M.at('box', 'lamp', L / 2 + 3.3, 29.3, 1.2, .3, .45, .3); });
+    glow(52.8, 121.4, 29.5, 0xffd890, 3, .6); }
+  // --- the courts: stone benches, a well in the lower court, crates and barrels by the gate and the walls, timber doors into the walls
+  for (const [s, x, a] of [[24, 86, 0], [24, 104, 0], [54, 86, 0], [54, 110, 0], [-2, 70, .9], [-6, 118, -.9]]) { C.piece(M => { M.at('box', 'hi', 0, .42, 0, 2.2, .16, .6); for (const u of [-.8, .8]) M.at('box', 'mar', u, 0, 0, .3, .42, .5); }, s, x, at(s, x), a); B.push([s - 1, s + 1, x - 1, x + 1, at(s, x) + .58, 'wall', at(s, x) - .5]); }
+  { const [s, x] = ring(.15, HD.R2 + 11); C.piece(M => { M.at('cyl', 'mar', 0, 0, 0, 1.3, .9, 1.3); M.at('cyl', 'gap', 0, .85, 0, 1, .08, 1); for (const u of [-1.2, 1.2]) M.at('box', 'woodD', u, 0, 0, .18, 2.6, .18); M.at('box', 'woodD', 0, 2.5, 0, 2.6, .16, .16); M.at('cyl', 'wood', 0, 1.7, 0, .12, .6, .12); }, s, x, HD.WALK, .3); B.push([s - 1.3, s + 1.3, x - 1.3, x + 1.3, HD.WALK + .9, 'wall', HD.WALK - .5]); }
+  const crate = (s, x, y, a) => { C.piece(M => { M.at('box', 'wood', 0, 0, 0, 1, 1, 1); M.at('box', 'woodD', 0, .45, 0, 1.04, .1, 1.04); }, s, x, y, a); B.push([s - .5, s + .5, x - .5, x + .5, y + 1, 'wall', y - .5]); };
+  const barrel = (s, x, y) => { C.piece(M => { M.at('cyl', 'wood', 0, 0, 0, .42, 1.1, .42); for (const v of [.18, .9]) M.at('cyl', 'iron', 0, v, 0, .44, .06, .44); }, s, x, y, 0); B.push([s - .42, s + .42, x - .42, x + .42, y + 1.1, 'wall', y - .5]); };
+  for (const [s, x] of [[-26, 70], [-27, 71.3], [-4, 64], [6, 121], [40, 64]]) { const y = at(s, x); crate(s, x, y, rand(0, 1)); barrel(s + 1.3, x + .4, y); }
+  for (const a of [-1.15, -.45, .45, 1.15]) { const r = hdRO(a) - 1.35, [s, x] = ring(a, r); C.piece(M => { M.at(hdArchGeo(2.2, 3.2, .1), 'woodD', 0, 0, 0, 1, 1, 1); M.at(hdRingGeo(2.2, 3.2, .3, .3), 'hi', 0, 0, -.05, 1, 1, 1); M.at('box', 'iron', 0, 1.5, .07, 1.9, .1, .04); }, s, x, HD.WALK, Math.atan2(HB[0] - s, HB[1] - x) + PI / 2); }
+  // --- the Coomb: bright grass in tufts, drifts of flowers, round trees in clumps and alone; great rock at the cliffs' feet (single masses, never piled)
+  { const tufts = [], flow = [], trees = [], rocks = [];
+    const freeC = (s, x, r) => K.clearOf(s, x, r) && !hdOnPath(s, x) && Math.abs(x - hdStreamX(s)) > 4 + r && hdR(s, x) > 62;
+    for (let k = 0, n = 0; k < 20000 && n < 900; k++) { const s = rand(-168, 40), x = rand(-150, 150), y = at(s, x); if (y < .3 || y > 6 || !freeC(s, x, .6)) continue; n++; const q = tw(s, x, y); (Math.random() < .25 ? flow : tufts).push([q.x, q.y, q.z, rand(.5, 1.1)]); }
+    for (let c = 0, n = 0; c < 400 && n < 26; c++) { const s = rand(-165, 10), x = rand(-138, 138); if (!freeC(s, x, 5)) continue; n++; const k = 1 + (Math.random() * 4 | 0); for (let j = 0; j < k; j++) { const ss = s + rand(-5, 5), xx = x + rand(-5, 5), y = at(ss, xx); if (y < .3 || y > 5 || !freeC(ss, xx, 3)) continue; trees.push([ss, xx, y]); } }
+    for (let k = 0, n = 0; k < 3000 && n < 44; k++) { const s = rand(-168, 30), x = rand(-160, 160), y = at(s, x), y2 = at(s + 4, x) + at(s - 4, x) + at(s, x + 4) + at(s, x - 4) - 4 * y; if (y < 1.5 || y > 30 || y2 < 6 || !K.clearOf(s, x, 7) || hdR(s, x) < 62) continue; n++; rocks.push([s, x, y, rand(3, 7)]); }
+    nkTufts(tufts, TX.nkGrass || (TX.nkGrass = nkGrassTex()), { color: 0xd8f0a0 }); nkTufts(flow, TX.nkFlower || (TX.nkFlower = nkFlowerTex()));
+    const SK = ['sk_aspen1', 'sk_aspen2', 'sk_aspen3', 'sk_aspen4', 'sk_aspen5', 'sk_aspen6'].filter(n => PROPS[n]);
+    if (SK.length) { const by = new Map(); trees.forEach(([s, x, y], i) => { const n = SK[i % SK.length], q = tw(s, x, y - .3); if (!by.has(n)) by.set(n, []); by.get(n).push([q.x, q.y, q.z, rand(10, 15), rand(0, TAU)]); }); for (const [n, l] of by) propScatter(n, l, 'h'); }
+    else nkTrees(trees.map(([s, x, y]) => { const q = tw(s, x, y); const h = rand(7, 11); return [q.x, q.y, q.z, h * .62, h, [0xffffff, 0xe8f4d0, 0xfff4d4][Math.random() * 3 | 0]]; }), { crown: { dark: 0x2e5a2a, mid: 0x4e8a34, lit: 0x9ac850 } });
+    const SR = ['sk_rockl1', 'sk_rockl2', 'sk_rockl3', 'sk_rockl4', 'sk_rockl5', 'sk_rockcliff1', 'sk_rockcliff2', 'sk_rockcliff3'].filter(n => PROPS[n]);
+    for (const [s, x, y, r] of rocks) { if (SR.length) propOne(SR[Math.random() * SR.length | 0], s, x, y - r * .25, rand(0, TAU), r * 2.4); else K.pillar(s, x, y - 3, y + r * rand(.6, 1.1), r, { mass: true, solid: false }); }
+    // (Skyrim's great cliffs along the foot of the Coomb's walls, turned to face into it, where they've been converted)
+    const SC = ['sk_cliff1', 'sk_cliff2', 'sk_cliff3', 'sk_cliff4', 'sk_ridge1', 'sk_ridge2'].filter(n => PROPS[n]);
+    if (SC.length) for (const [s0, x0, s1, x1] of [[-170, -150, 10, -150], [-170, 158, -20, 158], [40, -150, 60, -40]]) { const L = Math.hypot(s1 - s0, x1 - x0); for (let u = 0; u < L; u += 34) { const s = lerp(s0, s1, u / L), x = lerp(x0, x1, u / L), y = at(s, x); propOne(SC[(u / 34 | 0) % SC.length], s, x, Math.min(y, 20) - 6, Math.atan2(-(x - 0), -(s + 60)) + rand(-.3, .3), rand(60, 90)); } } }
+  C.flush();
 }
