@@ -89,7 +89,7 @@ BK_PLACES.helm = {
   far(s, x, d) { const n = Math.sin(s * .012 + 1.3) * Math.cos(x * .014 - .4) + .5 * Math.sin(s * .029 - x * .022 + 2), south = s < -150 && Math.abs(x) < 160 + (-150 - s) * .5;
     return [south ? 2.5 + n * 2 + 40 * hdSS(300, 700, d) : 90 + n * 40 + 160 * hdSS(200, 600, d), south ? [.56, .72, .42] : [.74, .72, .66]]; },   // (the valley running away south to far hills; the mountains all round)
   gcol(k) { return k === 'p' || k === 's' ? [1.05, 1.02, .96] : k === 'r' ? [1.12, .98, .8] : k === 'l' ? [.92, 1.05, .74] : k === 'c' ? [.64, .63, .62] : k === 'w' ? [.5, .6, .56] : [.88, 1.06, .68]; },
-  prep() { this.rockTex = TX.ngRock || TX.hdRock || TX.rock; },   // (the pale warm rock, moss and grass on its ledges)
+  prep() { this.rockTex = TX.ngRock || TX.hdRock || TX.rock; this.stoneTex = hdSk() ? hdSkStone() : undefined; this.stoneTri = hdSk() ? 6 : undefined; },   // (the pale warm rock, moss and grass on its ledges; the stone in Whiterun's masonry where it's been converted)
   crates: [['su', 18, -143], ['su', HD.TOWER[0], HD.TOWER[1]], ['su', 34, -71], ['su', HD.CAVE[0] + 2, HD.CAVE[1] + 2]],   // (the four side ways' chests: the wall's far tower, the tower's lookout, the grotto, the caves)
   build: hdBuild, update: hdUpdate,
 };
@@ -113,7 +113,7 @@ function hdBuild(K) {
   { const top = 15.5, a0 = -1.8, a1 = 1.42, gA = hdAng(HD.GATE[0], HD.GATE[1]), dwA = hdAng(27, 34), tA = hdAng(HD.TOWER[0], HD.TOWER[1]), seg = [];   // (from the Deeping Wall round to the east cliff; the tall tower stands in it)
     const gap = a => Math.abs(angDiff(a, gA)) < .085 || Math.abs(angDiff(a, dwA)) < .05 || Math.abs(angDiff(a, tA)) < .16; let cur = [];
     for (let k = 0; k <= 120; k++) { const a = lerp(a0, a1, k / 120); if (gap(a)) { if (cur.length > 1) seg.push(cur); cur = []; continue; } cur.push(ring(a, hdRO(a))); } if (cur.length > 1) seg.push(cur);
-    { const s2 = []; for (const p of seg) { let c = []; for (const q of p) { if (at(q[0], q[1]) > top - 2.5) { if (c.length > 1) s2.push(c); c = []; } else c.push(q); } if (c.length > 1) s2.push(c); } seg.length = 0; seg.push(...s2); }   // (none where it would be buried in the cliff: its merlons would poke out of the rock)
+    { const s2 = []; for (const p of seg) { let c = []; for (const q of p) { if (at(q[0], q[1]) > top - 2.5) { if (c.length > 1) s2.push(c); c = []; } else c.push(q); } if (c.length > 1) s2.push(c); } seg.length = 0; seg.push(...(hdSk() ? s2.map(hdChords) : s2)); }   // (none where it would be buried in the cliff: its merlons would poke out of the rock; with Skyrim's walls, in straight lengths)
     for (const p of seg) K.curtain(p, top, 2.4); HD.CURT = seg.map(p => [p, top, 2.4]); HD.TWRS = [];   // (kept for the dressing: its runs and towers)
     for (const a of [-1.5, -.9, -.55, .55, .9, 1.2]) { const [s, x] = ring(a, hdRO(a) + .5); roundTower(s, x, at(s, x) - 3, top + 5 - at(s, x) + 3, 3.6, { roof: false, wins: 3 }); HD.TWRS.push([s, x, 3.6, top + 5]); }
     // the great gate: two round-fronted towers to y 32, the round-arched gateway 6 m wide and 9 m high between them, a walk over it
@@ -170,6 +170,7 @@ function hdBuild(K) {
   // the lower court paved, in three bands round its curve (the kit paves only its ways and courts)
   for (const [r, hw, a0, a1] of [[HD.R2 + 5.5, 5.5, -1.36, 1.36], [HD.R2 + 16.5, 5.5, -1.3, 1.3], [HD.R2 + 27.6, 5.4, -2.0, -1.18]]) { const pts = []; for (let a = a0; a <= a1 + 1e-6; a += .04) pts.push(ring(a, r)); K.paveStrip(pts.filter(([s, x]) => hdInLower(s, x) || r < HD.R2 + 6), hw, () => HD.WALK, .25); }
   hdDress(K);   // (H2: the fortress kit and the dressing)
+  hdSkyrim(K);   // (Skyrim's walls, where they've been converted)
 }
 // --- as you go: the checkpoints (the causeway's foot, the gate court, the upper courts)
 const HD_CP = [[-80, 24, 0, 6], [-31, 80, 12, 7], [28, 95, 20, 11]];
@@ -240,7 +241,7 @@ function hdDress(K) {
   const out = p => Math.sign((p[0] - HB[0]) * 1 || 1);
   // the outer wall's runs: corbels and slits on their outer face (away from the Hornburg's middle), a plinth where they meet the rock
   for (const [P_, top, th] of HD.CURT || []) for (let i = 0; i + 1 < P_.length; i++) run(P_[i], P_[i + 1], (M, L, nz) => { const mid = [(P_[i][0] + P_[i + 1][0]) / 2, (P_[i][1] + P_[i + 1][1]) / 2], o = Math.sign(nz[0] * (mid[0] - HB[0]) + nz[1] * (mid[1] - HB[1])) || 1;
-    const g0 = at(...mid); if (g0 > top - 3) return;   /* (where the wall runs into the cliff it's buried: nothing to dress) */ corbels(M, L, o * th / 2, top, o); slits(M, L, o * (th / 2 + .01), top - 6, o, 6, i); M.at('box', 'lo', L / 2, g0 - .4, o * (th / 2 + .12), L + .05, 1, .3); });
+    const g0 = at(...mid); if (g0 > top - 3) return;   /* (where the wall runs into the cliff it's buried: nothing to dress) */ const f = th / 2 + (hdSk() ? .15 : 0); corbels(M, L, o * f, top, o); slits(M, L, o * (f + .01), top - 6, o, 6, i); M.at('box', 'lo', L / 2, g0 - .4, o * (f + .12), L + .05, 1, .3); });   // (f: the face, out on Skyrim's wall where it's there)
   // the Deeping Wall: corbels and slits on its face to the Coomb (south), its parapet over the walk; the causeway's parapets
   for (const id of ['dwW', 'dwE', 'cause']) { const R_ = S.RIB.find(r => r.id === id), P_ = R_.pts; for (let i = 0; i + 8 < P_.length; i += 8) { const p = P_[i], q = P_[i + 8];
     for (const sd of id === 'cause' ? [-1, 1] : [1]) { const ds = q[0] - p[0], dx = q[1] - p[1], l = Math.hypot(ds, dx) || 1, o = sd * (R_.hw + .55), a0 = [p[0] - dx / l * o, p[1] + ds / l * o], b0 = [q[0] - dx / l * o, q[1] + ds / l * o];
@@ -328,4 +329,62 @@ function hdDress(K) {
     const SC = [];   /* (Skyrim's mountain pieces are made to sink into its own land: here they hung in the air, so the cliffs stay Valinor's) */
     if (SC.length) for (const [s0, x0, s1, x1] of [[-170, -150, 10, -150], [-170, 158, -20, 158], [40, -150, 60, -40]]) { const L = Math.hypot(s1 - s0, x1 - x0); for (let u = 0; u < L; u += 34) { const s = lerp(s0, s1, u / L), x = lerp(x0, x1, u / L), y = at(s, x); propOne(SC[(u / 34 | 0) % SC.length], s, x, Math.min(y, 20) - 6, Math.atan2(-(x - 0), -(s + 60)) + rand(-.3, .3), rand(60, 90)); } } }
   C.flush();
+}
+
+
+// =====================================================================
+//  SKYRIM'S WALLS (where Convert-Skyrim.ps1 has made models/props/sk_wrwall.glb): the Hornburg as a Skyrim stronghold. All its stone (walls, towers,
+//  the Deeping Wall, the tall tower, the gate) drawn in Whiterun's rubble masonry lifted to the Hornburg's warm pale (BK_PLACES.helm.prep: stoneTex,
+//  stoneTri), the outer wall's runs built of Whiterun's wall pieces. The walls you walk on, fight on and climb stay the kit's, inside them; without
+//  the piece, as before. (Tried and left out: Solitude's buttressed wall on the Deeping Wall's face, whose buttresses came out as thin posts squeezed
+//  to its depth; Solitude's cut stone on the dressing, which the white city kit lays on its dark openings too)
+// =====================================================================
+const hdSk = () => !!PROPS.sk_wrwall;
+// a curving run of wall ([[s, x]]) as straight lengths of about 11 m (Skyrim's wall pieces are straight), its ends kept
+function hdChords(P_) { const cum = [0]; for (let i = 1; i < P_.length; i++) cum.push(cum[i - 1] + Math.hypot(P_[i][0] - P_[i - 1][0], P_[i][1] - P_[i - 1][1]));
+  const L = cum[cum.length - 1], n = Math.max(1, Math.round(L / 11)), out = [];
+  for (let k = 0; k <= n; k++) { const u = k / n * L; let i = 1; while (i < P_.length - 1 && cum[i] < u) i++; const f = clamp((u - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), 0, 1); out.push([lerp(P_[i - 1][0], P_[i][0], f), lerp(P_[i - 1][1], P_[i][1], f)]); }
+  return out; }
+// a Skyrim picture brightened: its mean brought up to `mean` (0 to 255), its own colour kept a little (`keep`), the rest the warm pale of `hex`
+const HD_SKT = new Map();
+function hdSkLift(tex, hex = 0xf2ece0, mean = 196, keep = .3) {
+  if (!tex || !tex.image || !tex.image.width) return tex; const key = tex.uuid + hex + mean + keep; if (HD_SKT.has(key)) return HD_SKT.get(key);
+  const im = tex.image, cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, cv.width, cv.height), p = d.data, c = new THREE.Color(hex), lum = i => .3 * p[i] + .59 * p[i + 1] + .11 * p[i + 2]; let sum = 0;
+  for (let i = 0; i < p.length; i += 4) sum += lum(i); const k = mean / Math.max(8, sum / (p.length / 4));
+  for (let i = 0; i < p.length; i += 4) { const l = lum(i); for (let j = 0; j < 3; j++) p[i + j] = Math.min(255, (l * [c.r, c.g, c.b][j] * (1 - keep) + p[i + j] * keep) * k); p[i + 3] = 255; }
+  g.putImageData(d, 0, 0); const t = tex.clone(); t.image = cv; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; HD_SKT.set(key, t); return t;
+}
+// Whiterun's masonry (the wall piece's biggest picture), for the kit's stone
+function hdSkStone() { const P_ = PROPS.sk_wrwall; if (!P_) return null; let best = null, n = 0;
+  for (const p of P_.parts) { const c = p.g.index ? p.g.index.count : p.g.attributes.position.count; if (p.m.map && c > n) { n = c; best = p.m.map; } } return best && hdSkLift(best, 0xfff2dc, 220, .12); }
+const HD_SKM = new Map();
+const hdSkMat = m => { if (HD_SKM.has(m.uuid)) return HD_SKM.get(m.uuid); const map = m.map && hdSkLift(m.map), o = ps1(new THREE.MeshLambertMaterial({ map: map || null, color: map ? 0xffffff : 0xd8d2c4, emissive: 0x141210, side: THREE.DoubleSide }));   /* (some of Skyrim's walls come inside out) */ HD_SKM.set(m.uuid, o); return o; };
+// many copies of one Skyrim piece, each stretched to its place: [world position of its foot's middle, heading (its length along d), length, height,
+// thickness, lean (its top tipped back towards -z)]: one instanced mesh a part
+function hdSkPieces(name, list) {
+  const P_ = PROPS[name]; if (!P_ || !list.length) return 0; const sz = P_.size, Q = new THREE.Quaternion(), T = new THREE.Quaternion(), X = new V3(1, 0, 0);
+  for (const p of P_.parts) { const im = new THREE.InstancedMesh(p.g, hdSkMat(p.m), list.length);
+    list.forEach(([q, h, L, H, D, lean = 0], i) => { Q.setFromAxisAngle(UPV, h).multiply(T.setFromAxisAngle(X, -lean)); _m4.compose(q, Q, _sc.set(L / sz.x, H / sz.y, D / sz.z)); im.setMatrixAt(i, _m4); });
+    im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); }   /* (r128 culls an instanced mesh by its one model at the origin) */
+  return list.length;
+}
+// a piece's place from level points: its foot's middle between p0 and p1 ([s, x]) moved out along the face's outward normal n ([s, x]) by off, at y;
+// the heading that lays its length along p0-p1 with its +z out towards n
+function hdSkAt(p0, p1, n, off, y) {
+  const a = tw(p0[0], p0[1], 0), b = tw(p1[0], p1[1], 0), q = tw((p0[0] + p1[0]) / 2 + n[0] * off, (p0[1] + p1[1]) / 2 + n[1] * off, y), d = b.sub(a);
+  let h = Math.atan2(-d.z, d.x); const out = tw(p0[0] + n[0], p0[1] + n[1], 0).sub(a); if (Math.sin(h) * out.x + Math.cos(h) * out.z < 0) h += Math.PI;   // (+z after turning by h: (sin h, 0, cos h))
+  return [q, h];
+}
+function hdSkyrim(K) {
+  if (!hdSk()) return; const { at } = K, HB = HD.HB;
+  // --- the outer wall: a Whiterun wall piece on each of its straight lengths, from under the ground to the wall's top (the kit's merlons stand on
+  //     it), a little thicker than the kit's wall so that's hidden inside
+  const wr = [];
+  for (const [P_, top, th] of HD.CURT || []) for (let k = 0; k + 1 < P_.length; k++) { const p0 = P_[k], p1 = P_[k + 1], len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (len < 2) continue;   // (the runs already straight lengths: hdChords)
+    const nr = [(p0[0] + p1[0]) / 2 - HB[0], (p0[1] + p1[1]) / 2 - HB[1]], nl = Math.hypot(...nr) || 1, nn = [nr[0] / nl, nr[1] / nl];
+    let foot = 1e9; for (let u = 0; u <= 1.001; u += .2) for (const o of [-1.6, 1.6]) foot = Math.min(foot, at(lerp(p0[0], p1[0], u) + nn[0] * o, lerp(p0[1], p1[1], u) + nn[1] * o)); foot -= 2;
+    if (top - foot < 3) continue; const [q, h] = hdSkAt(p0, p1, nn, 0, foot); wr.push([q, h, len + .5, top - foot, th + .3]); }
+  hdSkPieces('sk_wrwall', wr); HD.SK = { wr: wr.length };
+  if (new URLSearchParams(location.search).get('info')) console.log(`Helm's Deep: ${wr.length} of Whiterun's wall pieces on the outer wall`);
 }

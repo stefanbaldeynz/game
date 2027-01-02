@@ -93,7 +93,7 @@ function bkSnowPine(tiers, seg) { const g = ngPineGeo(tiers, seg).clone(), n = g
 function bkBuild(L, TH) {
   const S = L.layout.bk, Y = L.layout, T_ = L.terrain, first = scene.children.length, at = (s, x) => terrainAt(s, x, true), B = Y.blocks, PI = Math.PI, sky = TH.env, W = T_.w, C = T_.cx, pal = S.pal || {};
   bkTextures(); if (S.prep) S.prep(); const BKT = TH.bk = { water: null, falls: [], sprays: [], mists: [], plumes: [], fires: [], ivy: null };
-  const ST = (c, o = {}) => surf(S.stoneTex || TX.ngStone, { sky, color: c, rough: .8, bump: .6, env: .08, tri: 3.2, ...o });
+  const ST = (c, o = {}) => surf(S.stoneTex || TX.ngStone, { sky, color: c, rough: .8, bump: .6, env: .08, tri: S.stoneTri || 3.2, ...o });   // (S.stoneTri: how many metres its picture spans)
   const stone = ST(pal.stone ?? 0xffffff), stoneHi = ST(pal.stoneHi ?? 0xfff6e4, { bump: .4 }), stoneLo = ST(pal.stoneLo ?? 0xe0d0b0), roofM = surf(TX.hdPlate || TX.ngStone, { sky, color: pal.roof ?? 0x4e7a5a, rough: .6, bump: 1, env: .2, tri: 2 });
   const mossT = S.snow ? TX.bkSnow : TX.ngMoss, rockM = nkRockMat(S.rockTex || TX.ngRock, mossT, { size: 14, mossSize: 7, color: pal.rock ?? 0xffffff, moss: S.moss ?? 1 });
   const dark = lam(0x1a160e), lampM = lam(0xffe0a0, { emissive: 0xd09040 }), winLit = lam(0xffd890, { emissive: 0xffb050 });
@@ -186,7 +186,11 @@ function bkBuild(L, TH) {
   const gable = (s0, x0, s1, x1, y0, h, th, mat = stone) => { const len = Math.hypot(s1 - s0, x1 - x0), sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(len, 0); sh.lineTo(len / 2, h); sh.lineTo(0, 0); const geo = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }); geo.translate(0, 0, -th / 2); const m = new THREE.Mesh(geo, mat); orient(m, s0, x0, s1, x1, y0); scene.add(m);
     for (const sd of [0, 1]) { const e = child(m, GEO_BOX, stoneHi, sd ? len * .75 : len * .25, h / 2, 0, Math.hypot(len / 2, h) + .4, .4, th + .3); e.rotation.z = (sd ? -1 : 1) * Math.atan2(h, len / 2); } return m; };
   const box = (s, x, y, w, h, d, mat = stone, a = 0) => { const q = tw(s, x, y); const m = part(nkRBox(w, h, d), mat, scene, q.x, q.y + h / 2, q.z); m.rotation.y = a; return m; };
-  const cyl = (s, x, y, r0, r1, h, mat = stone, n = 16) => { const q = tw(s, x, y); return part(new THREE.CylinderGeometry(r0, r1, h, n), mat, scene, q.x, q.y + h / 2, q.z); };
+  // (with S.stoneTri, a round tower's stone laid on by its own corners, a whole number of times round: laid on by the world, it smears round a curve)
+  const cylU = S.stoneTri ? new Map([[stone, ST(pal.stone ?? 0xffffff, { tri: 0 })], [stoneHi, ST(pal.stoneHi ?? 0xfff6e4, { bump: .4, tri: 0 })], [stoneLo, ST(pal.stoneLo ?? 0xe0d0b0, { tri: 0 })]]) : null;
+  const cyl = (s, x, y, r0, r1, h, mat = stone, n = 16) => { const q = tw(s, x, y), g = new THREE.CylinderGeometry(r0, r1, h, n);
+    if (cylU && cylU.has(mat)) { const U = g.attributes.uv, k = Math.max(1, Math.round(TAU * r0 / S.stoneTri)), v = h / S.stoneTri; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * k, U.getY(i) * v); mat = cylU.get(mat); }
+    return part(g, mat, scene, q.x, q.y + h / 2, q.z); };
   const cone = (s, x, y, r, h, mat = stone, n = 16) => { const q = tw(s, x, y), m = part(new THREE.ConeGeometry(r, h, Math.max(n, 12)), mat, scene, q.x, q.y + h / 2, q.z); part(new THREE.SphereGeometry(Math.max(.1, r * .14), 8, 6), stoneHi, scene, q.x, q.y + h + r * .08, q.z); return m; };
   const dome = (s, x, y, r, mat = stone) => { const q = tw(s, x, y); return part(new THREE.SphereGeometry(r, 16, 8, 0, 2 * PI, 0, PI / 2), mat, scene, q.x, q.y, q.z); };
   const glow = (s, x, y, col, sz, op) => { const g = glowSprite(col, sz, op); tw(s, x, y, g.position); scene.add(g); return g; };
