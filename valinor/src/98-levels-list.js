@@ -272,10 +272,11 @@ const LEVELS = [
     // a Kingdom Hearts level: down the ramp from the Hornburg's broken gate in the storm, landing by landing, each with
     // wave after wave of orcs, Uruk-hai and berserkers coming over the parapet; at the
     // bottom the Deeping Wall is breached, and a Balrog comes out of the fire (see HELM'S DEEP)
-    straight: true, roam: true, kh: true, name: "HELM'S DEEP", sub: 'THE HORNBURG', loc: 'helm', theme: 'helms', next: 'RETURN TO THE MAP', R: 40, Y0: 0, CX: 55000, CZ: 0, base: -4, wallH: 0,
-    ...helmsLayout(),
+    // by day (HELM_STORM off): the whole fortress to explore, after Stefan's concepts, built with the Beleriand kit (see HELM'S DEEP BY DAY)
+    straight: true, roam: true, kh: true, name: "HELM'S DEEP", sub: 'THE HORNBURG', loc: 'helm', theme: HELM_STORM ? 'helms' : 'helmsday', next: 'RETURN TO THE MAP', R: 40, Y0: 0, CX: 55000, CZ: 0, base: -4, wallH: 0,
+    ...(HELM_STORM ? helmsLayout() : hdLayout()),
     floors: [], pillars: [], bars: [], dz: [], balrogs: [],
-    content() { helmsContent(this); },
+    content() { if (HELM_STORM) helmsContent(this); else for (const [t, s, x] of BK_PLACES.helm.crates) addCrate(t, s, x, 0, 200); },   // (looking down from high: one chest is on the tall tower's top)
   },
   {
     // Helm's Deep's second level: the Deeping Wall blows up, and wave after wave comes through the breach (see DEEP)

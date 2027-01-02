@@ -10,7 +10,8 @@ const GFX = { sky: 1, hfog: 1, detail: 1, ao: 1, farShadow: 1, reflect: 1, hitLi
 const gfxOn = k => !RETRO && !!GFX[k];
 const GFX_DBG = !!new URLSearchParams(location.search).get('gfxdbg');   // (&gfxdbg=1: logs what the features did, for testing)
 // what each place wants, by its theme (the rest get the defaults): clouds (0 none .. 1 overcast), fog: [floor, how fast it thins with height, strength]
-const GFX_PLACE = { bel_nargo: { clouds: .62, fog: [0, 25, .36], reflect: true, rays: .35, shade: true,
+const GFX_PLACE = { helmsday: { clouds: .3, rays: .22 },   // (Helm's Deep by day: its sky; the rest once it's dressed)
+  bel_nargo: { clouds: .62, fog: [0, 25, .36], reflect: true, rays: .35, shade: true,
   spray: () => { const N_ = THEMES.bel_nargo.ng; return N_ ? [...N_.sprays.map(([s, x, r]) => [s, x, NG.WATER, r + 2, 1]), ...N_.wet.slice(0, 8).map(([s, x, r]) => [s, x, NG.WATER, r + .6, .25])] : []; },   // (spray: the foot of the fall, and where the river breaks round the rocks)
   wet: () => { const N_ = THEMES.bel_nargo.ng; if (!N_) return null; const spots = N_.sprays.map(([s, x]) => [s, x, NG.WATER + 1, 10]); if (N_.yardFx) spots.unshift([N_.yardFx[0], N_.yardFx[1], N_.yardFx[2] - 2.5, 3.6]);   /* (the basin, under the spout) */ return { y: NG.WATER, band: 2, spots }; } } };   // (wet: the Narog's edge, the foot of the fall, the fountain's basin)
 const GFX_DEF = { clouds: .3, fog: null };

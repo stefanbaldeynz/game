@@ -754,6 +754,11 @@ const THEMES = {
     scenery(L) { buildDoom(L, this); },
   }),
 };
+// Helm's Deep by day (61-helms-deep.js; ?layout=storm keeps the night storm, THEMES.helms): a bright clear afternoon, the sun from the south-west,
+// warm light with teal shade, the far valley in a pale haze
+THEMES.helmsday = natTheme({ wallTex: TX.rock, floorTex: TX.grass, tint: [1, 1, 1], door: 0x8a5a34, orc: MT_ORC,
+  env: { sky: [0x4a9ad8, 0x8cc4ec, 0xe4f0f4, 0xfff0c8], fog: [220, 800], fogC: 0xd8e8f0, amb: [0x9aa6a4, .5], hemi: [0xfff2dc, 0x5a8a80, .62], sun: [0xfff0d8, 1.1], east: [0xa8d0e0, .15], cloud: 0xffffff, bloom: .16, sunDir: [60, 70, -55] },
+  scenery(L) { belBuild(L, this); } });
 function applyEnv(e) {
   ENV = e;
   paintSky(...e.sky);
